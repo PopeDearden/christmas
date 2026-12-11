@@ -9,16 +9,23 @@ export type Solid = Rect & {
   /** How tall it is drawn in the oblique view, in feet. */
   height: number;
   label?: string;
+  /** Sprite drawer id (see art/house.ts); falls back to a plain box. */
+  art?: string;
 };
 
-export type Floor = Rect & { color: string; label?: string };
+export type Floor = Rect & {
+  color: string;
+  label?: string;
+  /** Floor texture used by the ground layer. */
+  tex: "wood" | "darkwood" | "tile" | "smalltile" | "slate";
+};
 
 export const HOUSE_WIDTH = 48;
 export const HOUSE_DEPTH = 35;
 export const START = { x: 24, y: 13 };
 
 const T = 0.5; // wall thickness
-const WALL_H = 2.2;
+const WALL_H = 2.5;
 const WALL = "#e9e4da";
 const DOOR = "#a0522d";
 
@@ -26,27 +33,37 @@ const wall = (x: number, y: number, w: number, h: number): Solid => ({
   x, y, w, h, kind: "wall", color: WALL, height: WALL_H,
 });
 
+/** Front-of-house walls are cut away low (dollhouse style) so rooms stay visible. */
+const lowWall = (x: number, y: number, w: number, h: number): Solid => ({
+  ...wall(x, y, w, h), height: 1.2,
+});
+
 const furniture = (
   label: string, x: number, y: number, w: number, h: number, color: string, height = 0.8,
-): Solid => ({ x, y, w, h, kind: "furniture", color, height, label });
+  art?: string,
+): Solid => ({ x, y, w, h, kind: "furniture", color, height, label, art });
+
+const CHAIR = "#efe4cf";
+const diningChair = (x: number, y: number, art: string) =>
+  furniture("Dining Chair", x, y, 1.4, 1.2, CHAIR, 1.1, art);
 
 export const floors: Floor[] = [
-  { x: 0, y: 0, w: 48, h: 24.5, color: "#f3e2b8", label: "Great Room" },
-  { x: 24, y: 16.5, w: 7.5, h: 8, color: "#ead6a6", label: "Entry" },
-  { x: 31, y: 24, w: 17, h: 11, color: "#f3e2b8" },
-  { x: 31, y: 26, w: 3.5, h: 9, color: "#dfe7ec", label: "Bath" },
-  { x: 39, y: 26, w: 9, h: 9, color: "#e8d3a9", label: "Office" },
-  { x: 36, y: 0, w: 12, h: 16.5, color: "#efe6d4", label: "Kitchen" },
+  { x: 0, y: 0, w: 48, h: 24.5, color: "#f3e2b8", label: "Great Room", tex: "wood" },
+  { x: 24, y: 16.5, w: 7.5, h: 8, color: "#ead6a6", label: "Entry", tex: "slate" },
+  { x: 31, y: 24, w: 17, h: 11, color: "#f3e2b8", tex: "wood" },
+  { x: 31, y: 26, w: 3.5, h: 9, color: "#dfe7ec", label: "Bath", tex: "smalltile" },
+  { x: 39, y: 26, w: 9, h: 9, color: "#e8d3a9", label: "Office", tex: "darkwood" },
+  { x: 36, y: 0, w: 12, h: 18.2, color: "#efe6d4", label: "Kitchen", tex: "tile" },
 ];
 
 export const solids: Solid[] = [
   // Outer walls
   wall(0, 0, 48, T),
   wall(0, 0, T, 24.5),
-  wall(0, 24, 25, T),
-  { x: 25, y: 24, w: 2.5, h: T, kind: "door", color: DOOR, height: WALL_H, label: "Front Door" },
+  lowWall(0, 24, 25, T),
+  { x: 25, y: 24, w: 2.5, h: T, kind: "door", color: DOOR, height: WALL_H, label: "Front Door", art: "frontDoor" },
   wall(27.5, 24, 3.5, T),
-  wall(31, 34.5, 17, T),
+  lowWall(31, 34.5, 17, T),
   wall(47.5, 0, T, 35),
 
   // Entry: angled wall down into the hall / bath wall
@@ -56,47 +73,60 @@ export const solids: Solid[] = [
   wall(31, 18, T, 17),
 
   // Closets (closed off)
-  furniture("Closets", 18, 16.5, 6, 8, "#d8cfbf", WALL_H),
+  furniture("Closets", 18, 16.5, 6, 8, "#d8cfbf", WALL_H, "closets"),
 
   // Half bath
   wall(31, 26, 3.5, T),
   wall(34, 26, T, 3.5),
   wall(34, 33, T, 1.5),
+  furniture("Vanity", 31.5, 26.5, 2.5, 1.5, "#f4f4f4", 1.1, "vanity"),
+  furniture("Toilet", 31.9, 32.3, 1.5, 1.9, "#ffffff", 1, "toilet"),
 
   // Kitchen back wall, pantry, stairs, office
-  wall(39, 16.5, 6, T),
-  wall(45, 14, T, 2.5),
+  lowWall(39, 18, 6.5, T),
+  wall(45, 14, T, 4.5),
   wall(45, 14, 3, T),
-  wall(39, 16.5, T, 11.5),
+  wall(39, 18, T, 10),
   wall(39, 33.8, T, 1),
   wall(39, 26, 9, T),
-  furniture("Pantry", 45.5, 14.5, 2, 4, "#c8b89a", WALL_H),
-  furniture("Stairs", 39.5, 18.5, 8, 7.5, "#f7f7f7", 1.2),
+  furniture("Pantry", 45.5, 14.5, 2, 4, "#c8b89a", WALL_H, "pantry"),
+  furniture("Stairs", 39.5, 18.5, 8, 7.5, "#f7f7f7", 1.2, "stairs"),
+  // Office French doors, swung open against the hall wall
+  { x: 39.5, y: 28, w: 2.4, h: 0.25, kind: "door", color: DOOR, height: 2.1, label: "French Door", art: "glassDoor" },
+  { x: 39.5, y: 33.55, w: 2.4, h: 0.25, kind: "door", color: DOOR, height: 2.1, label: "French Door", art: "glassDoor" },
 
   // Living room
-  furniture("TV / Fireplace", T, 7.8, 2.5, 6.5, "#8b5a3c", 1.4),
-  furniture("Sideboard", 1, 2.5, 1.8, 3, "#9c6b3f"),
-  furniture("Couch", 6.4, 4.7, 9.4, 3, "#7d7670"),
-  furniture("Couch", 12.8, 7.7, 3, 6.6, "#7d7670"),
-  furniture("Chair", 6, 16.5, 2.6, 2.6, "#fbfbf8"),
-  furniture("Chair", 11, 16.5, 2.6, 2.6, "#fbfbf8"),
-  furniture("Plant", 1, 20, 2, 2, "#3f7d3a", 2.4),
+  furniture("TV / Fireplace", T, 7.8, 2.5, 6.5, "#8b5a3c", 1.4, "fireplace"),
+  furniture("Sideboard", 1, 2.5, 1.8, 3, "#9c6b3f", 1, "sideboard"),
+  furniture("Couch", 6.4, 4.7, 9.4, 3, "#7d7670", 1, "couchBack"),
+  furniture("Couch", 12.8, 7.7, 3, 6.6, "#7d7670", 1, "couchSide"),
+  furniture("Chair", 6, 16.5, 2.6, 2.6, "#fbfbf8", 1, "swivel"),
+  furniture("Chair", 11, 16.5, 2.6, 2.6, "#fbfbf8", 1, "swivel"),
+  furniture("Plant", 1, 20, 2, 2, "#3f7d3a", 2.4, "plant"),
+  furniture("Christmas Tree", 3.4, 1.2, 2.6, 2.4, "#2f6b3a", 6, "tree"),
 
-  // Dining
-  furniture("Dining Table", 20, 5.5, 10, 3.8, "#4a2c22", 0.9),
+  // Dining: table for 10 (4 chairs per side + one at each end)
+  furniture("Dining Table", 20, 5.5, 10, 3.8, "#4a2c22", 0.9, "table"),
+  diningChair(20.6, 4.1, "chairN"), diningChair(23.1, 4.1, "chairN"),
+  diningChair(25.5, 4.1, "chairN"), diningChair(28, 4.1, "chairN"),
+  diningChair(20.6, 9.4, "chairS"), diningChair(23.1, 9.4, "chairS"),
+  diningChair(25.5, 9.4, "chairS"), diningChair(28, 9.4, "chairS"),
+  furniture("Dining Chair", 18.7, 6.7, 1.2, 1.4, CHAIR, 1.1, "chairW"),
+  furniture("Dining Chair", 30.1, 6.7, 1.2, 1.4, CHAIR, 1.1, "chairE"),
 
   // Kitchen
-  furniture("Sink Counter", 37, T, 9, 2, "#a0402a", 1),
-  furniture("Counter", 45.8, T, 1.7, 13.5, "#7a3e22", 1.6),
-  furniture("Island", 38.5, 4.7, 3.5, 5, "#f0f0f0", 1),
-  furniture("Fridge / Oven", 39.5, 17, 5.5, 1.4, "#9a9a9a", 1.8),
+  furniture("Sink Counter", 37, T, 9, 2, "#a0402a", 1, "sinkCounter"),
+  furniture("Counter", 45.8, T, 1.7, 13.5, "#7a3e22", 1.6, "tallCounter"),
+  furniture("Island", 38.5, 4.7, 3.5, 5, "#f0f0f0", 1, "island"),
+  furniture("Fridge / Oven", 39.5, 15.9, 5.5, 1.7, "#9a9a9a", 3.2, "fridgeOven"),
 
   // Office
-  furniture("Bookshelf", 41, 26.5, 5, 1.2, "#b8844f", 1.8),
-  furniture("Desk", 41.5, 29.5, 4, 2, "#5c4330", 0.9),
+  furniture("Bookshelf", 41.5, 26.5, 4.5, 1.2, "#c98f55", 2.4, "bookshelf"),
+  furniture("Desk", 41.8, 28.6, 2.4, 4.4, "#5c4330", 0.9, "desk"),
+  furniture("Office Chair", 44.7, 30.1, 1.3, 1.3, "#222222", 1.1, "officeChair"),
 ];
 
 /** Glass in the back wall, drawn on top of it. */
 export const windows: { x: number; w: number }[] = [
-  { x: 2.5, w: 5 }, { x: 9, w: 5 }, { x: 17, w: 5 }, { x: 26.7, w: 8 },
+  { x: 2.5, w: 5 }, { x: 9, w: 5 }, { x: 17, w: 5 }, { x: 26.7, w: 8 }, { x: 39.5, w: 4 },
 ];
