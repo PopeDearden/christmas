@@ -1,28 +1,38 @@
-// Sound effects.
+// Sound effects (from freesound.org).
 //
-// munch.m4a: "munching on a cucumber" by leafs67 (freesound.org #379345),
-// trimmed to 5.0s–5.8s.
+// munch.m4a: "munching on a cucumber" by leafs67 (#379345), trimmed to 5.0s–5.8s.
+// bark.m4a: "small dog barking" by vlatkoblazek (#261020), trimmed to 6.4s–7.4s.
+// poop.m4a: "fart 3" by timtube (#61055).
 
 let ac: AudioContext | null = null;
-let munch: AudioBuffer | null = null;
+const buffers: Record<string, AudioBuffer> = {};
+
+function load(name: string) {
+  void fetch(`/sounds/${name}.m4a`)
+    .then((r) => r.arrayBuffer())
+    .then((b) => ac!.decodeAudioData(b))
+    .then((buf) => { buffers[name] = buf; })
+    .catch(() => {});
+}
 
 /** Browsers only allow audio after a user gesture; call this from a key/click handler. */
 export function unlockAudio() {
   if (!ac) {
     ac = new AudioContext();
-    void fetch("/sounds/munch.m4a")
-      .then((r) => r.arrayBuffer())
-      .then((b) => ac!.decodeAudioData(b))
-      .then((buf) => { munch = buf; })
-      .catch(() => {});
+    for (const name of ["munch", "bark", "poop"]) load(name);
   }
   if (ac.state === "suspended") void ac.resume();
 }
 
-export function playMunch() {
-  if (!ac || !munch) return;
+function play(name: string) {
+  const buf = buffers[name];
+  if (!ac || !buf) return;
   const src = ac.createBufferSource();
-  src.buffer = munch;
+  src.buffer = buf;
   src.connect(ac.destination);
   src.start();
 }
+
+export const playMunch = () => play("munch");
+export const playBark = () => play("bark");
+export const playPoop = () => play("poop");
