@@ -6,6 +6,7 @@ import { drawGround, drawOverlay, drawSolid } from "./art/house";
 import { drawDoodle } from "./art/doodle";
 import { PX_PER_FOOT as P, type Direction } from "./art/types";
 import { drawPea, drawPoop } from "./art/peaArt";
+import { drawSasquatch } from "./art/sasquatch";
 import {
   EAT_RADIUS, PEAS_PER_POOP, PEA_SPOTS, POOP_COUNTDOWN_MS, SQUAT_MS,
 } from "./peas";
@@ -63,6 +64,29 @@ export default function Game() {
     const held = new Set<string>();
     let zoom = 3; // screen pixels per art pixel (integer keeps pixels crisp)
     let last = performance.now();
+
+    // Sasquatch wandering the garage between random spots, pausing at each
+    const GARAGE = { x1: 3, x2: 28, y1: 28, y2: 42.5 };
+    const squatch = { x: 15, y: 36, tx: 15, ty: 36, facing: 1 as 1 | -1, walk: 0, restUntil: 0 };
+    const updateSquatch = (dt: number, now: number) => {
+      const dx = squatch.tx - squatch.x, dy = squatch.ty - squatch.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.1) {
+        squatch.walk = 0;
+        if (!squatch.restUntil) squatch.restUntil = now + 1000 + Math.random() * 2500;
+        if (now >= squatch.restUntil) {
+          squatch.tx = GARAGE.x1 + Math.random() * (GARAGE.x2 - GARAGE.x1);
+          squatch.ty = GARAGE.y1 + Math.random() * (GARAGE.y2 - GARAGE.y1);
+          squatch.restUntil = 0;
+        }
+        return;
+      }
+      const step = Math.min(dist, 2.5 * dt);
+      squatch.x += (dx / dist) * step;
+      squatch.y += (dy / dist) * step;
+      if (Math.abs(dx) > 0.05) squatch.facing = dx > 0 ? 1 : -1;
+      squatch.walk += step * 0.9 || 0.01;
+    };
 
     // pea / poop state
     const peas = PEA_SPOTS.map((p, i) => ({ ...p, z: p.z ?? 0, eaten: false, phase: i * 1.7 }));
@@ -181,6 +205,10 @@ export default function Game() {
       const items: { depth: number; draw: () => void }[] = solids.map((s) => ({
         depth: s.y + s.h, draw: () => drawSolid(ctx, s),
       }));
+      items.push({
+        depth: squatch.y,
+        draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now),
+      });
       for (const p of poops) {
         items.push({ depth: p.y, draw: () => drawPoop(ctx, p.x * P, p.y * P, now) });
       }
@@ -242,6 +270,7 @@ export default function Game() {
       last = now;
       step(dt, now);
       updatePeas(now);
+      updateSquatch(dt, now);
       draw(now);
       raf = requestAnimationFrame(loop);
     };
