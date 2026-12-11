@@ -11,6 +11,10 @@ export type Solid = Rect & {
   label?: string;
   /** Sprite drawer id (see art/house.ts); falls back to a plain box. */
   art?: string;
+  /** Diagonal walls: center line in feet. The rect is just its bounding box. */
+  line?: { x1: number; y1: number; x2: number; y2: number };
+  /** false = drawn only; collision comes from separate hidden pieces. */
+  collide?: boolean;
 };
 
 export type Floor = Rect & {
@@ -43,6 +47,29 @@ const furniture = (
   art?: string,
 ): Solid => ({ x, y, w, h, kind: "furniture", color, height, label, art });
 
+/**
+ * A wall (or door) along a diagonal center line. One drawn piece plus a row of
+ * small hidden squares along the line for collision.
+ */
+const diagWall = (
+  x1: number, y1: number, x2: number, y2: number, art = "diagWall", label?: string,
+): Solid[] => {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const n = Math.ceil(len / 0.2);
+  const pieces: Solid[] = [];
+  for (let i = 0; i <= n; i++) {
+    const cx = x1 + ((x2 - x1) * i) / n, cy = y1 + ((y2 - y1) * i) / n;
+    pieces.push({ x: cx - T / 2, y: cy - T / 2, w: T, h: T, kind: "wall", color: WALL, height: 0, art: "hidden" });
+  }
+  pieces.push({
+    x: Math.min(x1, x2) - T / 2, y: Math.min(y1, y2) - T / 2,
+    w: Math.abs(x2 - x1) + T, h: Math.abs(y2 - y1) + T,
+    kind: art === "diagWall" ? "wall" : "door", color: WALL, height: WALL_H,
+    art, label, line: { x1, y1, x2, y2 }, collide: false,
+  });
+  return pieces;
+};
+
 const CHAIR = "#efe4cf";
 const diningChair = (x: number, y: number, art: string) =>
   furniture("Dining Chair", x, y, 1.4, 1.2, CHAIR, 1.1, art);
@@ -74,10 +101,9 @@ export const solids: Solid[] = [
   wall(47.5, 0, T, 35),
 
   // Entry: angled wall down into the hall / bath wall
-  wall(27.5, 16.5, 2.5, T),
-  wall(29.5, 17, 1, T),
-  wall(30.5, 17.5, T, 1),
-  wall(31, 18, T, 17),
+  wall(27.5, 16.5, 2.25, T),
+  ...diagWall(29.75, 16.75, 31.25, 18.25),
+  wall(31, 18.25, T, 16.75),
 
   // Closets (closed off)
   furniture("Closets", 18, 16.5, 6, 8, "#d8cfbf", WALL_H, "closets"),
@@ -93,14 +119,16 @@ export const solids: Solid[] = [
   // Fridge/oven nook faces north into the kitchen: stub walls either side and
   // a full wall behind it separating the kitchen from the stairs.
   wall(39, 15.6, T, 2.4),
-  wall(45, 14, T, 4),
-  wall(45, 14, 3, T),
+  // Pantry in the corner: diagonal door facing the kitchen, shelves inside
+  ...diagWall(45.25, 16.25, 46.25, 14.25, "pantryDoor", "Pantry Door"),
+  wall(45, 16.25, T, 1.75),
+  wall(46.25, 14, 1.5, T),
   wall(39, 18, 9, T),
   // Stairs are open to the hall on the west; the hall wall resumes at the office.
   wall(39, 26, T, 2),
   wall(39, 33.8, T, 1),
   wall(39, 26, 9, T),
-  furniture("Pantry", 45.5, 14.5, 2, 4, "#c8b89a", WALL_H, "pantry"),
+  furniture("Pantry Shelves", 46.6, 14.5, 0.9, 3.5, "#c8b89a", 1.6),
   furniture("Stairs", 39, 18.5, 8.5, 7.5, "#f7f7f7", 1.2, "stairs"),
   // Office French doors, swung open against the hall wall
   { x: 39.5, y: 28, w: 2.4, h: 0.25, kind: "door", color: DOOR, height: 2.1, label: "French Door", art: "glassDoor" },
@@ -109,8 +137,8 @@ export const solids: Solid[] = [
   // Living room
   furniture("TV / Fireplace", T, 7.8, 2.5, 6.5, "#8b5a3c", 1.4, "fireplace"),
   furniture("Sideboard", 1, 2.5, 1.8, 3, "#9c6b3f", 1, "sideboard"),
-  furniture("Couch", 6.4, 4.7, 9.4, 3, "#7d7670", 1, "couchBack"),
-  furniture("Couch", 12.8, 7.7, 3, 6.6, "#7d7670", 1, "couchSide"),
+  furniture("Couch", 6.4, 4.7, 9.4, 3, "#8f5f39", 1, "couchBack"),
+  furniture("Couch", 12.8, 7.7, 3, 6.6, "#8f5f39", 1, "couchSide"),
   furniture("Chair", 6, 16.5, 2.6, 2.6, "#fbfbf8", 1, "swivel"),
   furniture("Chair", 11, 16.5, 2.6, 2.6, "#fbfbf8", 1, "swivel"),
   furniture("Plant", 1, 20, 2, 2, "#3f7d3a", 2.4, "plant"),
@@ -130,7 +158,7 @@ export const solids: Solid[] = [
   furniture("Sink Counter", 36.5, T, 11, 2, "#a0402a", 1, "sinkCounter"),
   // Right wall: dark-wood base cabinets with white top, warm-wood uppers above
   furniture("Counter", 45.5, 2.5, 2, 11.5, "#4a2e1d", 3.2, "longCounter"),
-  furniture("Island", 38.5, 4.7, 3.5, 5, "#f0f0f0", 1, "island"),
+  furniture("Island", 37.75, 4.7, 5, 5, "#f0f0f0", 1, "island"),
   // Built into the kitchen/stairs wall, facing north into the kitchen:
   // fridge, then the tall oven cabinet in the corner by the pantry
   furniture("Fridge", 39.5, 16, 2.9, 2, "#cfd4d8", 3, "fridge"),

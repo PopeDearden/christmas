@@ -176,17 +176,40 @@ export function drawClosets(ctx: Ctx, s: Solid) {
   wallFace(ctx, X + 1, Y + H - L, W - 2, L - 1, true);
 }
 
-/** Pantry: tall closet in the kitchen corner with its door on the front. */
-export function drawPantry(ctx: Ctx, s: Solid) {
-  const { X, Y, W, H, L } = bounds(s);
-  rect(ctx, X, Y - L, W, H + L, OUT);
-  rect(ctx, X + 1, Y - L + 1, W - 2, H - 1, CAP);
-  rect(ctx, X + 1, Y - L + 1, W - 2, 1, CAP_HI);
-  const fy = Y + H - L;
-  wallFace(ctx, X + 1, fy, W - 2, L - 1, false);
-  rect(ctx, X + 3, fy + 1, W - 6, L - 2, OUT);
-  rect(ctx, X + 4, fy + 2, W - 8, L - 3, "#f4f1ea");
-  rect(ctx, X + 6, fy + 4, W - 12, 5, "#e2ddd3");
-  rect(ctx, X + 6, fy + 11, W - 12, L - 14, "#e2ddd3");
-  rect(ctx, X + W - 7, fy + 10, 2, 2, "#c9a74a");
+/**
+ * Wall along a diagonal center line, drawn one pixel column at a time: the dark
+ * cap lifted by the wall height, and the visible face below it. As a door it
+ * gets a white panel with a frame and knob.
+ */
+export function drawDiagWall(ctx: Ctx, s: Solid, door: boolean) {
+  const l = s.line!;
+  const L = px(s.height), half = px(0.25);
+  let ax = px(l.x1), ay = px(l.y1), bx = px(l.x2), by = px(l.y2);
+  if (ax > bx) [ax, ay, bx, by] = [bx, by, ax, ay];
+  const n = bx - ax;
+  const thick = Math.max(2, Math.round(half * 2 * Math.SQRT2));
+  for (let i = -half; i <= n + half; i++) {
+    const t = Math.min(1, Math.max(0, i / n));
+    const top = Math.round(ay + (by - ay) * t) - Math.round(thick / 2);
+    const bot = top + thick;
+    const x = ax + i;
+    const edge = i === -half || i === n + half;
+    rect(ctx, x, top - L - 1, 1, bot - top + L + 2, OUT);
+    if (edge) continue;
+    rect(ctx, x, top - L, 1, thick, CAP);
+    rect(ctx, x, top - L, 1, 1, CAP_HI);
+    const fy = bot - L, fh = L;
+    if (door) {
+      const frame = i < 1 || i > n - 1;
+      rect(ctx, x, fy, 1, fh, frame ? "#d6d1c7" : "#f4f1ea");
+      if (!frame && i % 6 === 3) rect(ctx, x, fy + 3, 1, fh - 6, "#e2ddd3");
+      if (i === Math.round(n * 0.75)) rect(ctx, x, fy + Math.floor(fh / 2), 2, 2, "#c9a74a");
+    } else {
+      rect(ctx, x, fy, 1, fh, i % 4 === 2 ? FACE_STRIPE : FACE);
+      rect(ctx, x, fy, 1, 1, FACE_SHADE);
+      rect(ctx, x, bot - 7, 1, 1, "#f6f4f0");
+      rect(ctx, x, bot - 6, 1, 1, FACE_SHADE);
+      rect(ctx, x, bot - 3, 1, 3, BASE);
+    }
+  }
 }

@@ -6,15 +6,17 @@ import { bounds } from "./walls";
 import { bow, bulb, stocking } from "./decor";
 
 // palette
-const GREY = ["#a39d95", "#8c867f", "#746e68", "#5c5752"]; // couch light -> dark
+const GREY = ["#a8754a", "#8f5f39", "#754b2c", "#5a3820"]; // couch (warm brown leather) light -> dark
 const CREAM = ["#f3ead8", "#e2d4b6", "#c9b893", "#a8966f"];
 const WALNUT = ["#6b4430", "#583624", "#47291b", "#36200f"];
-const CHERRY = ["#d4643a", "#c4512a", "#a8401f", "#7f2f17"];
 const DARKWOOD = ["#6e4a32", "#5b3a26", "#4a2e1d", "#3a2316"];
 const OAK = ["#d9a066", "#c98f55", "#b07842", "#8e5e31"];
 const STEEL = ["#eef1f3", "#cfd4d8", "#aab1b7", "#868d94"];
 const WHITE = ["#ffffff", "#f1f1ee", "#dcdcd7", "#bdbdb6"];
 const COUNTER = "#2f2f34";
+// Kitchen cabinets: light brown wood with brass pulls
+const KITCHEN = ["#e0b47c", "#cf9f66", "#b88850", "#94683a"];
+const BRASS = "#d4a93c";
 
 const flick = (t: number, i: number) => Math.sin(t / 70 + i * 1.9) + Math.sin(t / 43 + i * 3.1);
 
@@ -105,11 +107,11 @@ export function couchBack(ctx: Ctx, s: Solid) {
   box(ctx, X, Y + 7, W, H - 7, 6, GREY[0], GREY[2]);
   const seatTop = Y + 2, seatH = H - 8;
   for (const k of [1, 2]) rect(ctx, X + Math.round(((W - 24) * k) / 3), seatTop, 1, seatH, GREY[2]);
-  rect(ctx, X + 1, seatTop, W - 2, 1, "#b5afa7");
+  rect(ctx, X + 1, seatTop, W - 2, 1, "#bd8a5c");
   for (let xx = X + 2; xx < X + W - 2; xx += 2) rect(ctx, xx, Y + H - 6, 1, 1, GREY[3]);
   // left arm
   box(ctx, X, Y + 1, 7, H - 1, 10, GREY[1], GREY[2]);
-  rect(ctx, X + 1, Y - 8, 5, 1, "#b5afa7");
+  rect(ctx, X + 1, Y - 8, 5, 1, "#bd8a5c");
   // throw pillows: plaid red and green
   pillow(ctx, X + 9, Y - 6, "#a8282b", "#d9b25c");
   pillow(ctx, X + 22, Y - 6, "#2f6b3a", "#c0392b");
@@ -137,10 +139,10 @@ export function couchSide(ctx: Ctx, s: Solid) {
   // seat
   box(ctx, X, Y - 1, W - 6, H - 6, 6, GREY[0], GREY[2]);
   for (const k of [1, 2]) rect(ctx, X + 1, Y - 7 + Math.round(((H - 7) * k) / 3), W - 8, 1, GREY[2]);
-  rect(ctx, X + 1, Y - 6, 1, H - 8, "#b5afa7");
+  rect(ctx, X + 1, Y - 6, 1, H - 8, "#bd8a5c");
   // arm at the near end
   box(ctx, X, Y + H - 7, W, 7, 10, GREY[1], GREY[2]);
-  rect(ctx, X + 1, Y + H - 16, W - 2, 1, "#b5afa7");
+  rect(ctx, X + 1, Y + H - 16, W - 2, 1, "#bd8a5c");
   pillow(ctx, X + W - 15, Y + 22, "#a8282b", "#d9b25c");
 }
 
@@ -285,13 +287,15 @@ export function chair(ctx: Ctx, s: Solid, facing: "N" | "S" | "E" | "W") {
 
 // ---------------------------------------------------------------- kitchen
 
-function cabinetFront(ctx: Ctx, x: number, y: number, w: number, h: number, wood: string[], doorW: number) {
+function cabinetFront(
+  ctx: Ctx, x: number, y: number, w: number, h: number, wood: string[], doorW: number, pull = STEEL[1],
+) {
   rect(ctx, x, y, w, h, wood[2]);
   for (let dx = 0; dx + 2 < w; dx += doorW) {
     const dw = Math.min(doorW - 1, w - dx);
     rect(ctx, x + dx, y, dw, h - 1, wood[1]);
     rect(ctx, x + dx, y, 1, h - 1, wood[0]);
-    rect(ctx, x + dx + dw - 2, y + 1, 1, 2, STEEL[1]);
+    rect(ctx, x + dx + dw - 2, y + 1, 1, 2, pull);
   }
   rect(ctx, x, y + h - 1, w, 1, wood[3]);
 }
@@ -308,7 +312,7 @@ export function sinkCounter(ctx: Ctx, s: Solid) {
   rect(ctx, X, Y - L, W, H + L, OUT);
   counterTop(ctx, X + 1, Y - L + 1, W - 2, H - 1, 5);
   rect(ctx, X + 1, Y + H - L, W - 2, 1, "#1d1d21");
-  cabinetFront(ctx, X + 1, Y + H - L + 1, W - 2, L - 2, CHERRY, 9);
+  cabinetFront(ctx, X + 1, Y + H - L + 1, W - 2, L - 2, KITCHEN, 9, BRASS);
   // double stainless sink with faucet
   const sx = X + 27, sy = Y - L + 3;
   rect(ctx, sx - 1, sy - 1, 22, 11, OUT);
@@ -335,13 +339,13 @@ export function longCounter(ctx: Ctx, s: Solid) {
   const { X, Y, W, H } = bounds(s);
   const L = 8; // base cabinets are ~1 ft tall in the view
   shadow(ctx, X, Y, W, H);
-  box(ctx, X, Y, W, H, L, WHITE[1], DARKWOOD[1]);
+  box(ctx, X, Y, W, H, L, WHITE[1], KITCHEN[1]);
   const ty = Y - L + 1;
   rect(ctx, X + 1, ty, W - 2, 1, WHITE[0]);
   rect(ctx, X + 1, ty + H - 2, W - 2, 1, WHITE[2]);
-  cabinetFront(ctx, X + 1, Y + H - L, W - 2, L - 1, DARKWOOD, 8);
-  // dark-wood door fronts peeking along the counter's west edge
-  for (let yy = ty + 6; yy < ty + H - 4; yy += 12) rect(ctx, X + 1, yy, 1, 8, DARKWOOD[2]);
+  cabinetFront(ctx, X + 1, Y + H - L, W - 2, L - 1, KITCHEN, 8, BRASS);
+  // door fronts peeking along the counter's west edge
+  for (let yy = ty + 6; yy < ty + H - 4; yy += 12) rect(ctx, X + 1, yy, 1, 8, KITCHEN[2]);
   // countertop things: coffee maker, fruit bowl
   rect(ctx, X + 3, ty + 10, 6, 8, OUT);
   rect(ctx, X + 4, ty + 11, 4, 6, "#2b2b30");
@@ -352,13 +356,13 @@ export function longCounter(ctx: Ctx, s: Solid) {
   const uw = 6, ux = X + W - uw, uTop = px(s.height), uBot = 13;
   rect(ctx, ux, Y + H - uBot, uw, 2, "rgba(40,20,10,0.25)"); // under-cabinet shadow
   rect(ctx, ux - 1, Y - uTop, uw + 1, H + uTop - uBot, OUT);
-  rect(ctx, ux, Y - uTop + 1, uw - 1, H - 1, OAK[2]);
+  rect(ctx, ux, Y - uTop + 1, uw - 1, H - 1, KITCHEN[2]);
   for (let yy = Y - uTop + 1; yy < Y + H - uTop; yy += 11) {
-    rect(ctx, ux, yy, uw - 1, 1, OAK[3]);
-    rect(ctx, ux, yy + 1, 1, 9, OAK[0]);
-    rect(ctx, ux + 1, yy + 8, 1, 2, STEEL[1]); // pull
+    rect(ctx, ux, yy, uw - 1, 1, KITCHEN[3]);
+    rect(ctx, ux, yy + 1, 1, 9, KITCHEN[0]);
+    rect(ctx, ux + 1, yy + 8, 1, 2, BRASS); // pull
   }
-  cabinetFront(ctx, ux, Y + H - uTop, uw - 1, uTop - uBot - 1, OAK, 6);
+  cabinetFront(ctx, ux, Y + H - uTop, uw - 1, uTop - uBot - 1, KITCHEN, 6, BRASS);
 }
 
 export function island(ctx: Ctx, s: Solid) {
@@ -372,9 +376,7 @@ export function island(ctx: Ctx, s: Solid) {
     for (let k = 0; k < 5; k++) { rect(ctx, vx, vy, 1, 1, "#dcdcd8"); vx += 1; vy += r() < 0.5 ? 1 : 0; }
   }
   rect(ctx, X, Y + H - L - 1, W, 1, "#d6d6d1");
-  rect(ctx, X, Y + H - L, W, L, DARKWOOD[2]);
-  for (let xx = X + 1; xx < X + W; xx += 3) rect(ctx, xx, Y + H - L + 1, 1, L - 2, DARKWOOD[3]);
-  rect(ctx, X + 3, Y + H - L + 2, W - 6, 1, STEEL[2]);
+  cabinetFront(ctx, X, Y + H - L, W, L, KITCHEN, 10, BRASS);
   // bowl of clementines + poinsettia
   odisc(ctx, X + 9, Y - L + 12, 4, 3, "#ffffff");
   for (const [dx, dy] of [[-2, -1], [1, -1], [-1, 1], [2, 0]]) rect(ctx, X + 9 + dx, Y - L + 12 + dy, 2, 2, "#f39c12");
@@ -411,8 +413,8 @@ export function fridge(ctx: Ctx, s: Solid) {
 }
 
 export function ovenTower(ctx: Ctx, s: Solid) {
-  const { X, ty, W, H } = northTop(ctx, s, DARKWOOD[2], DARKWOOD[0]);
-  for (let yy = ty + 4; yy < ty + H - 2; yy += 3) rect(ctx, X + 1, yy, W - 2, 1, DARKWOOD[3]); // grain
+  const { X, ty, W, H } = northTop(ctx, s, KITCHEN[2], KITCHEN[0]);
+  for (let yy = ty + 4; yy < ty + H - 2; yy += 3) rect(ctx, X + 1, yy, W - 2, 1, KITCHEN[3]); // grain
   // stainless oven/microwave trim showing at the front edge
   rect(ctx, X + 4, ty, W - 8, 2, STEEL[1]);
   rect(ctx, X + 5, ty + 1, 3, 1, "#59d1ff");

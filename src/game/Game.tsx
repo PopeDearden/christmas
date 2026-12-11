@@ -6,8 +6,8 @@ import { drawGround, drawOverlay, drawSolid } from "./art/house";
 import { drawDoodle } from "./art/doodle";
 import { PX_PER_FOOT as P, type Direction } from "./art/types";
 
-const SPEED = 9; // feet per second
-const STEPS_PER_FOOT = 0.45; // walk animation speed
+const SPEED = 7; // feet per second
+const STEPS_PER_FOOT = 1.6; // walk animation speed: fast little scurrying paws
 const FOOT_W = 1.0; // narrow enough to squeeze between dining chairs (1.1 ft gaps) // player collision box (feet), centered on position
 const FOOT_H = 0.7;
 const VIEW_FEET = 34; // roughly how many feet of house fit across the screen
@@ -25,7 +25,7 @@ const overlaps = (a: Rect, b: Rect) =>
 
 const blocked = (x: number, y: number) => {
   const box = { x: x - FOOT_W / 2, y: y - FOOT_H / 2, w: FOOT_W, h: FOOT_H };
-  return solids.some((s) => overlaps(box, s));
+  return solids.some((s) => s.collide !== false && overlaps(box, s));
 };
 
 const clamp = (v: number, lo: number, hi: number) =>
@@ -85,9 +85,11 @@ export default function Game() {
 
       // camera: centered on the player, clamped to the house (+ padding)
       const viewW = canvas.width / zoom, viewH = canvas.height / zoom;
-      const camX = clamp(player.x * P - viewW / 2, -PAD * P, (HOUSE_WIDTH + PAD) * P - viewW);
-      const camY = clamp(player.y * P - viewH / 2, -PAD * P, (HOUSE_DEPTH + PAD) * P - viewH);
-      ctx.setTransform(zoom, 0, 0, zoom, -Math.round(camX * zoom), -Math.round(camY * zoom));
+      // Snapped to whole art pixels, the same grid the sprites snap to, so the
+      // player doesn't jitter against the house while the camera scrolls.
+      const camX = Math.round(clamp(player.x * P - viewW / 2, -PAD * P, (HOUSE_WIDTH + PAD) * P - viewW));
+      const camY = Math.round(clamp(player.y * P - viewH / 2, -PAD * P, (HOUSE_DEPTH + PAD) * P - viewH));
+      ctx.setTransform(zoom, 0, 0, zoom, -camX * zoom, -camY * zoom);
       ctx.imageSmoothingEnabled = false;
 
       drawGround(ctx);
