@@ -129,11 +129,11 @@ function furLayer(m: Mask, seed: number, put: (x: number, y: number, c: string) 
 
 /** Classic TV-style pixelated mosaic over his... area. */
 function censor(box: (x: number, y: number, w: number, h: number, c: string) => void) {
-  const cx = 18, cy = 45;
+  const cx = 14, cy = 42;
   const tones = ["#c9a07a", "#8a5a34", "#e3c49b", "#6b4222", "#b48a62"];
-  box(cx - 1, cy - 1, 10, 8, OUTLINE);
+  box(cx - 1, cy - 1, 18, 14, OUTLINE);
   for (let y = 0; y < 3; y++) {
-    for (let x = 0; x < 4; x++) box(cx + x * 2, cy + y * 2, 2, 2, tones[(x * 3 + y * 2) % tones.length]);
+    for (let x = 0; x < 4; x++) box(cx + x * 4, cy + y * 4, 4, 4, tones[(x * 3 + y * 2) % tones.length]);
   }
 }
 
