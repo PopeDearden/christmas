@@ -229,40 +229,54 @@ function drawSprite(g: CanvasRenderingContext2D, pal: CharacterPalette, view: Vi
       p(4, 11 + Y, 12, 3, hr);
     }
   } else {
-    // side (facing right)
-    p(12, 12 + Y, 1, 2, EYE);
-    p(12, 12 + Y, 1, 1, "#4a3a48");
-    p(12, 15 + Y, 2, 1, blush);
+    // side (facing right): ear at x8-9, eye x13, nose x16
+    p(13, 12 + Y, 1, 2, EYE);
+    p(13, 12 + Y, 1, 1, "#4a3a48");
+    p(13, 15 + Y, 2, 1, blush);
     p(16, 13 + Y, 1, 1, pal.skin); // nose
     p(17, 13 + Y, 1, 1, outlineOf(pal.skin));
     p(14, 16 + Y, 2, 1, dark(pal.skin, 0.35));
+    // ear
+    p(7, 12 + Y, 1, 3, outlineOf(pal.skin));
+    p(8, 12 + Y, 2, 3, pal.skin);
+    p(8, 13 + Y, 1, 1, dark(pal.skin, 0.3));
+    if (style !== "bald") {
+      // rounded cap wrapping the back/top of the skull, falling behind the ear
+      const rows: [number, number, number][] = [
+        [6, 6 + Y, 7], [5, 7 + Y, 10], [4, 8 + Y, 12], [4, 9 + Y, 11],
+        [4, 10 + Y, 6], [4, 11 + Y, 4], [4, 12 + Y, 3], [4, 13 + Y, 3], [4, 14 + Y, 2],
+      ];
+      if (style === "long") for (let r = 15; r <= 19; r++) rows.push([4, r + Y, r < 18 ? 4 : 3]);
+      pt.shape(rows, hr);
+      p(7, 6 + Y, 4, 1, hl);
+      p(5, 7 + Y, 1, 1, hl); p(6, 7 + Y, 6, 1, light(hr, 0.12));
+      const last = rows[rows.length - 1][1];
+      p(4, last - 2, 3, 3, dark(hr, 0.22)); // darker underside at the nape
+      p(10, 10 + Y, 1, 1, dark(hr, 0.22));
+      p(14, 9 + Y, 1, 1, dark(hr, 0.15)); // fringe tip
+    } else {
+      // thin fringe around the back of the head
+      p(4, 11 + Y, 1, 4, dark(hr, 0.3));
+      p(5, 12 + Y, 1, 3, hr);
+      p(6, 14 + Y, 1, 1, hr);
+    }
     if (pal.beard) {
-      blob(9, 14 + Y, 7, 4, pal.beard, false);
-      p(10, 18 + Y, 4, 1, pal.beard);
+      blob(10, 14 + Y, 6, 4, pal.beard, false);
+      p(11, 18 + Y, 4, 1, pal.beard);
       p(16, 14 + Y, 1, 1, pal.beard);
+      p(9, 12 + Y, 1, 2, pal.beard); // sideburn in front of ear
     }
     if (pal.glasses) {
       const gc = pal.glasses;
-      p(11, 11 + Y, 3, 1, gc); p(11, 13 + Y, 3, 1, gc); p(13, 11 + Y, 1, 3, gc);
-      p(5, 12 + Y, 6, 1, gc);
+      p(12, 11 + Y, 3, 1, gc); p(12, 13 + Y, 3, 1, gc);
+      p(12, 11 + Y, 1, 3, gc); p(14, 11 + Y, 1, 3, gc);
+      p(10, 12 + Y, 2, 1, gc);
     }
-    if (style !== "bald") {
-      blob(4, 6 + Y, 12, 4, hr);
-      p(6, 6 + Y, 5, 1, hl);
-      blob(4, 10 + Y, 5, style === "long" ? 9 : 5, hr);
-      p(10, 10 + Y, 1, 2, hr);
-      p(14, 10 + Y, 2, 1, hr);
-    } else {
-      p(4, 10 + Y, 4, 4, hr);
-    }
-    // ear
-    p(8, 12 + Y, 2, 2, pal.skin);
-    p(9, 13 + Y, 1, 1, dark(pal.skin, 0.3));
   }
 
   if (style === "bun" && !hatOn) {
     const bx = view === "side" ? 4 : 8;
-    blob(bx, 2 + Y, 4, 4, pal.hair);
+    blob(bx, (view === "side" ? 3 : 2) + Y, 4, 4, pal.hair);
     p(bx + 1, 3 + Y, 1, 1, hl);
   }
 

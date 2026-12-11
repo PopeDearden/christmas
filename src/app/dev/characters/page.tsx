@@ -12,6 +12,9 @@ const SAMPLES: [string, CharacterPalette][] = [
   ["Grandpa", { skin: "#f0c8a8", hair: "#d8d8d8", shirt: "#7a4a2e", pants: "#3b3b46", shoes: "#1f1a18", hairStyle: "bald", beard: "#ececec", glasses: "#3a2a20" }],
   ["Sister", { skin: "#8d5a3b", hair: "#2a1a14", shirt: "#3f6fc4", pants: "#2b2d42", shoes: "#6b2a2a", hairStyle: "bun", sweaterPattern: "snowflake" }],
   ["Uncle", { skin: "#c68b63", hair: "#3b2a1e", shirt: "#8e2a4a", pants: "#36404f", shoes: "#2a1d14", hat: "#2f7d5a", hatStyle: "beanie", beard: "#3b2a1e" }],
+  ["Aunt", { skin: "#f5d0b5", hair: "#e0b04a", shirt: "#5b3f8c", pants: "#2b2d42", shoes: "#3a2418", hairStyle: "long", hat: "#c62828" }],
+  ["Grandma", { skin: "#eac1a0", hair: "#b8b4c0", shirt: "#b03a5b", pants: "#4a3a38", shoes: "#2a1d14", hairStyle: "bun", glasses: "#6b4a2a", sweaterPattern: "stripe" }],
+  ["Dad", { skin: "#d9a27a", hair: "#4a3020", shirt: "#2c5f8a", pants: "#3a3a40", shoes: "#2a1d14", hairStyle: "bald", hat: "#c62828", hatStyle: "beanie", sweaterPattern: "snowflake" }],
 ];
 const DIRS: Direction[] = ["down", "left", "right", "up"];
 const Z = 4;
