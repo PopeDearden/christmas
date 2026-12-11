@@ -1,7 +1,7 @@
 // Sound effects.
 //
 // munch.m4a: "munching on a cucumber" by leafs67 (freesound.org #379345),
-// trimmed to start at 5s.
+// trimmed to 5.0s–6.1s.
 
 let ac: AudioContext | null = null;
 let munch: AudioBuffer | null = null;
