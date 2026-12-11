@@ -1,7 +1,7 @@
 // Furniture sprites. Each takes the solid it represents and draws it in the
 // oblique view: footprint on the floor, top face raised by its height.
 import type { Solid } from "../houseMap";
-import { OUT, box, cylinder, disc, odisc, rect, rng, shadow, type Ctx } from "./draw";
+import { OUT, box, cylinder, px, disc, odisc, rect, rng, shadow, type Ctx } from "./draw";
 import { bounds } from "./walls";
 import { bow, bulb, stocking } from "./decor";
 
@@ -330,29 +330,35 @@ export function sinkCounter(ctx: Ctx, s: Solid) {
   rect(ctx, X + W - 11, sy + 7, 5, 2, "#c9a74a");
 }
 
-export function tallCounter(ctx: Ctx, s: Solid) {
-  const { X, Y, W, H, L } = bounds(s);
+/** Base cabinets along the east wall with floating warm-wood uppers above. */
+export function longCounter(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H } = bounds(s);
+  const L = 8; // base cabinets are ~1 ft tall in the view
   shadow(ctx, X, Y, W, H);
-  // base cabinets: white top, dark wood fronts
   box(ctx, X, Y, W, H, L, WHITE[1], DARKWOOD[1]);
   const ty = Y - L + 1;
-  rect(ctx, X + 1, ty, 3, H - 1, DARKWOOD[1]);
-  for (let yy = ty + 4; yy < ty + H - 4; yy += 10) {
-    rect(ctx, X + 1, yy, 3, 1, DARKWOOD[3]);
-    rect(ctx, X + 2, yy + 3, 1, 3, STEEL[1]);
-  }
-  cabinetFront(ctx, X + 1, Y + H - L, W - 2, L - 1, DARKWOOD, 6);
+  rect(ctx, X + 1, ty, W - 2, 1, WHITE[0]);
+  rect(ctx, X + 1, ty + H - 2, W - 2, 1, WHITE[2]);
+  cabinetFront(ctx, X + 1, Y + H - L, W - 2, L - 1, DARKWOOD, 8);
+  // dark-wood door fronts peeking along the counter's west edge
+  for (let yy = ty + 6; yy < ty + H - 4; yy += 12) rect(ctx, X + 1, yy, 1, 8, DARKWOOD[2]);
   // countertop things: coffee maker, fruit bowl
-  rect(ctx, X + 4, ty + 8, 6, 8, OUT);
-  rect(ctx, X + 5, ty + 9, 4, 6, "#2b2b30");
-  rect(ctx, X + 5, ty + 12, 2, 2, "#6a3b1e");
-  odisc(ctx, X + 7, ty + 40, 3, 2, "#e8e2d4");
-  for (const [dx, dy] of [[-1, -1], [1, 0], [0, 1]]) rect(ctx, X + 7 + dx, ty + 40 + dy, 2, 1, "#f39c12");
-  // tall upper cabinets against the wall
-  const ux = X + W - 6, uL = L + 14;
-  box(ctx, ux, Y, 6, H, uL, OAK[2], OAK[1]);
-  for (let yy = Y - uL + 1; yy < Y + H - uL; yy += 12) rect(ctx, ux + 1, yy, 4, 1, OAK[3]);
-  cabinetFront(ctx, ux + 1, Y + H - uL, 4, uL - L - 1, OAK, 5);
+  rect(ctx, X + 3, ty + 10, 6, 8, OUT);
+  rect(ctx, X + 4, ty + 11, 4, 6, "#2b2b30");
+  rect(ctx, X + 4, ty + 14, 2, 2, "#6a3b1e");
+  odisc(ctx, X + 6, ty + 48, 3, 2, "#e8e2d4");
+  for (const [dx, dy] of [[-1, -1], [1, 0], [0, 1]]) rect(ctx, X + 6 + dx, ty + 48 + dy, 2, 1, "#f39c12");
+  // upper cabinets hung on the wall: shallow, floating from ~1.6 ft to the top
+  const uw = 6, ux = X + W - uw, uTop = px(s.height), uBot = 13;
+  rect(ctx, ux, Y + H - uBot, uw, 2, "rgba(40,20,10,0.25)"); // under-cabinet shadow
+  rect(ctx, ux - 1, Y - uTop, uw + 1, H + uTop - uBot, OUT);
+  rect(ctx, ux, Y - uTop + 1, uw - 1, H - 1, OAK[2]);
+  for (let yy = Y - uTop + 1; yy < Y + H - uTop; yy += 11) {
+    rect(ctx, ux, yy, uw - 1, 1, OAK[3]);
+    rect(ctx, ux, yy + 1, 1, 9, OAK[0]);
+    rect(ctx, ux + 1, yy + 8, 1, 2, STEEL[1]); // pull
+  }
+  cabinetFront(ctx, ux, Y + H - uTop, uw - 1, uTop - uBot - 1, OAK, 6);
 }
 
 export function island(ctx: Ctx, s: Solid) {
@@ -378,82 +384,89 @@ export function island(ctx: Ctx, s: Solid) {
   rect(ctx, X + 22, Y - L + 27, 2, 1, "#2f6b3a");
 }
 
-export function fridgeOven(ctx: Ctx, s: Solid) {
+/**
+ * Fridge and oven tower face north into the kitchen, so from this camera we see
+ * their tops; the fronts show only as the door tops along the north edge.
+ */
+function northTop(ctx: Ctx, s: Solid, top: string, edge: string) {
   const { X, Y, W, H, L } = bounds(s);
-  shadow(ctx, X, Y, W, H);
-  box(ctx, X, Y, W, H, L, DARKWOOD[1], DARKWOOD[1]);
-  const fy = Y + H - L;
-  // tall oven cabinet on the left
-  const ow = 18;
-  rect(ctx, X + 1, fy, ow, L - 1, DARKWOOD[1]);
-  for (let xx = X + 2; xx < X + ow; xx += 3) rect(ctx, xx, fy + 1, 1, L - 3, DARKWOOD[2]);
-  rect(ctx, X + 3, fy + 7, ow - 4, 11, OUT);
-  rect(ctx, X + 4, fy + 8, ow - 6, 2, "#3a3a40"); // controls
-  rect(ctx, X + 5, fy + 8, 3, 1, "#59d1ff");
-  rect(ctx, X + 4, fy + 11, ow - 6, 6, "#151518");
-  rect(ctx, X + 5, fy + 12, ow - 8, 4, "#3a2a1c");
-  rect(ctx, X + 6, fy + 13, 3, 1, "#ff9a2e");
-  rect(ctx, X + 4, fy + 10, ow - 6, 1, STEEL[1]);
-  rect(ctx, X + 3, fy + 20, ow - 4, L - 22, DARKWOOD[0]);
-  // stainless French-door fridge on the right
-  const rx = X + ow + 1, rw = W - ow - 2;
-  rect(ctx, rx, fy, rw, L - 1, OUT);
-  rect(ctx, rx + 1, fy, rw - 2, L - 2, STEEL[1]);
-  rect(ctx, rx + 1, fy, rw - 2, 1, STEEL[0]);
-  rect(ctx, rx + Math.floor(rw / 2), fy, 1, L - 9, STEEL[3]);
-  rect(ctx, rx + 1, fy + L - 9, rw - 2, 1, STEEL[3]);
-  rect(ctx, rx + Math.floor(rw / 2) - 2, fy + 3, 1, 10, STEEL[3]);
-  rect(ctx, rx + Math.floor(rw / 2) + 2, fy + 3, 1, 10, STEEL[3]);
-  rect(ctx, rx + 4, fy + L - 6, rw - 8, 1, STEEL[3]);
-  rect(ctx, rx + 3, fy + 4, 3, 5, "#3a3a40"); // water dispenser
-  rect(ctx, rx + 2, fy + 1, 1, L - 4, "#ffffff");
-  // a few fridge magnets / kid's drawing
-  rect(ctx, rx + rw - 7, fy + 4, 4, 5, "#ffffff");
-  rect(ctx, rx + rw - 6, fy + 5, 2, 2, "#c0392b");
-  rect(ctx, rx + rw - 5, fy + 11, 1, 1, "#27ae60");
+  rect(ctx, X, Y - L, W, H + L, OUT);
+  rect(ctx, X + 1, Y - L + 1, W - 2, H - 1, top);
+  rect(ctx, X + 1, Y - L + 1, W - 2, 2, edge); // front (north) edge catching light
+  rect(ctx, X + 1, Y + H - L, W - 2, L - 1, "#bdb8ae"); // back, mostly hidden by the wall
+  return { X, ty: Y - L + 1, W, H };
 }
 
+export function fridge(ctx: Ctx, s: Solid) {
+  const { X, ty, W, H } = northTop(ctx, s, STEEL[2], STEEL[0]);
+  const mid = X + Math.floor(W / 2);
+  rect(ctx, mid, ty, 1, 3, STEEL[3]); // French-door seam
+  rect(ctx, mid - 3, ty - 2, 1, 3, STEEL[1]); // handles
+  rect(ctx, mid + 2, ty - 2, 1, 3, STEEL[1]);
+  rect(ctx, X + 1, ty + H - 4, W - 2, 1, STEEL[3]);
+  for (let xx = X + 3; xx < X + W - 3; xx += 3) rect(ctx, xx, ty + 5, 1, H - 10, STEEL[3]); // vent grille
+  // a basket of gift-wrap rolls stored on top
+  rect(ctx, X + W - 8, ty + 6, 5, 4, "#c0392b");
+  rect(ctx, X + W - 8, ty + 8, 5, 1, "#ffd23f");
+}
+
+export function ovenTower(ctx: Ctx, s: Solid) {
+  const { X, ty, W, H } = northTop(ctx, s, DARKWOOD[2], DARKWOOD[0]);
+  for (let yy = ty + 4; yy < ty + H - 2; yy += 3) rect(ctx, X + 1, yy, W - 2, 1, DARKWOOD[3]); // grain
+  // stainless oven/microwave trim showing at the front edge
+  rect(ctx, X + 4, ty, W - 8, 2, STEEL[1]);
+  rect(ctx, X + 5, ty + 1, 3, 1, "#59d1ff");
+}
+
+/**
+ * Switchback stair seen from above: the north flight climbs east to the
+ * landing against the east wall, the south flight climbs back west.
+ * The west end is open to the hall.
+ */
 export function stairs(ctx: Ctx, s: Solid, t: number) {
   const { X, Y, W, H } = bounds(s);
-  shadow(ctx, X, Y, W, H);
-  const landing = 10, steps = 9;
-  const stepW = Math.floor((W - landing) / steps);
-  const runnerY = Math.floor(H / 2) - 6;
-  const railTops: [number, number][] = [];
-  const col = (x: number, w: number, lift: number, first: boolean) => {
-    rect(ctx, x, Y - lift, w + 1, H + lift, OUT);
-    rect(ctx, x + 1, Y - lift + 1, w - 1, H - 1, "#f7f5f0");
-    rect(ctx, x + 1, Y - lift + 1, w - 1, 1, "#ffffff");
-    rect(ctx, x + w - 1, Y - lift + 1, 1, H - 1, "#e3ded4"); // nosing shadow
-    // carpet runner continues across the tread edges
-    rect(ctx, first ? x + 1 : x, Y - lift + 1 + runnerY, first ? w - 1 : w, 12, "#9b2226");
-    rect(ctx, first ? x + 1 : x, Y - lift + 1 + runnerY, first ? w - 1 : w, 1, "#c0392b");
-    rect(ctx, x + w - 1, Y - lift + 1 + runnerY, 1, 12, "#7f1b1f");
-    rect(ctx, x + w - 1, Y - lift + 1 + runnerY + 11, 1, 1, "#d9b25c"); // stair rod end
-    rect(ctx, x + 1, Y + H - lift, w - 1, lift - 1, "#e9e5dc");
-    rect(ctx, x + 1, Y + H - lift, w - 1, 1, "#d2ccc0");
-    railTops.push([x, Y + H - lift]);
+  const L = 3;
+  const steps = 6, landW = Math.round(W * 0.37);
+  const stepW = Math.floor((W - landW) / steps);
+  const half = Math.floor(H / 2);
+  const ty = Y - L;
+  rect(ctx, X, ty, W, H + L, OUT);
+  rect(ctx, X + 1, ty + 1, W - 2, H - 1, "#ecebe7");
+  // tread brightness rises with height so the climb reads at a glance
+  const tread = (k: number) => {
+    const v = Math.round(196 + k * 4.5);
+    return `rgb(${v},${v - 1},${v - 4})`;
   };
-  // rises toward the left wall, landing on the right
-  for (let k = 0; k < steps; k++) col(X + k * stepW, stepW, 4 + (steps - 1 - k) * 2, k === 0);
-  col(X + steps * stepW, W - steps * stepW - 1, 3, false);
-  // banister along the near edge
-  for (const [x, y] of railTops) {
-    rect(ctx, x + 2, y - 9, 1, 9, "#ffffff");
-    rect(ctx, x + 3, y - 9, 1, 9, "#cfc9bd");
-  }
-  for (let i = 0; i < railTops.length; i++) {
-    const [x, y] = railTops[i];
-    const w = i < steps ? stepW : W - steps * stepW;
-    rect(ctx, x, y - 11, w + 1, 2, WALNUT[2]);
-    rect(ctx, x, y - 11, w + 1, 1, WALNUT[0]);
-    // garland wrapped on the rail
-    for (let k = 0; k < w; k += 2) rect(ctx, x + k, y - 9 + (k % 4 ? 1 : 0), 2, 1, "#2f6b3a");
-    bulb(ctx, x + 2, y - 8, i, t);
-  }
-  rect(ctx, X - 1, railTops[0][1] - 14, 4, 14 + 2, OUT); // newel post
-  rect(ctx, X, railTops[0][1] - 13, 2, 14, WALNUT[1]);
-  bow(ctx, X + W - 4, railTops[railTops.length - 1][1] - 11);
+  const flight = (y: number, h: number, up: "E" | "W") => {
+    for (let k = 0; k < steps; k++) {
+      const x = up === "E" ? X + 1 + k * stepW : X + 1 + (steps - 1 - k) * stepW;
+      const level = up === "E" ? k : steps + 1 + k;
+      rect(ctx, x, y, stepW, h, tread(level));
+      // riser shadow on the uphill side, nosing highlight on the downhill side
+      const rx = up === "E" ? x + stepW - 1 : x;
+      const nx = up === "E" ? x : x + stepW - 1;
+      if (up === "W") rect(ctx, x + 2, y, 1, h, "#a9a397");
+      rect(ctx, rx, y, 2, h, "#a9a397");
+      rect(ctx, nx, y, 1, h, "#ffffff");
+    }
+  };
+  flight(ty + 1, half - 1, "E");
+  flight(ty + half + 1, H - half - 2, "W");
+  // landing against the east wall (highest point of the first flight)
+  const lx = X + 1 + steps * stepW;
+  rect(ctx, lx, ty + 1, X + W - 1 - lx, H - 2, tread(steps));
+  rect(ctx, lx, ty + 1, 1, H - 2, "#ffffff");
+  // front lip
+  rect(ctx, X + 1, Y + H - L, W - 2, L - 1, "#d8d4cc");
+  // banister down the middle between the two flights, wrapped in garland
+  const ry = ty + half - 1;
+  rect(ctx, X, ry - 1, lx - X + 1, 3, OUT);
+  rect(ctx, X + 1, ry, lx - X - 1, 1, WALNUT[0]);
+  for (let k = 1; k < lx - X; k += 2) rect(ctx, X + k, ry + (k % 4 === 1 ? -1 : 1), 2, 1, "#2f6b3a");
+  for (let i = 0, x = X + 3; x < lx; x += 7, i++) bulb(ctx, x, ry, i, t);
+  rect(ctx, X - 1, ry - 4, 4, 7, OUT); // newel post at the open hall end
+  rect(ctx, X, ry - 3, 2, 5, WALNUT[1]);
+  bow(ctx, lx - 2, ry - 3);
 }
 
 // ------------------------------------------------------- office and bath

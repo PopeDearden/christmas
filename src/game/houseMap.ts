@@ -53,7 +53,6 @@ export const floors: Floor[] = [
   { x: 31, y: 24, w: 17, h: 11, color: "#f3e2b8", tex: "wood" },
   { x: 31, y: 26, w: 3.5, h: 9, color: "#dfe7ec", label: "Bath", tex: "smalltile" },
   { x: 39, y: 26, w: 9, h: 9, color: "#e8d3a9", label: "Office", tex: "darkwood" },
-  { x: 36, y: 0, w: 12, h: 18.2, color: "#efe6d4", label: "Kitchen", tex: "tile" },
 ];
 
 export const solids: Solid[] = [
@@ -61,9 +60,13 @@ export const solids: Solid[] = [
   wall(0, 0, 48, T),
   wall(0, 0, T, 24.5),
   lowWall(0, 24, 25, T),
-  { x: 25, y: 24, w: 2.5, h: T, kind: "door", color: DOOR, height: WALL_H, label: "Front Door", art: "frontDoor" },
+  // Entry nook door out to the garage
+  { x: 25, y: 24, w: 2.5, h: T, kind: "door", color: "#ecebe6", height: WALL_H, label: "Garage Door", art: "garageDoor" },
   wall(27.5, 24, 3.5, T),
-  lowWall(31, 34.5, 17, T),
+  // Front door at the south end of the hall, between the half bath and office
+  lowWall(31, 34.5, 4.25, T),
+  { x: 35.25, y: 34.5, w: 3, h: T, kind: "door", color: DOOR, height: 2.2, label: "Front Door", art: "frontDoor" },
+  lowWall(38.25, 34.5, 9.75, T),
   wall(47.5, 0, T, 35),
 
   // Entry: angled wall down into the hall / bath wall
@@ -83,14 +86,18 @@ export const solids: Solid[] = [
   furniture("Toilet", 31.9, 32.3, 1.5, 1.9, "#ffffff", 1, "toilet"),
 
   // Kitchen back wall, pantry, stairs, office
-  lowWall(39, 18, 6.5, T),
-  wall(45, 14, T, 4.5),
+  // Fridge/oven nook faces north into the kitchen: stub walls either side and
+  // a full wall behind it separating the kitchen from the stairs.
+  wall(39, 15.6, T, 2.4),
+  wall(45, 14, T, 4),
   wall(45, 14, 3, T),
-  wall(39, 18, T, 10),
+  wall(39, 18, 9, T),
+  // Stairs are open to the hall on the west; the hall wall resumes at the office.
+  wall(39, 26, T, 2),
   wall(39, 33.8, T, 1),
   wall(39, 26, 9, T),
   furniture("Pantry", 45.5, 14.5, 2, 4, "#c8b89a", WALL_H, "pantry"),
-  furniture("Stairs", 39.5, 18.5, 8, 7.5, "#f7f7f7", 1.2, "stairs"),
+  furniture("Stairs", 39, 18.5, 8.5, 7.5, "#f7f7f7", 1.2, "stairs"),
   // Office French doors, swung open against the hall wall
   { x: 39.5, y: 28, w: 2.4, h: 0.25, kind: "door", color: DOOR, height: 2.1, label: "French Door", art: "glassDoor" },
   { x: 39.5, y: 33.55, w: 2.4, h: 0.25, kind: "door", color: DOOR, height: 2.1, label: "French Door", art: "glassDoor" },
@@ -115,10 +122,15 @@ export const solids: Solid[] = [
   furniture("Dining Chair", 30.1, 6.7, 1.2, 1.4, CHAIR, 1.1, "chairE"),
 
   // Kitchen
-  furniture("Sink Counter", 37, T, 9, 2, "#a0402a", 1, "sinkCounter"),
-  furniture("Counter", 45.8, T, 1.7, 13.5, "#7a3e22", 1.6, "tallCounter"),
+  // Back wall: orange-red sink run with black counter, wrapping into the corner
+  furniture("Sink Counter", 36.5, T, 11, 2, "#a0402a", 1, "sinkCounter"),
+  // Right wall: dark-wood base cabinets with white top, warm-wood uppers above
+  furniture("Counter", 45.5, 2.5, 2, 11.5, "#4a2e1d", 3.2, "longCounter"),
   furniture("Island", 38.5, 4.7, 3.5, 5, "#f0f0f0", 1, "island"),
-  furniture("Fridge / Oven", 39.5, 15.9, 5.5, 1.7, "#9a9a9a", 3.2, "fridgeOven"),
+  // Built into the kitchen/stairs wall, facing north into the kitchen:
+  // fridge, then the tall oven cabinet in the corner by the pantry
+  furniture("Fridge", 39.5, 16, 2.9, 2, "#cfd4d8", 3, "fridge"),
+  furniture("Wall Oven", 42.4, 16, 2.6, 2, "#4a2e1d", 3, "ovenTower"),
 
   // Office
   furniture("Bookshelf", 41.5, 26.5, 4.5, 1.2, "#c98f55", 2.4, "bookshelf"),
