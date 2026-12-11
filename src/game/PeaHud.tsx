@@ -39,11 +39,6 @@ export default function PeaHud({ bar, secondsLeft, eaten, total }: HudState) {
           />
         ))}
       </div>
-      {full && (
-        <div style={{ marginTop: 8, color: "#ffd98a", fontWeight: "bold" }}>
-          💩 Uh oh... {secondsLeft}
-        </div>
-      )}
       <style>{`@keyframes peaPulse { from { filter: brightness(1); } to { filter: brightness(1.5); } }`}</style>
     </div>
   );

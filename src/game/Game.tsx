@@ -6,6 +6,9 @@ import {
   type Rect, type Solid,
 } from "./houseMap";
 import {
+  ARRIVE_BASEMENT, BASE_DEPTH, BASE_WIDTH, STAIRS_BACK_UP, baseSolids, drawBasementGround,
+} from "./basement";
+import {
   ARRIVE_UPSTAIRS, STAIRS_BACK_DOWN, UP_DEPTH, UP_WIDTH, drawUpstairsGround, upSolids,
 } from "./upstairs";
 import { drawGround, drawOverlay, drawSolid } from "./art/house";
@@ -38,7 +41,7 @@ const KEYS: Record<string, [number, number]> = {
 const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-type LevelId = "main" | "upstairs";
+type LevelId = "main" | "upstairs" | "basement";
 type Level = {
   width: number;
   depth: number;
@@ -49,6 +52,7 @@ type Level = {
 const LEVELS: Record<LevelId, Level> = {
   main: { width: HOUSE_WIDTH, depth: HOUSE_DEPTH, solids, ground: drawGround, overlay: drawOverlay },
   upstairs: { width: UP_WIDTH, depth: UP_DEPTH, solids: upSolids, ground: drawUpstairsGround, overlay: () => {} },
+  basement: { width: BASE_WIDTH, depth: BASE_DEPTH, solids: baseSolids, ground: drawBasementGround, overlay: () => {} },
 };
 let level: Level = LEVELS.main;
 
@@ -79,7 +83,6 @@ const clamp = (v: number, lo: number, hi: number) =>
 export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hud, setHud] = useState<HudState>({ bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length });
-  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -93,12 +96,6 @@ export default function Game() {
     }
     let levelId: LevelId = "main";
     level = LEVELS.main;
-    let toastTimer = 0;
-    const showToast = (msg: string) => {
-      setToast(msg);
-      window.clearTimeout(toastTimer);
-      toastTimer = window.setTimeout(() => setToast(null), 2200);
-    };
     // fade to black, swap floors at the darkest point, fade back in
     const FADE_MS = 400;
     let fade: { start: number; swap: () => void; swapped: boolean } | null = null;
@@ -131,13 +128,11 @@ export default function Game() {
       if (fade) return;
       if (levelId === "main") {
         if (inRect(player.x, player.y, STAIRS_UP)) goTo("upstairs", ARRIVE_UPSTAIRS, "left");
-        else if (inRect(player.x, player.y, STAIRS_DOWN)) {
-          player.x = FROM_BASEMENT.x;
-          player.y = FROM_BASEMENT.y;
-          showToast("The basement is coming soon!");
-        }
-      } else if (inRect(player.x, player.y, STAIRS_BACK_DOWN)) {
+        else if (inRect(player.x, player.y, STAIRS_DOWN)) goTo("basement", ARRIVE_BASEMENT, "left");
+      } else if (levelId === "upstairs" && inRect(player.x, player.y, STAIRS_BACK_DOWN)) {
         goTo("main", FROM_UPSTAIRS, "left");
+      } else if (levelId === "basement" && inRect(player.x, player.y, STAIRS_BACK_UP)) {
+        goTo("main", FROM_BASEMENT, "left");
       }
     };
     const held = new Set<string>();
@@ -194,7 +189,7 @@ export default function Game() {
 
     const updatePeas = (now: number) => {
       for (const p of peas) {
-        if (p.eaten || bar >= PEAS_PER_POOP || levelId !== "main") continue;
+        if (p.eaten || bar >= PEAS_PER_POOP || p.level !== levelId) continue;
         if (Math.hypot(p.x - player.x, p.y - player.y) < EAT_RADIUS && Math.abs(player.z - p.z) < 0.7) {
           p.eaten = true;
           bar++;
@@ -282,6 +277,36 @@ export default function Game() {
       player.walk += SPEED * dt * STEPS_PER_FOOT;
     };
 
+    /** "Ruh roh!" speech bubble over the dog while the poop countdown runs. */
+    const drawBubble = (now: number) => {
+      const text = "Ruh roh!";
+      ctx.font = "bold 7px monospace";
+      const tw = Math.ceil(ctx.measureText(text).width);
+      const shake = Math.round(Math.sin(now / 40) * 0.6);
+      const w = tw + 8, h = 11;
+      const x = Math.round(player.x * P) - Math.round(w / 2) + shake;
+      const y = Math.round((player.y - player.z) * P) - 28 - h;
+      ctx.fillStyle = "#2a1c1c";
+      ctx.fillRect(x - 1, y, w + 2, h);
+      ctx.fillRect(x, y - 1, w, h + 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x, y, w, h);
+      // tail pointing down at her head
+      const tx = Math.round(player.x * P) - 2;
+      ctx.fillStyle = "#2a1c1c";
+      ctx.fillRect(tx - 1, y + h, 5, 2);
+      ctx.fillRect(tx, y + h + 2, 3, 1);
+      ctx.fillRect(tx + 1, y + h + 3, 1, 1);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(tx, y + h - 1, 3, 2);
+      ctx.fillRect(tx + 1, y + h + 1, 1, 1);
+      ctx.fillStyle = "#7a4a1c";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText(text, x + 4, y + 2);
+      ctx.textBaseline = "alphabetic";
+    };
+
     const draw = (now: number) => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.imageSmoothingEnabled = false;
@@ -313,7 +338,7 @@ export default function Game() {
         if (p.level === levelId) items.push({ depth: p.y, draw: () => drawPoop(ctx, p.x * P, p.y * P, now) });
       }
       for (const p of peas) {
-        if (!p.eaten && levelId === "main") {
+        if (!p.eaten && p.level === levelId) {
           // raised peas sort in front of the furniture they sit on
           const depth = p.z > 0 ? p.y + 10 : p.y;
           items.push({ depth, draw: () => drawPea(ctx, p.x * P, (p.y - p.z) * P, now, p.phase) });
@@ -344,6 +369,7 @@ export default function Game() {
       items.sort((a, b) => a.depth - b.depth);
       for (const it of items) it.draw();
       level.overlay(ctx, now);
+      if (poopAt !== null) drawBubble(now);
 
       // "+1" pops rising from eaten peas
       for (let i = pops.length - 1; i >= 0; i--) {
@@ -396,7 +422,6 @@ export default function Game() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
-      window.clearTimeout(toastTimer);
     };
   }, []);
 
@@ -404,18 +429,6 @@ export default function Game() {
     <>
       <canvas ref={canvasRef} style={{ display: "block" }} />
       <PeaHud {...hud} />
-      {toast && (
-        <div
-          style={{
-            position: "fixed", bottom: 40, left: "50%", transform: "translateX(-50%)",
-            padding: "10px 18px", background: "rgba(30, 20, 16, 0.88)", border: "3px solid #2a1c1c",
-            boxShadow: "inset 0 0 0 2px #6b4a2e", borderRadius: 4, color: "#f6ecd6",
-            fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontSize: 15,
-          }}
-        >
-          {toast}
-        </div>
-      )}
     </>
   );
 }
