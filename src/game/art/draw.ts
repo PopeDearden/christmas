@@ -81,4 +81,44 @@ export function cylinder(
   disc(ctx, cx, cy, rx, ry, top);
 }
 
+/** Mix two #rrggbb colors; t=0 gives a, t=1 gives b. */
+export function mix(a: string, b: string, t: number) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (s: number) => {
+    const ca = (pa >> s) & 255, cb = (pb >> s) & 255;
+    return Math.round(ca + (cb - ca) * t);
+  };
+  return `#${((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1)}`;
+}
+
+/**
+ * 5-step shade ramp around a base color: [deep shadow, shadow, base, light, highlight].
+ * Shadows lean toward warm purple, lights toward warm cream, like hand-picked pixel ramps.
+ */
+export function ramp(base: string): [string, string, string, string, string] {
+  return [
+    mix(base, "#2a1c2c", 0.45), mix(base, "#3a2a3a", 0.22), base,
+    mix(base, "#fff6e0", 0.22), mix(base, "#fffaf0", 0.45),
+  ];
+}
+
+/** Checkerboard dither of color c over a rect (parity 0/1 picks the phase). */
+export function dither(ctx: Ctx, x: number, y: number, w: number, h: number, c: string, parity = 0) {
+  ctx.fillStyle = c;
+  for (let yy = 0; yy < h; yy++) {
+    for (let xx = (yy + x + y + parity) & 1; xx < w; xx += 2) ctx.fillRect(x + xx, y + yy, 1, 1);
+  }
+}
+
+/** Sparse ordered dither (1 pixel in 4) for softer 25% blends. */
+export function dither4(ctx: Ctx, x: number, y: number, w: number, h: number, c: string) {
+  ctx.fillStyle = c;
+  for (let yy = 0; yy < h; yy++) {
+    const row = y + yy;
+    if (row & 1) continue;
+    const off = (row >> 1) & 1;
+    for (let xx = (off - x) & 1; xx < w; xx += 2) ctx.fillRect(x + xx, row, 1, 1);
+  }
+}
+
 export const now = () => (typeof performance !== "undefined" ? performance.now() : 0);
