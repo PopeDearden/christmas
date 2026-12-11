@@ -161,10 +161,9 @@ export default function Game() {
       if (e.code === "Space") {
         e.preventDefault();
         const g = groundAt(player.x, player.y, player.z);
-        if (player.z <= g + 0.01 && performance.now() >= squatUntil && !e.repeat) {
-          player.vz = JUMP_V;
-          playBark();
-        }
+        if (e.repeat) return;
+        playBark(); // every press barks, even mid-air
+        if (player.z <= g + 0.01 && performance.now() >= squatUntil) player.vz = JUMP_V;
         return;
       }
       if (KEYS[e.key]) {
