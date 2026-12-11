@@ -1,7 +1,7 @@
 // Sound effects (from freesound.org).
 //
 // munch.m4a: "munching on a cucumber" by leafs67 (#379345), trimmed to 5.0s–5.8s.
-// bark.m4a: "small dog barking" by vlatkoblazek (#261020), trimmed to 6.65s–7.15s.
+// bark.m4a: "small dog barking" by vlatkoblazek (#261020), trimmed to 6.97s–7.37s (starts right on the bark).
 // poop.m4a: "fart 3" by timtube (#61055).
 
 let ac: AudioContext | null = null;
