@@ -4,7 +4,7 @@ import type { Solid } from "../houseMap";
 import { box, now, px, type Ctx } from "./draw";
 import { drawTree } from "./decor";
 import * as F from "./furniture";
-import { drawClosets, drawFrontDoor, drawGlassDoor, drawPantry, drawWall } from "./walls";
+import { drawClosets, drawFrontDoor, drawGarageDoor, drawGlassDoor, drawPantry, drawWall } from "./walls";
 
 export { drawGround } from "./tiles";
 export { drawOverlay } from "./decor";
@@ -13,6 +13,7 @@ type Drawer = (ctx: Ctx, s: Solid, t: number) => void;
 
 const SPRITES: Record<string, Drawer> = {
   frontDoor: drawFrontDoor,
+  garageDoor: drawGarageDoor,
   glassDoor: drawGlassDoor,
   closets: drawClosets,
   pantry: drawPantry,
@@ -29,9 +30,10 @@ const SPRITES: Record<string, Drawer> = {
   chairW: (c, s) => F.chair(c, s, "E"),
   chairE: (c, s) => F.chair(c, s, "W"),
   sinkCounter: F.sinkCounter,
-  tallCounter: F.tallCounter,
+  longCounter: F.longCounter,
   island: F.island,
-  fridgeOven: F.fridgeOven,
+  fridge: F.fridge,
+  ovenTower: F.ovenTower,
   stairs: F.stairs,
   bookshelf: F.bookshelf,
   desk: F.desk,

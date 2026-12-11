@@ -123,6 +123,22 @@ export function drawFrontDoor(ctx: Ctx, s: Solid) {
   wreath(ctx, dx + Math.floor(dw / 2), dy + 6);
 }
 
+/** Plain white interior door out to the garage. */
+export function drawGarageDoor(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = bounds(s);
+  rect(ctx, X, Y - L, W, H + L, OUT);
+  rect(ctx, X + 1, Y - L + 1, W - 2, H - 1, CAP);
+  const fy = Y + H - L;
+  rect(ctx, X + 1, fy, W - 2, L - 1, "#d9d4ca"); // trim
+  const dx = X + 3, dw = W - 6, dy = fy + 1, dh = L - 2;
+  rect(ctx, dx - 1, dy, dw + 2, dh, OUT);
+  rect(ctx, dx, dy + 1, dw, dh - 1, "#f4f2ec");
+  rect(ctx, dx, dy + 1, 1, dh - 1, "#ffffff");
+  rect(ctx, dx + dw - 1, dy + 1, 1, dh - 1, "#d6d1c6");
+  rect(ctx, dx + dw - 4, dy + 10, 2, 2, "#9a9a9a"); // lever
+  rect(ctx, dx + dw - 4, dy + 7, 2, 1, "#9a9a9a"); // deadbolt
+}
+
 /** Open glass French door leaf (office). */
 export function drawGlassDoor(ctx: Ctx, s: Solid) {
   const { X, Y, W, H, L } = bounds(s);

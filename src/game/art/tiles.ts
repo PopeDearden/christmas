@@ -169,17 +169,26 @@ function yard(ctx: Ctx) {
   rect(ctx, 0, px(24.5), px(31), px(1.2), "rgba(110,135,175,0.3)");
   rect(ctx, px(31), px(D), px(17), px(1.2), "rgba(110,135,175,0.3)");
 
+  // concrete garage floor outside the garage door
+  const gx = px(22.5), gy = px(24.5), gw = px(31) - gx, gh = px(31) - gy;
+  rect(ctx, gx, gy, gw, gh, "#a9aaa6");
+  for (let i = 0; i < 160; i++) rect(ctx, gx + Math.floor(r() * gw), gy + Math.floor(r() * gh), 1, 1, r() < 0.5 ? "#b8b9b5" : "#9a9b97");
+  for (let xx = gx + 40; xx < gx + gw; xx += 40) rect(ctx, xx, gy, 1, gh, "#8f908c"); // expansion joints
+  rect(ctx, gx, gy + 28, gw, 1, "#8f908c");
+  disc(ctx, px(28.5), px(28), 9, 4, "rgba(60,60,60,0.18)"); // oil stain
+  rect(ctx, gx, gy + gh, gw, 2, "#f4f8fc");
+
   // shoveled stone path from the front door down to the street
-  for (let yy = px(24.5); yy < px(D + MARGIN); yy += 6) {
-    for (let xx = px(25); xx < px(27.5); xx += 7) {
+  for (let yy = px(D); yy < px(D + MARGIN); yy += 6) {
+    for (let xx = px(35.25); xx < px(38.25); xx += 7) {
       const off = ((yy / 6) % 2) * 3;
       rect(ctx, xx + off, yy, 6, 5, "#8d8f94");
       rect(ctx, xx + off, yy, 6, 1, "#a8abb0");
       if (r() < 0.35) rect(ctx, xx + off + 1, yy + 1, 3, 2, "#eef3f8");
     }
   }
-  rect(ctx, px(25) - 2, px(24.5), 2, px(D + MARGIN - 24.5), "#f4f8fc");
-  rect(ctx, px(27.5) + 3, px(24.5), 2, px(D + MARGIN - 24.5), "#f4f8fc");
+  rect(ctx, px(35.25) - 2, px(D), 2, px(MARGIN), "#f4f8fc");
+  rect(ctx, px(38.25) + 3, px(D), 2, px(MARGIN), "#f4f8fc");
   // footprints wandering across the front yard
   for (let i = 0; i < 18; i++) {
     const fx = px(8) + i * 9, fy = px(29) + Math.round(Math.sin(i * 0.6) * 6);
@@ -193,12 +202,12 @@ function yard(ctx: Ctx) {
   pine(ctx, px(14), px(33.5), 6);
   pine(ctx, px(52), px(10), 8);
   pine(ctx, px(53), px(30), 9);
-  pine(ctx, px(36), px(40), 7);
+  pine(ctx, px(30), px(41), 7);
   pine(ctx, px(-2), px(38), 8);
   snowman(ctx, px(19), px(30));
-  lampPost(ctx, px(23.5), px(27.5));
+  lampPost(ctx, px(33.8), px(38));
   for (const bx of [2, 6, 10, 14, 18, 21.5]) bush(ctx, px(bx), px(25.6));
-  for (const bx of [33, 37, 41, 45]) bush(ctx, px(bx), px(35.9));
+  for (const bx of [32.5, 41, 45]) bush(ctx, px(bx), px(35.9));
 }
 
 function rugs(ctx: Ctx) {
@@ -212,8 +221,8 @@ function rugs(ctx: Ctx) {
   rug(ctx, 40.6, 28.1, 6.4, 5.6, "#5b6e5a", "#3e4c3d", "#d8c9a3", "#c9b88f");
   // bath mat
   rug(ctx, 32, 30.6, 1.6, 1.4, "#8fb3c8", "#6d95ad", "#e9f0f4", "#e9f0f4");
-  doormat(ctx, 25.1, 22.7, 2.3, 1.2);
-  doormat(ctx, 25.1, 24.6, 2.3, 1);
+  doormat(ctx, 35.6, 33.1, 2.3, 1.2);
+  doormat(ctx, 35.6, 35.1, 2.3, 1);
 }
 
 /** Darken the floor just below/right of walls for a bit of ambient occlusion. */
