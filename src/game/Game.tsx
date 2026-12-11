@@ -67,8 +67,17 @@ export default function Game() {
 
     // Sasquatch wandering the garage between random spots, pausing at each
     const GARAGE = { x1: 3, x2: 28, y1: 27.5, y2: 31.5 }; // top part of the garage, where you can see him
-    const squatch = { x: 15, y: 29, tx: 15, ty: 29, facing: 1 as 1 | -1, walk: 0, restUntil: 0, front: false };
+    const squatch = { x: 15, y: 29, tx: 15, ty: 29, facing: 1 as 1 | -1, walk: 0, restUntil: 0, front: false, lastFront: 0 };
     const updateSquatch = (dt: number, now: number) => {
+      // he turns to face you at least every 3 seconds: stop where he is and pose
+      if (squatch.front) squatch.lastFront = now;
+      else if (now - squatch.lastFront > 3000) {
+        squatch.tx = squatch.x;
+        squatch.ty = squatch.y;
+        squatch.restUntil = now + 1200 + Math.random() * 800;
+        squatch.front = true;
+        squatch.lastFront = now;
+      }
       const dx = squatch.tx - squatch.x, dy = squatch.ty - squatch.y;
       const dist = Math.hypot(dx, dy);
       if (dist < 0.1) {
