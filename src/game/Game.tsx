@@ -66,8 +66,8 @@ export default function Game() {
     let last = performance.now();
 
     // Sasquatch wandering the garage between random spots, pausing at each
-    const GARAGE = { x1: 3, x2: 28, y1: 28, y2: 42.5 };
-    const squatch = { x: 15, y: 36, tx: 15, ty: 36, facing: 1 as 1 | -1, walk: 0, restUntil: 0 };
+    const GARAGE = { x1: 3, x2: 28, y1: 27.5, y2: 31.5 }; // top part of the garage, where you can see him
+    const squatch = { x: 15, y: 29, tx: 15, ty: 29, facing: 1 as 1 | -1, walk: 0, restUntil: 0 };
     const updateSquatch = (dt: number, now: number) => {
       const dx = squatch.tx - squatch.x, dy = squatch.ty - squatch.y;
       const dist = Math.hypot(dx, dy);
