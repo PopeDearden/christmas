@@ -7,10 +7,14 @@ import { drawDoodle } from "./art/doodle";
 import { PX_PER_FOOT as P, type Direction } from "./art/types";
 
 const SPEED = 9; // feet per second
-const STEPS_PER_FOOT = 0.45; // walk animation speed
+const STEPS_PER_FOOT = 0.65; // walk animation speed (6-frame stride)
 const FOOT_W = 1.0; // narrow enough to squeeze between dining chairs (1.1 ft gaps) // player collision box (feet), centered on position
 const FOOT_H = 0.7;
 const VIEW_FEET = 34; // roughly how many feet of house fit across the screen
+// Never zoom in so far that less than this much house is visible (small or
+// short windows would otherwise round up to a cramped view).
+const MIN_VIEW_W = 26;
+const MIN_VIEW_H = 15;
 const PAD = 4; // feet the camera may show past the house edges
 
 const KEYS: Record<string, [number, number]> = {
@@ -48,7 +52,13 @@ export default function Game() {
       canvas.height = Math.floor(window.innerHeight * dpr);
       canvas.style.width = `${window.innerWidth}px`;
       canvas.style.height = `${window.innerHeight}px`;
-      zoom = Math.max(1, Math.round(canvas.width / (VIEW_FEET * P)));
+      // Integer zoom nearest to VIEW_FEET across, capped so at least
+      // MIN_VIEW_W x MIN_VIEW_H feet stay visible. Uses device pixels, so a
+      // retina screen gets a proportionally higher zoom (same view, sharper).
+      // e.g. 1440x900 @1x -> 3 (30 ft), 1280x720 -> 2, 2880x1800 -> 5.
+      const ideal = Math.round(canvas.width / (VIEW_FEET * P));
+      const cap = Math.floor(Math.min(canvas.width / (MIN_VIEW_W * P), canvas.height / (MIN_VIEW_H * P)));
+      zoom = Math.max(1, Math.min(ideal, cap));
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
