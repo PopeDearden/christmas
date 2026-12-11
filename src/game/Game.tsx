@@ -81,11 +81,11 @@ export default function Game() {
         }
         return;
       }
-      const step = Math.min(dist, 2.5 * dt);
+      const step = Math.min(dist, 1.8 * dt); // slow, heavy lumber
       squatch.x += (dx / dist) * step;
       squatch.y += (dy / dist) * step;
       if (Math.abs(dx) > 0.05) squatch.facing = dx > 0 ? 1 : -1;
-      squatch.walk += step * 0.9 || 0.01;
+      squatch.walk += step * 0.55 || 0.01; // long strides
     };
 
     // pea / poop state

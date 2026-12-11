@@ -12,9 +12,16 @@ export function drawSasquatch(ctx: Ctx, x: number, y: number, facing: 1 | -1, wa
   x = Math.round(x);
   y = Math.round(y);
   const moving = walkFrame > 0;
-  const f = Math.floor(walkFrame) % 2;
-  const bob = moving && f === 1 ? -1 : 0;
-  const swing = moving ? (f === 0 ? 2 : -2) : 0;
+  // Patterson-film lumber: long slow strides, heavy bob at each footfall,
+  // hunched forward, arms swinging wide opposite the legs.
+  const phase = walkFrame * Math.PI;
+  const stride = moving ? Math.sin(phase) : 0;
+  const swing = Math.round(stride * 4); // legs
+  const armSwing = -Math.round(stride * 5); // arms go opposite
+  const bob = moving ? -Math.round(Math.abs(Math.cos(phase)) * 2) : 0; // up mid-stride, down on each step
+  const lean = moving ? 2 : 0; // hunch forward while walking
+  // every so often he glances back at the camera, like the famous film
+  const glance = moving && (t % 7000) < 1400;
 
   ctx.save();
   ctx.translate(x, y);
@@ -35,9 +42,15 @@ export function drawSasquatch(ctx: Ctx, x: number, y: number, facing: 1 | -1, wa
   r(1 + swing, -3, 8, 3, OUTLINE);
   r(2 + swing, -2, 6, 1, SKIN[0]);
 
-  // back arm (behind body)
-  r(-11 + swing, top + 16, 5, 17, OUTLINE);
-  r(-10 + swing, top + 17, 3, 15, FUR[2]);
+  // upper body leans forward
+  ctx.save();
+  ctx.translate(lean, 0);
+  // back arm (behind body), swinging opposite the front arm
+  const backArm = -armSwing;
+  r(-11 + backArm, top + 16, 5, 19, OUTLINE);
+  r(-10 + backArm, top + 17, 3, 17, FUR[2]);
+  r(-11 + backArm, top + 34, 5, 3, OUTLINE);
+  r(-10 + backArm, top + 34, 3, 2, SKIN[1]);
 
   // shaggy body
   r(-9, top + 12, 18, 23, OUTLINE);
@@ -56,23 +69,34 @@ export function drawSasquatch(ctx: Ctx, x: number, y: number, facing: 1 | -1, wa
   r(-3, top + 15, 8, 6, SKIN[1]);
   r(-2, top + 15, 6, 1, SKIN[0]);
 
-  // front arm, long, with a hand
-  r(6 - swing, top + 15, 5, 18, OUTLINE);
-  r(7 - swing, top + 16, 3, 16, FUR[0]);
-  r(6 - swing, top + 32, 5, 3, OUTLINE);
-  r(7 - swing, top + 32, 3, 2, SKIN[0]);
+  // long arms hang low, past the hips
+  r(6 + armSwing, top + 15, 5, 20, OUTLINE);
+  r(7 + armSwing, top + 16, 3, 18, FUR[0]);
+  r(6 + armSwing, top + 34, 5, 3, OUTLINE);
+  r(7 + armSwing, top + 34, 3, 2, SKIN[0]);
 
   // head with brow ridge and face
   r(-6, top + 2, 13, 12, OUTLINE);
   r(-5, top + 3, 11, 10, FUR[1]);
   r(-5, top + 3, 2, 10, FUR[0]);
-  r(0, top + 6, 6, 6, OUTLINE);
-  r(1, top + 7, 5, 5, SKIN[0]);
-  r(1, top + 7, 5, 1, FUR[2]); // brow
-  r(3, top + 8, 1, 1, "#1a0f0a"); // eye
-  r(5, top + 8, 1, 1, "#1a0f0a");
-  r(5, top + 10, 2, 1, SKIN[1]); // nose
-  r(2, top + 11, 3, 1, "#5a3020"); // grin
+  if (glance) {
+    // face turned toward us
+    r(-3, top + 6, 8, 6, OUTLINE);
+    r(-2, top + 7, 6, 5, SKIN[0]);
+    r(-2, top + 7, 6, 1, FUR[2]); // brow
+    r(-1, top + 8, 1, 1, "#1a0f0a");
+    r(2, top + 8, 1, 1, "#1a0f0a");
+    r(0, top + 9, 2, 1, SKIN[1]); // nose
+    r(-1, top + 11, 4, 1, "#5a3020");
+  } else {
+    r(0, top + 6, 6, 6, OUTLINE);
+    r(1, top + 7, 5, 5, SKIN[0]);
+    r(1, top + 7, 5, 1, FUR[2]); // brow
+    r(3, top + 8, 1, 1, "#1a0f0a"); // eye
+    r(5, top + 8, 1, 1, "#1a0f0a");
+    r(5, top + 10, 2, 1, SKIN[1]); // nose
+    r(2, top + 11, 3, 1, "#5a3020"); // grin
+  }
 
   // Santa hat flopping backwards, with a bouncing pompom
   const flop = Math.round(Math.sin(t / 300) * 1);
@@ -85,5 +109,6 @@ export function drawSasquatch(ctx: Ctx, x: number, y: number, facing: 1 | -1, wa
   r(-10, top - 4 + flop, 4, 4, OUTLINE);
   r(-9, top - 3 + flop, 2, 2, WHITE);
 
+  ctx.restore();
   ctx.restore();
 }
