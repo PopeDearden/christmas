@@ -10,7 +10,7 @@ const SPEED = 9; // feet per second
 const STEPS_PER_FOOT = 0.45; // walk animation speed
 const FOOT_W = 1.2; // player collision box (feet), centered on position
 const FOOT_H = 0.6;
-const VIEW_FEET = 26; // roughly how many feet of house fit across the screen
+const VIEW_FEET = 34; // roughly how many feet of house fit across the screen
 const PAD = 4; // feet the camera may show past the house edges
 
 const KEYS: Record<string, [number, number]> = {
