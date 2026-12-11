@@ -72,8 +72,8 @@ function leg(g: Grid, x: number, top: number, bottom: number, tone: number) {
 
 function drawSide(g: Grid, moving: boolean, f: number, wag: number) {
   const Y = moving && f % 2 === 1 ? -1 : 0;
-  const a = moving ? [1, 0, -1, 0][f] : 0; // trot: diagonal pairs swing opposite
-  const liftA = moving && f === 1 ? 1 : 0, liftB = moving && f === 3 ? 1 : 0;
+  const a = moving ? [2, 0, -2, 0][f] : 0; // trot: diagonal pairs swing opposite
+  const liftA = moving && f === 1 ? 2 : 0, liftB = moving && f === 3 ? 2 : 0;
   // tail plume (behind body)
   fur(g, 5 - (wag % 2), 8 + Y - (wag === 1 ? 1 : 0), 2.4, 3.2, 0);
   // far legs (darker)
@@ -103,7 +103,7 @@ function drawSide(g: Grid, moving: boolean, f: number, wag: number) {
 
 function drawFront(g: Grid, moving: boolean, f: number, wag: number) {
   const Y = moving && f % 2 === 1 ? -1 : 0;
-  const liftL = moving && f === 1 ? 1 : 0, liftR = moving && f === 3 ? 1 : 0;
+  const liftL = moving && f === 1 ? 2 : 0, liftR = moving && f === 3 ? 2 : 0;
   // tail tip peeking out behind
   fur(g, 20 + (wag % 2 ? 1 : -1), 12 + Y, 1.8, 2.2, 0);
   // body / chest
@@ -133,7 +133,7 @@ function drawFront(g: Grid, moving: boolean, f: number, wag: number) {
 
 function drawBack(g: Grid, moving: boolean, f: number, wag: number) {
   const Y = moving && f % 2 === 1 ? -1 : 0;
-  const liftL = moving && f === 1 ? 1 : 0, liftR = moving && f === 3 ? 1 : 0;
+  const liftL = moving && f === 1 ? 2 : 0, liftR = moving && f === 3 ? 2 : 0;
   leg(g, 9, 15 + Y, 21 - liftL, 0);
   leg(g, 16, 15 + Y, 21 - liftR, 0);
   fur(g, 14, 13.5 + Y, 6.5, 4.6);

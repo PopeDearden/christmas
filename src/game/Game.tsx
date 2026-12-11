@@ -1,15 +1,22 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HOUSE_DEPTH, HOUSE_WIDTH, START, solids, type Rect } from "./houseMap";
 import { drawGround, drawOverlay, drawSolid } from "./art/house";
 import { drawDoodle } from "./art/doodle";
 import { PX_PER_FOOT as P, type Direction } from "./art/types";
+import { drawPea, drawPoop } from "./art/peaArt";
+import {
+  EAT_RADIUS, PEAS_PER_POOP, PEA_SPOTS, POOP_COUNTDOWN_MS, SQUAT_MS,
+} from "./peas";
+import PeaHud, { type HudState } from "./PeaHud";
 
 const SPEED = 7; // feet per second
-const STEPS_PER_FOOT = 1.6; // walk animation speed: fast little scurrying paws
+const STEPS_PER_FOOT = 1.3; // walk animation speed: fast little scurrying paws
 const FOOT_W = 1.0; // narrow enough to squeeze between dining chairs (1.1 ft gaps) // player collision box (feet), centered on position
 const FOOT_H = 0.7;
+const JUMP_V = 9.5; // feet/second up; peaks about 1.5 ft
+const GRAVITY = 30; // feet/second²
 const VIEW_FEET = 34; // roughly how many feet of house fit across the screen
 const PAD = 4; // feet the camera may show past the house edges
 
@@ -23,9 +30,23 @@ const KEYS: Record<string, [number, number]> = {
 const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-const blocked = (x: number, y: number) => {
-  const box = { x: x - FOOT_W / 2, y: y - FOOT_H / 2, w: FOOT_W, h: FOOT_H };
-  return solids.some((s) => s.collide !== false && overlaps(box, s));
+const footBox = (x: number, y: number): Rect => ({ x: x - FOOT_W / 2, y: y - FOOT_H / 2, w: FOOT_W, h: FOOT_H });
+
+/** Walls and doors always block; furniture blocks unless she's up at or above its top. */
+const blocked = (x: number, y: number, z: number) => {
+  const box = footBox(x, y);
+  return solids.some((s) => s.collide !== false && overlaps(box, s) &&
+    (s.kind !== "furniture" || s.height > z + 0.05));
+};
+
+/** Height of whatever she'd be standing on at (x, y): the floor or a piece of furniture. */
+const groundAt = (x: number, y: number, z: number) => {
+  const box = footBox(x, y);
+  let g = 0;
+  for (const s of solids) {
+    if (s.kind === "furniture" && s.height <= z + 0.05 && overlaps(box, s)) g = Math.max(g, s.height);
+  }
+  return g;
 };
 
 const clamp = (v: number, lo: number, hi: number) =>
@@ -33,14 +54,57 @@ const clamp = (v: number, lo: number, hi: number) =>
 
 export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [hud, setHud] = useState<HudState>({ bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length });
 
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
-    const player = { ...START, dir: "down" as Direction, walk: 0 };
+    const player = { ...START, z: 0, vz: 0, dir: "down" as Direction, walk: 0 };
     const held = new Set<string>();
     let zoom = 3; // screen pixels per art pixel (integer keeps pixels crisp)
     let last = performance.now();
+
+    // pea / poop state
+    const peas = PEA_SPOTS.map((p, i) => ({ ...p, z: p.z ?? 0, eaten: false, phase: i * 1.7 }));
+    const poops: { x: number; y: number }[] = [];
+    const pops: { x: number; y: number; at: number }[] = [];
+    let bar = 0;
+    let poopAt: number | null = null; // when the countdown runs out
+    let squatUntil = 0;
+    let shownSeconds: number | null = null;
+    const pushHud = () => setHud({
+      bar, secondsLeft: shownSeconds, eaten: peas.filter((p) => p.eaten).length, total: peas.length,
+    });
+
+    const updatePeas = (now: number) => {
+      for (const p of peas) {
+        if (p.eaten || bar >= PEAS_PER_POOP) continue;
+        if (Math.hypot(p.x - player.x, p.y - player.y) < EAT_RADIUS && Math.abs(player.z - p.z) < 0.7) {
+          p.eaten = true;
+          bar++;
+          pops.push({ x: p.x, y: p.y, at: now });
+          if (bar >= PEAS_PER_POOP) poopAt = now + POOP_COUNTDOWN_MS;
+          pushHud();
+        }
+      }
+      if (poopAt !== null) {
+        const secs = Math.max(0, Math.ceil((poopAt - now) / 1000));
+        if (secs !== shownSeconds) {
+          shownSeconds = secs;
+          pushHud();
+        }
+        if (now >= poopAt) {
+          // squat, then leave it just behind her
+          squatUntil = now + SQUAT_MS;
+          const back = { up: [0, 0.6], down: [0, -0.3], left: [0.9, 0], right: [-0.9, 0] }[player.dir];
+          poops.push({ x: player.x + back[0], y: player.y + back[1] });
+          poopAt = null;
+          shownSeconds = null;
+          bar = 0;
+          pushHud();
+        }
+      }
+    };
 
     const resize = () => {
       const dpr = window.devicePixelRatio || 1;
@@ -52,6 +116,12 @@ export default function Game() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        const g = groundAt(player.x, player.y, player.z);
+        if (player.z <= g + 0.01 && performance.now() >= squatUntil) player.vz = JUMP_V;
+        return;
+      }
       if (KEYS[e.key]) {
         held.add(e.key);
         e.preventDefault();
@@ -60,7 +130,21 @@ export default function Game() {
     const onKeyUp = (e: KeyboardEvent) => held.delete(e.key);
     const onBlur = () => held.clear();
 
-    const step = (dt: number) => {
+    const step = (dt: number, now: number) => {
+      // jumping / falling: land on the floor or on furniture she's over
+      const ground = groundAt(player.x, player.y, player.z);
+      if (player.vz !== 0 || player.z > ground) {
+        player.vz -= GRAVITY * dt;
+        player.z += player.vz * dt;
+        if (player.z <= ground) {
+          player.z = ground;
+          player.vz = 0;
+        }
+      }
+      if (now < squatUntil) {
+        player.walk = 0;
+        return;
+      }
       let dx = 0, dy = 0;
       held.forEach((k) => { dx += KEYS[k][0]; dy += KEYS[k][1]; });
       if (!dx && !dy) {
@@ -72,8 +156,8 @@ export default function Game() {
       const len = Math.hypot(dx, dy);
       const mx = (dx / len) * SPEED * dt, my = (dy / len) * SPEED * dt;
       // resolve each axis separately so you slide along walls
-      if (!blocked(player.x + mx, player.y)) player.x += mx;
-      if (!blocked(player.x, player.y + my)) player.y += my;
+      if (!blocked(player.x + mx, player.y, player.z)) player.x += mx;
+      if (!blocked(player.x, player.y + my, player.z)) player.y += my;
       player.walk += SPEED * dt * STEPS_PER_FOOT;
     };
 
@@ -97,20 +181,67 @@ export default function Game() {
       const items: { depth: number; draw: () => void }[] = solids.map((s) => ({
         depth: s.y + s.h, draw: () => drawSolid(ctx, s),
       }));
+      for (const p of poops) {
+        items.push({ depth: p.y, draw: () => drawPoop(ctx, p.x * P, p.y * P, now) });
+      }
+      for (const p of peas) {
+        if (!p.eaten) {
+          // raised peas sort in front of the furniture they sit on
+          const depth = p.z > 0 ? p.y + 10 : p.y;
+          items.push({ depth, draw: () => drawPea(ctx, p.x * P, (p.y - p.z) * P, now, p.phase) });
+        }
+      }
+      // when she's up on furniture, draw her after it
+      let depth = player.y + FOOT_H / 2;
+      const box = footBox(player.x, player.y);
+      for (const s of solids) {
+        if (s.kind === "furniture" && s.height <= player.z + 0.05 && overlaps(box, s)) {
+          depth = Math.max(depth, s.y + s.h + 0.01);
+        }
+      }
+      const groundZ = groundAt(player.x, player.y, player.z);
       items.push({
-        depth: player.y + FOOT_H / 2,
-        draw: () => drawDoodle(ctx, player.x * P, player.y * P, player.dir, player.walk),
+        depth,
+        draw: () => {
+          if (player.z > groundZ + 0.05) {
+            // shadow left on whatever is below her
+            const sx = Math.round(player.x * P), sy = Math.round((player.y - groundZ) * P);
+            ctx.fillStyle = "rgba(40,25,10,0.25)";
+            ctx.fillRect(sx - 5, sy - 1, 10, 2);
+          }
+          const airborne = player.z > groundZ + 0.05;
+          drawDoodle(ctx, player.x * P, (player.y - player.z) * P, player.dir, airborne ? 1 : player.walk);
+        },
       });
       items.sort((a, b) => a.depth - b.depth);
       for (const it of items) it.draw();
       drawOverlay(ctx, now);
+
+      // "+1" pops rising from eaten peas
+      for (let i = pops.length - 1; i >= 0; i--) {
+        const age = now - pops[i].at;
+        if (age > 700) {
+          pops.splice(i, 1);
+          continue;
+        }
+        const x = Math.round(pops[i].x * P), y = Math.round(pops[i].y * P - 16 - age / 50);
+        ctx.globalAlpha = 1 - age / 700;
+        ctx.fillStyle = "#2f6b24";
+        ctx.font = "bold 8px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("+1", x + 1, y + 1);
+        ctx.fillStyle = "#c8f59a";
+        ctx.fillText("+1", x, y);
+        ctx.globalAlpha = 1;
+      }
     };
 
     let raf = 0;
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      step(dt);
+      step(dt, now);
+      updatePeas(now);
       draw(now);
       raf = requestAnimationFrame(loop);
     };
@@ -130,5 +261,10 @@ export default function Game() {
     };
   }, []);
 
-  return <canvas ref={canvasRef} style={{ display: "block" }} />;
+  return (
+    <>
+      <canvas ref={canvasRef} style={{ display: "block" }} />
+      <PeaHud {...hud} />
+    </>
+  );
 }
