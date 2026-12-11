@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import {
-  HOUSE_DEPTH, HOUSE_WIDTH, START, floors, solids, windows, type Rect, type Solid,
-} from "./houseMap";
+import { HOUSE_DEPTH, HOUSE_WIDTH, START, solids, type Rect } from "./houseMap";
+import { drawGround, drawOverlay, drawSolid } from "./art/house";
+import { PLAYER_PALETTE, drawCharacter } from "./art/character";
+import { PX_PER_FOOT as P, type Direction } from "./art/types";
 
 const SPEED = 9; // feet per second
+const STEPS_PER_FOOT = 0.45; // walk animation speed
 const FOOT_W = 1.2; // player collision box (feet), centered on position
 const FOOT_H = 0.6;
-const PAD = 3; // feet of margin around the house so tall walls fit on screen
+const VIEW_FEET = 26; // roughly how many feet of house fit across the screen
+const PAD = 4; // feet the camera may show past the house edges
 
 const KEYS: Record<string, [number, number]> = {
   ArrowUp: [0, -1], w: [0, -1], W: [0, -1],
@@ -20,20 +23,13 @@ const KEYS: Record<string, [number, number]> = {
 const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-const footBox = (x: number, y: number): Rect => ({
-  x: x - FOOT_W / 2, y: y - FOOT_H / 2, w: FOOT_W, h: FOOT_H,
-});
-
 const blocked = (x: number, y: number) => {
-  const box = footBox(x, y);
+  const box = { x: x - FOOT_W / 2, y: y - FOOT_H / 2, w: FOOT_W, h: FOOT_H };
   return solids.some((s) => overlaps(box, s));
 };
 
-function shade(hex: string, amount: number) {
-  const n = parseInt(hex.slice(1), 16);
-  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * amount)));
-  return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`;
-}
+const clamp = (v: number, lo: number, hi: number) =>
+  lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
 
 export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -41,23 +37,18 @@ export default function Game() {
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
-    const player = { ...START, facing: 1 };
+    const player = { ...START, dir: "down" as Direction, walk: 0 };
     const held = new Set<string>();
-    let scale = 16;
-    let frame = 0;
+    let zoom = 3; // screen pixels per art pixel (integer keeps pixels crisp)
     let last = performance.now();
 
     const resize = () => {
       const dpr = window.devicePixelRatio || 1;
-      scale = Math.min(
-        window.innerWidth / (HOUSE_WIDTH + PAD * 2),
-        (window.innerHeight - 60) / (HOUSE_DEPTH + PAD * 2),
-      );
-      canvas.width = (HOUSE_WIDTH + PAD * 2) * scale * dpr;
-      canvas.height = (HOUSE_DEPTH + PAD * 2) * scale * dpr;
-      canvas.style.width = `${(HOUSE_WIDTH + PAD * 2) * scale}px`;
-      canvas.style.height = `${(HOUSE_DEPTH + PAD * 2) * scale}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
+      zoom = Math.max(2, Math.round(canvas.width / (VIEW_FEET * P)));
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -67,123 +58,77 @@ export default function Game() {
       }
     };
     const onKeyUp = (e: KeyboardEvent) => held.delete(e.key);
-
-    const px = (v: number) => (v + PAD) * scale;
-
-    const drawSolid = (s: Solid) => {
-      const lift = s.height * scale * 0.55;
-      const x = px(s.x), y = px(s.y), w = s.w * scale, h = s.h * scale;
-      // front face, then top face lifted up by the object's height
-      ctx.fillStyle = shade(s.color, 0.72);
-      ctx.fillRect(x, y + h - lift, w, lift);
-      ctx.fillStyle = s.color;
-      ctx.fillRect(x, y - lift, w, h);
-      ctx.strokeStyle = "rgba(0,0,0,0.25)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x, y - lift, w, h + lift);
-      if (s.kind === "wall") {
-        ctx.fillStyle = "#3a3330";
-        ctx.fillRect(x, y - lift, w, Math.min(h, scale * 0.5));
-      }
-    };
-
-    const drawPlayer = () => {
-      const x = px(player.x), y = px(player.y), u = scale;
-      const bob = held.size ? Math.sin(frame / 5) * u * 0.08 : 0;
-      ctx.fillStyle = "rgba(0,0,0,0.2)";
-      ctx.beginPath();
-      ctx.ellipse(x, y, u * 0.7, u * 0.3, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // body
-      ctx.fillStyle = "#c62828";
-      ctx.fillRect(x - u * 0.55, y - u * 1.6 + bob, u * 1.1, u * 1.4);
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(x - u * 0.55, y - u * 0.4 + bob, u * 1.1, u * 0.2);
-      // head
-      ctx.fillStyle = "#f2c9a0";
-      ctx.beginPath();
-      ctx.arc(x, y - u * 2 + bob, u * 0.55, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#222";
-      ctx.fillRect(x + player.facing * u * 0.2 - u * 0.06, y - u * 2.05 + bob, u * 0.12, u * 0.12);
-      // santa hat
-      ctx.fillStyle = "#c62828";
-      ctx.beginPath();
-      ctx.moveTo(x - u * 0.6, y - u * 2.25 + bob);
-      ctx.lineTo(x + u * 0.6, y - u * 2.25 + bob);
-      ctx.lineTo(x - player.facing * u * 0.5, y - u * 3.1 + bob);
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(x - u * 0.65, y - u * 2.35 + bob, u * 1.3, u * 0.22);
-      ctx.beginPath();
-      ctx.arc(x - player.facing * u * 0.5, y - u * 3.1 + bob, u * 0.18, 0, Math.PI * 2);
-      ctx.fill();
-    };
+    const onBlur = () => held.clear();
 
     const step = (dt: number) => {
       let dx = 0, dy = 0;
       held.forEach((k) => { dx += KEYS[k][0]; dy += KEYS[k][1]; });
-      if (!dx && !dy) return;
+      if (!dx && !dy) {
+        player.walk = 0;
+        return;
+      }
+      if (dx) player.dir = dx < 0 ? "left" : "right";
+      else player.dir = dy < 0 ? "up" : "down";
       const len = Math.hypot(dx, dy);
       const mx = (dx / len) * SPEED * dt, my = (dy / len) * SPEED * dt;
-      if (dx) player.facing = Math.sign(dx);
       // resolve each axis separately so you slide along walls
       if (!blocked(player.x + mx, player.y)) player.x += mx;
       if (!blocked(player.x, player.y + my)) player.y += my;
+      player.walk += SPEED * dt * STEPS_PER_FOOT;
     };
 
-    const draw = () => {
-      ctx.fillStyle = "#1b3a2a";
+    const draw = (now: number) => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = "#0f2419";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      for (const f of floors) {
-        ctx.fillStyle = f.color;
-        ctx.fillRect(px(f.x), px(f.y), f.w * scale, f.h * scale);
-      }
-      ctx.fillStyle = "rgba(90,60,30,0.35)";
-      ctx.font = `${Math.max(10, scale * 0.8)}px sans-serif`;
-      ctx.textAlign = "center";
-      for (const f of floors) {
-        if (f.label) ctx.fillText(f.label, px(f.x + f.w / 2), px(f.y) + scale * 2.2);
-      }
 
-      // y-sort everything by its front edge so the player walks behind/in front of things
+      // camera: centered on the player, clamped to the house (+ padding)
+      const viewW = canvas.width / zoom, viewH = canvas.height / zoom;
+      const camX = clamp(player.x * P - viewW / 2, -PAD * P, (HOUSE_WIDTH + PAD) * P - viewW);
+      const camY = clamp(player.y * P - viewH / 2, -PAD * P, (HOUSE_DEPTH + PAD) * P - viewH);
+      ctx.setTransform(zoom, 0, 0, zoom, -Math.round(camX * zoom), -Math.round(camY * zoom));
+      ctx.imageSmoothingEnabled = false;
+
+      drawGround(ctx);
+      // y-sort by front edge so the player walks behind/in front of things
       const items: { depth: number; draw: () => void }[] = solids.map((s) => ({
-        depth: s.y + s.h, draw: () => drawSolid(s),
+        depth: s.y + s.h, draw: () => drawSolid(ctx, s),
       }));
-      items.push({ depth: player.y + FOOT_H / 2, draw: drawPlayer });
+      items.push({
+        depth: player.y + FOOT_H / 2,
+        draw: () => drawCharacter(
+          ctx, player.x * P, player.y * P, player.dir, player.walk, PLAYER_PALETTE,
+        ),
+      });
       items.sort((a, b) => a.depth - b.depth);
       for (const it of items) it.draw();
-
-      // windows on the back wall
-      const lift = 2.2 * scale * 0.55;
-      ctx.fillStyle = "rgba(170,215,240,0.9)";
-      for (const w of windows) {
-        ctx.fillRect(px(w.x), px(0) - lift + scale * 0.5, w.w * scale, lift - scale * 0.2);
-      }
+      drawOverlay(ctx, now);
     };
 
+    let raf = 0;
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      frame++;
       step(dt);
-      draw();
+      draw(now);
       raf = requestAnimationFrame(loop);
     };
 
     resize();
-    let raf = requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop);
     window.addEventListener("resize", resize);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", () => held.clear());
+    window.addEventListener("blur", onBlur);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
     };
   }, []);
 
-  return <canvas ref={canvasRef} style={{ display: "block", margin: "0 auto" }} />;
+  return <canvas ref={canvasRef} style={{ display: "block" }} />;
 }
