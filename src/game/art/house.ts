@@ -1,25 +1,50 @@
-// House art: floors and all y-sorted solids. Placeholder flat-color version.
-import { floors, type Solid } from "../houseMap";
-import { PX_PER_FOOT as P } from "./types";
+// House art entry points used by Game.tsx. Ground and overlay live in their
+// own modules; drawSolid dispatches each solid to its sprite by `art` id.
+import type { Solid } from "../houseMap";
+import { box, now, px, type Ctx } from "./draw";
+import { drawTree } from "./decor";
+import * as F from "./furniture";
+import { drawClosets, drawFrontDoor, drawGlassDoor, drawPantry, drawWall } from "./walls";
 
-/** Ground layer, drawn once per frame before anything y-sorted. */
-export function drawGround(ctx: CanvasRenderingContext2D) {
-  for (const f of floors) {
-    ctx.fillStyle = f.color;
-    ctx.fillRect(f.x * P, f.y * P, f.w * P, f.h * P);
-  }
-}
+export { drawGround } from "./tiles";
+export { drawOverlay } from "./decor";
+
+type Drawer = (ctx: Ctx, s: Solid, t: number) => void;
+
+const SPRITES: Record<string, Drawer> = {
+  frontDoor: drawFrontDoor,
+  glassDoor: drawGlassDoor,
+  closets: drawClosets,
+  pantry: drawPantry,
+  tree: drawTree,
+  fireplace: F.fireplace,
+  sideboard: F.sideboard,
+  couchBack: F.couchBack,
+  couchSide: F.couchSide,
+  swivel: F.swivel,
+  plant: F.plant,
+  table: F.table,
+  chairN: (c, s) => F.chair(c, s, "S"),
+  chairS: (c, s) => F.chair(c, s, "N"),
+  chairW: (c, s) => F.chair(c, s, "E"),
+  chairE: (c, s) => F.chair(c, s, "W"),
+  sinkCounter: F.sinkCounter,
+  tallCounter: F.tallCounter,
+  island: F.island,
+  fridgeOven: F.fridgeOven,
+  stairs: F.stairs,
+  bookshelf: F.bookshelf,
+  desk: F.desk,
+  officeChair: F.officeChair,
+  vanity: F.vanity,
+  toilet: F.toilet,
+};
 
 /** One wall/door/furniture piece. Called in y-order (front edge = s.y + s.h). */
 export function drawSolid(ctx: CanvasRenderingContext2D, s: Solid) {
-  const lift = Math.round(s.height * P * 0.55);
-  const x = Math.round(s.x * P), y = Math.round(s.y * P);
-  const w = Math.round(s.w * P), h = Math.round(s.h * P);
-  ctx.fillStyle = "rgba(0,0,0,0.25)";
-  ctx.fillRect(x, y + h - lift, w, lift);
-  ctx.fillStyle = s.color;
-  ctx.fillRect(x, y - lift, w, h);
+  const sprite = s.art ? SPRITES[s.art] : undefined;
+  if (sprite) return sprite(ctx, s, now());
+  if (s.kind === "wall") return drawWall(ctx, s);
+  const x = px(s.x), y = px(s.y);
+  box(ctx, x, y, px(s.x + s.w) - x, px(s.y + s.h) - y, px(s.height), s.color, s.color);
 }
-
-/** Anything drawn over everything else (e.g. light glows). */
-export function drawOverlay(_ctx: CanvasRenderingContext2D, _timeMs: number) {}
