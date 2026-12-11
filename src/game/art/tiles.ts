@@ -57,8 +57,21 @@ function floorTex(ctx: Ctx, f: Floor, i: number) {
   if (t === "wood" || t === "darkwood") planks(ctx, x, y, w, h, t, 101 + i);
   else if (t === "tile") tiles(ctx, x, y, w, h, 12, ["#ece6d8", "#e8e1d2", "#efe9dc"], "#c6bba6", 7 + i);
   else if (t === "smalltile") tiles(ctx, x, y, w, h, 6, ["#e9f0f4", "#e3ebf0", "#f0f5f8"], "#b9c7cf", 9 + i);
+  else if (t === "concrete") concrete(ctx, x, y, w, h, 13 + i);
   else tiles(ctx, x, y, w, h, 10, ["#7c7f84", "#74777c", "#83868a", "#6d7075"], "#55585c", 3 + i);
   ctx.restore();
+}
+
+function concrete(ctx: Ctx, x: number, y: number, w: number, h: number, seed: number) {
+  const r = rng(seed);
+  rect(ctx, x, y, w, h, "#a9aaa6");
+  for (let i = 0; i < (w * h) / 40; i++) {
+    rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, r() < 0.5 ? "#b8b9b5" : "#9a9b97");
+  }
+  for (let xx = x + 80; xx < x + w; xx += 80) rect(ctx, xx, y, 1, h, "#8f908c"); // expansion joints
+  for (let yy = y + 80; yy < y + h; yy += 80) rect(ctx, x, yy, w, 1, "#8f908c");
+  disc(ctx, x + Math.floor(w * 0.3), y + Math.floor(h * 0.6), 14, 6, "rgba(60,60,60,0.16)"); // oil stains
+  disc(ctx, x + Math.floor(w * 0.7), y + Math.floor(h * 0.55), 10, 4, "rgba(60,60,60,0.12)");
 }
 
 /** Rectangular rug with a border pattern. */
@@ -164,22 +177,13 @@ function yard(ctx: Ctx) {
     rect(ctx, x0 + Math.floor(r() * w), y0 + Math.floor(r() * h), 1, 1, c);
   }
   // blue shadow cast by the house along its outside edges
-  rect(ctx, px(-1), 0, px(1), px(24.5), "rgba(110,135,175,0.25)");
+  rect(ctx, px(-1), 0, px(1), px(D), "rgba(110,135,175,0.25)");
   rect(ctx, px(W), px(-2.5), px(1.2), px(D + 2.5), "rgba(110,135,175,0.25)");
-  rect(ctx, 0, px(24.5), px(31), px(1.2), "rgba(110,135,175,0.3)");
-  rect(ctx, px(31), px(D), px(17), px(1.2), "rgba(110,135,175,0.3)");
-
-  // concrete garage floor outside the garage door
-  const gx = px(22.5), gy = px(24.5), gw = px(31) - gx, gh = px(31) - gy;
-  rect(ctx, gx, gy, gw, gh, "#a9aaa6");
-  for (let i = 0; i < 160; i++) rect(ctx, gx + Math.floor(r() * gw), gy + Math.floor(r() * gh), 1, 1, r() < 0.5 ? "#b8b9b5" : "#9a9b97");
-  for (let xx = gx + 40; xx < gx + gw; xx += 40) rect(ctx, xx, gy, 1, gh, "#8f908c"); // expansion joints
-  rect(ctx, gx, gy + 28, gw, 1, "#8f908c");
-  disc(ctx, px(28.5), px(28), 9, 4, "rgba(60,60,60,0.18)"); // oil stain
-  rect(ctx, gx, gy + gh, gw, 2, "#f4f8fc");
+  rect(ctx, 0, px(D), px(31.5), px(1.2), "rgba(110,135,175,0.3)");
+  rect(ctx, px(31.5), px(35), px(16.5), px(1.2), "rgba(110,135,175,0.3)");
 
   // shoveled stone path from the front door down to the street
-  for (let yy = px(D); yy < px(D + MARGIN); yy += 6) {
+  for (let yy = px(35); yy < px(D + MARGIN); yy += 6) {
     for (let xx = px(35.25); xx < px(38.25); xx += 7) {
       const off = ((yy / 6) % 2) * 3;
       rect(ctx, xx + off, yy, 6, 5, "#8d8f94");
@@ -187,26 +191,25 @@ function yard(ctx: Ctx) {
       if (r() < 0.35) rect(ctx, xx + off + 1, yy + 1, 3, 2, "#eef3f8");
     }
   }
-  rect(ctx, px(35.25) - 2, px(D), 2, px(MARGIN), "#f4f8fc");
-  rect(ctx, px(38.25) + 3, px(D), 2, px(MARGIN), "#f4f8fc");
+  rect(ctx, px(35.25) - 2, px(35), 2, px(D + MARGIN - 35), "#f4f8fc");
+  rect(ctx, px(38.25) + 3, px(35), 2, px(D + MARGIN - 35), "#f4f8fc");
   // footprints wandering across the front yard
   for (let i = 0; i < 18; i++) {
-    const fx = px(8) + i * 9, fy = px(29) + Math.round(Math.sin(i * 0.6) * 6);
+    const fx = px(8) + i * 9, fy = px(49) + Math.round(Math.sin(i * 0.6) * 6);
     rect(ctx, fx, fy + (i % 2) * 3, 2, 3, "#b9c9dc");
   }
 
   // yard decorations
-  pine(ctx, px(4), px(31), 7);
+  pine(ctx, px(4), px(51), 7);
   pine(ctx, px(-3), px(14), 8);
   pine(ctx, px(-4), px(29), 9);
-  pine(ctx, px(14), px(33.5), 6);
+  pine(ctx, px(-5), px(52), 6);
   pine(ctx, px(52), px(10), 8);
   pine(ctx, px(53), px(30), 9);
-  pine(ctx, px(30), px(41), 7);
+  pine(ctx, px(44), px(48), 7);
   pine(ctx, px(-2), px(38), 8);
-  snowman(ctx, px(19), px(30));
+  snowman(ctx, px(19), px(50));
   lampPost(ctx, px(33.8), px(38));
-  for (const bx of [2, 6, 10, 14, 18, 21.5]) bush(ctx, px(bx), px(25.6));
   for (const bx of [32.5, 41, 45]) bush(ctx, px(bx), px(35.9));
 }
 

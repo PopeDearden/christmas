@@ -160,13 +160,14 @@ function findGlows(): Glow[] {
     if (s.art === "desk") out.push({ x: cx - 4, y: cy - 22, r: 22, color: "255,230,170" });
   }
   // lamp post in the front yard
-  out.push({ x: px(23.5), y: px(27.5) - 25, r: 30, color: "255,225,150" });
+  out.push({ x: px(33.8), y: px(38) - 25, r: 30, color: "255,225,150" });
   return out;
 }
 
 const insideHouse = (x: number, y: number) =>
   (x > 0 && x < px(HOUSE_WIDTH) && y > -px(2.5) && y < px(24.5)) ||
-  (x > px(31) && x < px(HOUSE_WIDTH) && y > px(24) && y < px(HOUSE_DEPTH));
+  (x > px(31) && x < px(HOUSE_WIDTH) && y > px(24) && y < px(35)) ||
+  (x > 0 && x < px(31.5) && y > px(24) && y < px(HOUSE_DEPTH));
 
 export function drawOverlay(ctx: Ctx, t: number) {
   if (!glows) glows = findGlows();

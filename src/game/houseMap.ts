@@ -17,11 +17,11 @@ export type Floor = Rect & {
   color: string;
   label?: string;
   /** Floor texture used by the ground layer. */
-  tex: "wood" | "darkwood" | "tile" | "smalltile" | "slate";
+  tex: "wood" | "darkwood" | "tile" | "smalltile" | "slate" | "concrete";
 };
 
 export const HOUSE_WIDTH = 48;
-export const HOUSE_DEPTH = 35;
+export const HOUSE_DEPTH = 44.5;
 export const START = { x: 24, y: 13 };
 
 const T = 0.5; // wall thickness
@@ -53,13 +53,17 @@ export const floors: Floor[] = [
   { x: 31, y: 24, w: 17, h: 11, color: "#f3e2b8", tex: "wood" },
   { x: 31, y: 26, w: 3.5, h: 9, color: "#dfe7ec", label: "Bath", tex: "smalltile" },
   { x: 39, y: 26, w: 9, h: 9, color: "#e8d3a9", label: "Office", tex: "darkwood" },
+  { x: 0, y: 24.5, w: 31, h: 20, color: "#a9aaa6", label: "Garage", tex: "concrete" },
 ];
 
 export const solids: Solid[] = [
   // Outer walls
   wall(0, 0, 48, T),
-  wall(0, 0, T, 24.5),
+  wall(0, 0, T, 44.5),
   lowWall(0, 24, 25, T),
+  // Garage: below the great room, sharing its east wall with the half bath
+  wall(31, 35, T, 9.5),
+  lowWall(0, 44, 31.5, T),
   // Entry nook door out to the garage
   { x: 25, y: 24, w: 2.5, h: T, kind: "door", color: "#ecebe6", height: WALL_H, label: "Garage Door", art: "garageDoor" },
   wall(27.5, 24, 3.5, T),
