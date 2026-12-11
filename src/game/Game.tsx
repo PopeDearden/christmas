@@ -48,7 +48,7 @@ export default function Game() {
       canvas.height = Math.floor(window.innerHeight * dpr);
       canvas.style.width = `${window.innerWidth}px`;
       canvas.style.height = `${window.innerHeight}px`;
-      zoom = Math.max(2, Math.round(canvas.width / (VIEW_FEET * P)));
+      zoom = Math.max(1, Math.round(canvas.width / (VIEW_FEET * P)));
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
