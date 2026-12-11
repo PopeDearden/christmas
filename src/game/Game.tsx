@@ -11,7 +11,7 @@ import {
   EAT_RADIUS, PEAS_PER_POOP, PEA_SPOTS, POOP_COUNTDOWN_MS, SQUAT_MS,
 } from "./peas";
 import PeaHud, { type HudState } from "./PeaHud";
-import { playBark, playMunch, playPoop, unlockAudio } from "./sound";
+import { initAudio, playBark, playMunch, playPoop, unlockAudio } from "./sound";
 
 const SPEED = 7; // feet per second
 const STEPS_PER_FOOT = 1.3; // walk animation speed: fast little scurrying paws
@@ -61,6 +61,7 @@ export default function Game() {
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
+    initAudio();
     const player = { ...START, z: 0, vz: 0, dir: "down" as Direction, walk: 0 };
     const held = new Set<string>();
     let zoom = 3; // screen pixels per art pixel (integer keeps pixels crisp)

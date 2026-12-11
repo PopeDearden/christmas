@@ -15,13 +15,17 @@ function load(name: string) {
     .catch(() => {});
 }
 
+/** Create the audio context and download/decode every sound up front, so the first one is ready. */
+export function initAudio() {
+  if (ac) return;
+  ac = new AudioContext(); // starts suspended until a user gesture
+  for (const name of ["munch", "bark", "poop"]) load(name);
+}
+
 /** Browsers only allow audio after a user gesture; call this from a key/click handler. */
 export function unlockAudio() {
-  if (!ac) {
-    ac = new AudioContext();
-    for (const name of ["munch", "bark", "poop"]) load(name);
-  }
-  if (ac.state === "suspended") void ac.resume();
+  initAudio();
+  if (ac!.state === "suspended") void ac!.resume();
 }
 
 function play(name: string) {
