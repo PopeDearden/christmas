@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { HOUSE_DEPTH, HOUSE_WIDTH, START, solids, type Rect } from "./houseMap";
+import {
+  FROM_BASEMENT, FROM_UPSTAIRS, HOUSE_DEPTH, HOUSE_WIDTH, START, STAIRS_DOWN, STAIRS_UP, solids,
+  type Rect, type Solid,
+} from "./houseMap";
+import {
+  ARRIVE_UPSTAIRS, STAIRS_BACK_DOWN, UP_DEPTH, UP_WIDTH, drawUpstairsGround, upSolids,
+} from "./upstairs";
 import { drawGround, drawOverlay, drawSolid } from "./art/house";
 import { drawDoodle } from "./art/doodle";
 import { PX_PER_FOOT as P, type Direction } from "./art/types";
@@ -32,12 +38,28 @@ const KEYS: Record<string, [number, number]> = {
 const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
+type LevelId = "main" | "upstairs";
+type Level = {
+  width: number;
+  depth: number;
+  solids: Solid[];
+  ground: (ctx: CanvasRenderingContext2D) => void;
+  overlay: (ctx: CanvasRenderingContext2D, t: number) => void;
+};
+const LEVELS: Record<LevelId, Level> = {
+  main: { width: HOUSE_WIDTH, depth: HOUSE_DEPTH, solids, ground: drawGround, overlay: drawOverlay },
+  upstairs: { width: UP_WIDTH, depth: UP_DEPTH, solids: upSolids, ground: drawUpstairsGround, overlay: () => {} },
+};
+let level: Level = LEVELS.main;
+
+const inRect = (x: number, y: number, r: Rect) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
 const footBox = (x: number, y: number): Rect => ({ x: x - FOOT_W / 2, y: y - FOOT_H / 2, w: FOOT_W, h: FOOT_H });
 
 /** Walls and doors always block; furniture blocks unless she's up at or above its top. */
 const blocked = (x: number, y: number, z: number) => {
   const box = footBox(x, y);
-  return solids.some((s) => s.collide !== false && overlaps(box, s) &&
+  return level.solids.some((s) => s.collide !== false && overlaps(box, s) &&
     (s.kind !== "furniture" || s.height > z + 0.05));
 };
 
@@ -45,7 +67,7 @@ const blocked = (x: number, y: number, z: number) => {
 const groundAt = (x: number, y: number, z: number) => {
   const box = footBox(x, y);
   let g = 0;
-  for (const s of solids) {
+  for (const s of level.solids) {
     if (s.kind === "furniture" && s.height <= z + 0.05 && overlaps(box, s)) g = Math.max(g, s.height);
   }
   return g;
@@ -57,12 +79,67 @@ const clamp = (v: number, lo: number, hi: number) =>
 export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hud, setHud] = useState<HudState>({ bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length });
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
     initAudio();
     const player = { ...START, z: 0, vz: 0, dir: "down" as Direction, walk: 0 };
+    // dev only: ?at=x,y starts the dog somewhere else (handy for checking a room)
+    if (process.env.NODE_ENV !== "production") {
+      const at = new URLSearchParams(window.location.search).get("at")?.split(",").map(Number);
+      if (at?.length === 2 && at.every(Number.isFinite)) [player.x, player.y] = at;
+    }
+    let levelId: LevelId = "main";
+    level = LEVELS.main;
+    let toastTimer = 0;
+    const showToast = (msg: string) => {
+      setToast(msg);
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => setToast(null), 2200);
+    };
+    // fade to black, swap floors at the darkest point, fade back in
+    const FADE_MS = 400;
+    let fade: { start: number; swap: () => void; swapped: boolean } | null = null;
+    const goTo = (to: LevelId, at: { x: number; y: number }, dir: Direction) => {
+      if (fade) return;
+      fade = {
+        start: performance.now(),
+        swapped: false,
+        swap: () => {
+          levelId = to;
+          level = LEVELS[to];
+          player.x = at.x;
+          player.y = at.y;
+          player.z = 0;
+          player.vz = 0;
+          player.dir = dir;
+        },
+      };
+    };
+    const updateFade = (now: number) => {
+      if (!fade) return;
+      const k = (now - fade.start) / FADE_MS;
+      if (k >= 1 && !fade.swapped) {
+        fade.swap();
+        fade.swapped = true;
+      }
+      if (k >= 2) fade = null;
+    };
+    const checkStairs = () => {
+      if (fade) return;
+      if (levelId === "main") {
+        if (inRect(player.x, player.y, STAIRS_UP)) goTo("upstairs", ARRIVE_UPSTAIRS, "left");
+        else if (inRect(player.x, player.y, STAIRS_DOWN)) {
+          player.x = FROM_BASEMENT.x;
+          player.y = FROM_BASEMENT.y;
+          showToast("The basement is coming soon!");
+        }
+      } else if (inRect(player.x, player.y, STAIRS_BACK_DOWN)) {
+        goTo("main", FROM_UPSTAIRS, "left");
+      }
+    };
     const held = new Set<string>();
     let zoom = 3; // screen pixels per art pixel (integer keeps pixels crisp)
     let last = performance.now();
@@ -105,7 +182,7 @@ export default function Game() {
 
     // pea / poop state
     const peas = PEA_SPOTS.map((p, i) => ({ ...p, z: p.z ?? 0, eaten: false, phase: i * 1.7 }));
-    const poops: { x: number; y: number }[] = [];
+    const poops: { x: number; y: number; level: LevelId }[] = [];
     const pops: { x: number; y: number; at: number }[] = [];
     let bar = 0;
     let poopAt: number | null = null; // when the countdown runs out
@@ -117,7 +194,7 @@ export default function Game() {
 
     const updatePeas = (now: number) => {
       for (const p of peas) {
-        if (p.eaten || bar >= PEAS_PER_POOP) continue;
+        if (p.eaten || bar >= PEAS_PER_POOP || levelId !== "main") continue;
         if (Math.hypot(p.x - player.x, p.y - player.y) < EAT_RADIUS && Math.abs(player.z - p.z) < 0.7) {
           p.eaten = true;
           bar++;
@@ -137,7 +214,7 @@ export default function Game() {
           // squat, then leave it just behind her
           squatUntil = now + SQUAT_MS;
           const back = { up: [0, 0.6], down: [0, -0.3], left: [0.9, 0], right: [-0.9, 0] }[player.dir];
-          poops.push({ x: player.x + back[0], y: player.y + back[1] });
+          poops.push({ x: player.x + back[0], y: player.y + back[1], level: levelId });
           playPoop();
           poopAt = null;
           shownSeconds = null;
@@ -215,25 +292,28 @@ export default function Game() {
       const viewW = canvas.width / zoom, viewH = canvas.height / zoom;
       // Snapped to whole art pixels, the same grid the sprites snap to, so the
       // player doesn't jitter against the house while the camera scrolls.
-      const camX = Math.round(clamp(player.x * P - viewW / 2, -PAD * P, (HOUSE_WIDTH + PAD) * P - viewW));
-      const camY = Math.round(clamp(player.y * P - viewH / 2, -PAD * P, (HOUSE_DEPTH + PAD) * P - viewH));
+      const camX = Math.round(clamp(player.x * P - viewW / 2, -PAD * P, (level.width + PAD) * P - viewW));
+      const camY = Math.round(clamp(player.y * P - viewH / 2, -PAD * P, (level.depth + PAD) * P - viewH));
       ctx.setTransform(zoom, 0, 0, zoom, -camX * zoom, -camY * zoom);
       ctx.imageSmoothingEnabled = false;
 
-      drawGround(ctx);
+      level.ground(ctx);
+      for (const s of level.solids) if (s.flat) drawSolid(ctx, s);
       // y-sort by front edge so the player walks behind/in front of things
-      const items: { depth: number; draw: () => void }[] = solids.map((s) => ({
+      const items: { depth: number; draw: () => void }[] = level.solids.filter((s) => !s.flat).map((s) => ({
         depth: s.y + s.h, draw: () => drawSolid(ctx, s),
       }));
-      items.push({
-        depth: squatch.y,
-        draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now, squatch.front),
-      });
+      if (levelId === "main") {
+        items.push({
+          depth: squatch.y,
+          draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now, squatch.front),
+        });
+      }
       for (const p of poops) {
-        items.push({ depth: p.y, draw: () => drawPoop(ctx, p.x * P, p.y * P, now) });
+        if (p.level === levelId) items.push({ depth: p.y, draw: () => drawPoop(ctx, p.x * P, p.y * P, now) });
       }
       for (const p of peas) {
-        if (!p.eaten) {
+        if (!p.eaten && levelId === "main") {
           // raised peas sort in front of the furniture they sit on
           const depth = p.z > 0 ? p.y + 10 : p.y;
           items.push({ depth, draw: () => drawPea(ctx, p.x * P, (p.y - p.z) * P, now, p.phase) });
@@ -242,7 +322,7 @@ export default function Game() {
       // when she's up on furniture, draw her after it
       let depth = player.y + FOOT_H / 2;
       const box = footBox(player.x, player.y);
-      for (const s of solids) {
+      for (const s of level.solids) {
         if (s.kind === "furniture" && s.height <= player.z + 0.05 && overlaps(box, s)) {
           depth = Math.max(depth, s.y + s.h + 0.01);
         }
@@ -263,7 +343,7 @@ export default function Game() {
       });
       items.sort((a, b) => a.depth - b.depth);
       for (const it of items) it.draw();
-      drawOverlay(ctx, now);
+      level.overlay(ctx, now);
 
       // "+1" pops rising from eaten peas
       for (let i = pops.length - 1; i >= 0; i--) {
@@ -282,13 +362,22 @@ export default function Game() {
         ctx.fillText("+1", x, y);
         ctx.globalAlpha = 1;
       }
+
+      if (fade) {
+        const k = (now - fade.start) / FADE_MS; // 0..1 fading out, 1..2 fading in
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = `rgba(0,0,0,${Math.min(1, k < 1 ? k : 2 - k)})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
     };
 
     let raf = 0;
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      step(dt, now);
+      if (!fade) step(dt, now);
+      checkStairs();
+      updateFade(now);
       updatePeas(now);
       updateSquatch(dt, now);
       draw(now);
@@ -307,6 +396,7 @@ export default function Game() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
+      window.clearTimeout(toastTimer);
     };
   }, []);
 
@@ -314,6 +404,18 @@ export default function Game() {
     <>
       <canvas ref={canvasRef} style={{ display: "block" }} />
       <PeaHud {...hud} />
+      {toast && (
+        <div
+          style={{
+            position: "fixed", bottom: 40, left: "50%", transform: "translateX(-50%)",
+            padding: "10px 18px", background: "rgba(30, 20, 16, 0.88)", border: "3px solid #2a1c1c",
+            boxShadow: "inset 0 0 0 2px #6b4a2e", borderRadius: 4, color: "#f6ecd6",
+            fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontSize: 15,
+          }}
+        >
+          {toast}
+        </div>
+      )}
     </>
   );
 }

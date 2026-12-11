@@ -421,54 +421,43 @@ export function ovenTower(ctx: Ctx, s: Solid) {
 }
 
 /**
- * Switchback stair seen from above: the north flight climbs east to the
- * landing against the east wall, the south flight climbs back west.
- * The west end is open to the hall.
+ * Stairs seen from above, both opening west onto the hall. The north flight
+ * climbs east (treads get lighter as they rise) up to the second floor; the
+ * south flight drops east into the dark basement. A rail with garland divides them.
  */
 export function stairs(ctx: Ctx, s: Solid, t: number) {
   const { X, Y, W, H } = bounds(s);
-  const L = 3;
-  const steps = 6, landW = Math.round(W * 0.37);
-  const stepW = Math.floor((W - landW) / steps);
+  const steps = 8;
+  const stepW = Math.floor((W - 2) / steps);
   const half = Math.floor(H / 2);
-  const ty = Y - L;
-  rect(ctx, X, ty, W, H + L, OUT);
-  rect(ctx, X + 1, ty + 1, W - 2, H - 1, "#ecebe7");
-  // tread brightness rises with height so the climb reads at a glance
-  const tread = (k: number) => {
-    const v = Math.round(196 + k * 4.5);
-    return `rgb(${v},${v - 1},${v - 4})`;
-  };
-  const flight = (y: number, h: number, up: "E" | "W") => {
-    for (let k = 0; k < steps; k++) {
-      const x = up === "E" ? X + 1 + k * stepW : X + 1 + (steps - 1 - k) * stepW;
-      const level = up === "E" ? k : steps + 1 + k;
-      rect(ctx, x, y, stepW, h, tread(level));
-      // riser shadow on the uphill side, nosing highlight on the downhill side
-      const rx = up === "E" ? x + stepW - 1 : x;
-      const nx = up === "E" ? x : x + stepW - 1;
-      if (up === "W") rect(ctx, x + 2, y, 1, h, "#a9a397");
-      rect(ctx, rx, y, 2, h, "#a9a397");
-      rect(ctx, nx, y, 1, h, "#ffffff");
-    }
-  };
-  flight(ty + 1, half - 1, "E");
-  flight(ty + half + 1, H - half - 2, "W");
-  // landing against the east wall (highest point of the first flight)
-  const lx = X + 1 + steps * stepW;
-  rect(ctx, lx, ty + 1, X + W - 1 - lx, H - 2, tread(steps));
-  rect(ctx, lx, ty + 1, 1, H - 2, "#ffffff");
-  // front lip
-  rect(ctx, X + 1, Y + H - L, W - 2, L - 1, "#d8d4cc");
-  // banister down the middle between the two flights, wrapped in garland
-  const ry = ty + half - 1;
-  rect(ctx, X, ry - 1, lx - X + 1, 3, OUT);
-  rect(ctx, X + 1, ry, lx - X - 1, 1, WALNUT[0]);
-  for (let k = 1; k < lx - X; k += 2) rect(ctx, X + k, ry + (k % 4 === 1 ? -1 : 1), 2, 1, "#2f6b3a");
-  for (let i = 0, x = X + 3; x < lx; x += 7, i++) bulb(ctx, x, ry, i, t);
-  rect(ctx, X - 1, ry - 4, 4, 7, OUT); // newel post at the open hall end
+  rect(ctx, X, Y, W, H, OUT);
+
+  // up flight (north): light treads, each riser casts a thin shadow on the step below
+  for (let k = 0; k < steps; k++) {
+    const x = X + 1 + k * stepW, w = k === steps - 1 ? X + W - 1 - x : stepW;
+    const v = Math.round(200 + k * 6);
+    rect(ctx, x, Y + 1, w, half - 2, `rgb(${v},${v - 2},${v - 6})`);
+    rect(ctx, x, Y + 1, 1, half - 2, "#ffffff"); // nosing
+    rect(ctx, x + 1, Y + 1, 1, half - 2, "#b9b2a5"); // riser shadow
+  }
+
+  // down flight (south): treads darken as they drop toward the basement
+  for (let k = 0; k < steps; k++) {
+    const x = X + 1 + k * stepW, w = k === steps - 1 ? X + W - 1 - x : stepW;
+    const v = Math.round(190 - k * 19);
+    rect(ctx, x, Y + half + 1, w, H - half - 2, `rgb(${v},${v - 4},${v - 10})`);
+    rect(ctx, x + w - 1, Y + half + 1, 1, H - half - 2, `rgb(${v - 25},${v - 28},${v - 32})`); // drop edge
+  }
+
+  // rail between the flights, wrapped in garland with lights
+  const ry = Y + half - 1;
+  rect(ctx, X, ry - 1, W, 3, OUT);
+  rect(ctx, X + 1, ry, W - 2, 1, WALNUT[0]);
+  for (let k = 1; k < W - 1; k += 2) rect(ctx, X + k, ry + (k % 4 === 1 ? -1 : 1), 2, 1, "#2f6b3a");
+  for (let i = 0, x = X + 3; x < X + W - 2; x += 7, i++) bulb(ctx, x, ry, i, t);
+  rect(ctx, X - 1, ry - 4, 4, 7, OUT); // newel post at the hall end
   rect(ctx, X, ry - 3, 2, 5, WALNUT[1]);
-  bow(ctx, lx - 2, ry - 3);
+  bow(ctx, X + 1, ry - 5);
 }
 
 // ------------------------------------------------------- office and bath

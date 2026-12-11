@@ -15,6 +15,8 @@ export type Solid = Rect & {
   line?: { x1: number; y1: number; x2: number; y2: number };
   /** false = drawn only; collision comes from separate hidden pieces. */
   collide?: boolean;
+  /** Lies on the floor (like stairs): drawn with the ground, never over the player. */
+  flat?: boolean;
 };
 
 export type Floor = Rect & {
@@ -27,6 +29,13 @@ export type Floor = Rect & {
 export const HOUSE_WIDTH = 48;
 export const HOUSE_DEPTH = 44.5;
 export const START = { x: 24, y: 13 };
+
+/** Where the stairs lead (feet). Stepping far enough onto a flight triggers it. */
+export const STAIRS_UP = { x: 42, y: 18.6, w: 5.5, h: 3.4 };
+export const STAIRS_DOWN = { x: 42, y: 22.5, w: 5.5, h: 3.4 };
+/** Where you arrive back downstairs, in the hall facing the stairs' foot. */
+export const FROM_UPSTAIRS = { x: 37.6, y: 20.3 };
+export const FROM_BASEMENT = { x: 37.6, y: 24.2 };
 
 const T = 0.5; // wall thickness
 const WALL_H = 2.5;
@@ -127,9 +136,13 @@ export const solids: Solid[] = [
   // Stairs are open to the hall on the west; the hall wall resumes at the office.
   wall(39, 26, T, 2),
   wall(39, 33.8, T, 1),
-  wall(39, 26, 9, T),
+  // office's north wall kept low so it doesn't hide the down flight behind it
+  { ...wall(39, 26, 9, T), height: 0.6 },
   furniture("Pantry Shelves", 46.6, 14.5, 0.9, 3.5, "#c8b89a", 1.6),
-  furniture("Stairs", 39, 18.5, 8.5, 7.5, "#f7f7f7", 1.2, "stairs"),
+  // Stairs: the north flight goes up to the second floor, the south flight down
+  // to the basement. Both open onto the hall; a rail divides them.
+  { ...furniture("Stairs", 39, 18.5, 8.5, 7.5, "#f7f7f7", 0, "stairs"), collide: false, flat: true },
+  { x: 39.3, y: 22.05, w: 8.2, h: 0.4, kind: "wall", color: WALL, height: 0, art: "hidden" },
   // Office French doors, swung open against the hall wall
   { x: 39.5, y: 28, w: 2.4, h: 0.25, kind: "door", color: DOOR, height: 2.1, label: "French Door", art: "glassDoor" },
   { x: 39.5, y: 33.55, w: 2.4, h: 0.25, kind: "door", color: DOOR, height: 2.1, label: "French Door", art: "glassDoor" },
