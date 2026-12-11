@@ -17,4 +17,16 @@ export type CharacterPalette = {
   shoes: string;
   /** Optional hat color; omit for no hat. */
   hat?: string;
+  /** Hat shape when `hat` is set (default "santa"). */
+  hatStyle?: "santa" | "beanie";
+  /** Default "short". */
+  hairStyle?: "short" | "long" | "bald" | "bun";
+  /** Beard color; omit for none. */
+  beard?: string;
+  /** Glasses frame color; omit for none. */
+  glasses?: string;
+  /** Knit pattern on the sweater (default "none"). */
+  sweaterPattern?: "none" | "stripe" | "snowflake";
+  /** Pattern yarn color (default off-white). */
+  patternColor?: string;
 };
