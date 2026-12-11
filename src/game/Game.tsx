@@ -67,17 +67,21 @@ export default function Game() {
 
     // Sasquatch wandering the garage between random spots, pausing at each
     const GARAGE = { x1: 3, x2: 28, y1: 27.5, y2: 31.5 }; // top part of the garage, where you can see him
-    const squatch = { x: 15, y: 29, tx: 15, ty: 29, facing: 1 as 1 | -1, walk: 0, restUntil: 0 };
+    const squatch = { x: 15, y: 29, tx: 15, ty: 29, facing: 1 as 1 | -1, walk: 0, restUntil: 0, front: false };
     const updateSquatch = (dt: number, now: number) => {
       const dx = squatch.tx - squatch.x, dy = squatch.ty - squatch.y;
       const dist = Math.hypot(dx, dy);
       if (dist < 0.1) {
         squatch.walk = 0;
-        if (!squatch.restUntil) squatch.restUntil = now + 1000 + Math.random() * 2500;
+        if (!squatch.restUntil) {
+          squatch.restUntil = now + 1000 + Math.random() * 2500;
+          squatch.front = Math.random() < 0.4; // sometimes he turns to face you
+        }
         if (now >= squatch.restUntil) {
           squatch.tx = GARAGE.x1 + Math.random() * (GARAGE.x2 - GARAGE.x1);
           squatch.ty = GARAGE.y1 + Math.random() * (GARAGE.y2 - GARAGE.y1);
           squatch.restUntil = 0;
+          squatch.front = false;
         }
         return;
       }
@@ -207,7 +211,7 @@ export default function Game() {
       }));
       items.push({
         depth: squatch.y,
-        draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now),
+        draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now, squatch.front),
       });
       for (const p of poops) {
         items.push({ depth: p.y, draw: () => drawPoop(ctx, p.x * P, p.y * P, now) });
