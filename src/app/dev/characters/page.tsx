@@ -4,6 +4,7 @@
 // idle + 4 walk frames, plus a live walking row.
 import { useEffect, useRef } from "react";
 import { PLAYER_PALETTE, drawCharacter } from "@/game/art/character";
+import { drawDoodle } from "@/game/art/doodle";
 import type { CharacterPalette, Direction } from "@/game/art/types";
 
 const SAMPLES: [string, CharacterPalette][] = [
@@ -38,9 +39,15 @@ export default function CharactersPage() {
           for (let k = 0; k < 6; k++) {
             const wf = k === 0 ? 0 : k === 5 ? live : k;
             const col = d * 6 + k;
-            drawCharacter(ctx, col * CELL + CELL / 2 + 4, row * 40 + 38, dir, wf, pal);
+            drawCharacter(ctx, col * CELL + CELL / 2 + 4, row * 40 + 78, dir, wf, pal);
           }
         });
+      });
+      DIRS.forEach((dir, d) => {
+        for (let k = 0; k < 6; k++) {
+          const wf = k === 0 ? 0 : k === 5 ? live : k;
+          drawDoodle(ctx, (d * 6 + k) * 30 + 18, 30, dir, wf);
+        }
       });
       raf = requestAnimationFrame(draw);
     };
@@ -49,8 +56,8 @@ export default function CharactersPage() {
   }, []);
   return (
     <main style={{ padding: 16, fontFamily: "monospace" }}>
-      <p>Rows: {SAMPLES.map(([n]) => n).join(", ")}. Per direction (down, left, right, up): idle, frames 1-4, live.</p>
-      <canvas ref={ref} width={24 * 6 * CELL * Z / 6 + 8 * Z} height={SAMPLES.length * 40 * Z + 8 * Z}
+      <p>Rows: Doodle (player), {SAMPLES.map(([n]) => n).join(", ")}. Per direction (down, left, right, up): idle, frames 1-4, live.</p>
+      <canvas ref={ref} width={(24 * 30 + 16) * Z} height={(SAMPLES.length * 40 + 40) * Z}
         style={{ imageRendering: "pixelated" }} />
     </main>
   );

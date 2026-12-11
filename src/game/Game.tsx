@@ -3,13 +3,13 @@
 import { useEffect, useRef } from "react";
 import { HOUSE_DEPTH, HOUSE_WIDTH, START, solids, type Rect } from "./houseMap";
 import { drawGround, drawOverlay, drawSolid } from "./art/house";
-import { PLAYER_PALETTE, drawCharacter } from "./art/character";
+import { drawDoodle } from "./art/doodle";
 import { PX_PER_FOOT as P, type Direction } from "./art/types";
 
 const SPEED = 9; // feet per second
 const STEPS_PER_FOOT = 0.45; // walk animation speed
-const FOOT_W = 1.2; // player collision box (feet), centered on position
-const FOOT_H = 0.6;
+const FOOT_W = 1.0; // narrow enough to squeeze between dining chairs (1.1 ft gaps) // player collision box (feet), centered on position
+const FOOT_H = 0.7;
 const VIEW_FEET = 34; // roughly how many feet of house fit across the screen
 const PAD = 4; // feet the camera may show past the house edges
 
@@ -97,9 +97,7 @@ export default function Game() {
       }));
       items.push({
         depth: player.y + FOOT_H / 2,
-        draw: () => drawCharacter(
-          ctx, player.x * P, player.y * P, player.dir, player.walk, PLAYER_PALETTE,
-        ),
+        draw: () => drawDoodle(ctx, player.x * P, player.y * P, player.dir, player.walk),
       });
       items.sort((a, b) => a.depth - b.depth);
       for (const it of items) it.draw();
