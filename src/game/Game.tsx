@@ -11,7 +11,7 @@ import {
   EAT_RADIUS, PEAS_PER_POOP, PEA_SPOTS, POOP_COUNTDOWN_MS, SQUAT_MS,
 } from "./peas";
 import PeaHud, { type HudState } from "./PeaHud";
-import { playMunch, unlockAudio } from "./sound";
+import { playBark, playMunch, unlockAudio } from "./sound";
 
 const SPEED = 7; // feet per second
 const STEPS_PER_FOOT = 1.3; // walk animation speed: fast little scurrying paws
@@ -159,7 +159,10 @@ export default function Game() {
       if (e.code === "Space") {
         e.preventDefault();
         const g = groundAt(player.x, player.y, player.z);
-        if (player.z <= g + 0.01 && performance.now() >= squatUntil) player.vz = JUMP_V;
+        if (player.z <= g + 0.01 && performance.now() >= squatUntil && !e.repeat) {
+          player.vz = JUMP_V;
+          playBark();
+        }
         return;
       }
       if (KEYS[e.key]) {
