@@ -5,7 +5,7 @@
 // transform (camera + integer zoom, smoothing off) before calling any of these,
 // so art code just draws with plain fillRect etc. at art-pixel coordinates.
 
-export const PX_PER_FOOT = 16;
+export const PX_PER_FOOT = 8;
 
 export type Direction = "up" | "down" | "left" | "right";
 

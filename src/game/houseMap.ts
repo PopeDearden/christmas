@@ -93,14 +93,14 @@ export const solids: Solid[] = [
   // Fridge/oven nook faces north into the kitchen: stub walls either side and
   // a full wall behind it separating the kitchen from the stairs.
   wall(39, 15.6, T, 2.4),
+  wall(45, 14, T, 4),
+  wall(45, 14, 3, T),
   wall(39, 18, 9, T),
   // Stairs are open to the hall on the west; the hall wall resumes at the office.
   wall(39, 26, T, 2),
   wall(39, 33.8, T, 1),
   wall(39, 26, 9, T),
-  // Pantry in the corner past the oven: its door is set in a diagonal wall
-  // facing back into the kitchen (see art/walls.ts drawPantry for the shape).
-  furniture("Pantry", 45, 14, 2.5, 4, "#c8b89a", WALL_H, "pantry"),
+  furniture("Pantry", 45.5, 14.5, 2, 4, "#c8b89a", WALL_H, "pantry"),
   furniture("Stairs", 39, 18.5, 8.5, 7.5, "#f7f7f7", 1.2, "stairs"),
   // Office French doors, swung open against the hall wall
   { x: 39.5, y: 28, w: 2.4, h: 0.25, kind: "door", color: DOOR, height: 2.1, label: "French Door", art: "glassDoor" },

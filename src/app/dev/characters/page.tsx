@@ -1,9 +1,7 @@
 "use client";
 
-// Dev-only preview of character sprites (16 px/ft art):
-// - top left: the doodle, one row per direction: idle, walk frames 1-6, live
-// - top right: the player human, same layout
-// - below: every palette, per direction: idle + live walk
+// Dev-only preview of character sprites: every palette in all 4 directions,
+// idle + 4 walk frames, plus a live walking row.
 import { useEffect, useRef } from "react";
 import { PLAYER_PALETTE, drawCharacter } from "@/game/art/character";
 import { drawDoodle } from "@/game/art/doodle";
@@ -20,13 +18,8 @@ const SAMPLES: [string, CharacterPalette][] = [
   ["Dad", { skin: "#d9a27a", hair: "#4a3020", shirt: "#2c5f8a", pants: "#3a3a40", shoes: "#2a1d14", hairStyle: "bald", hat: "#c62828", hatStyle: "beanie", sweaterPattern: "snowflake" }],
 ];
 const DIRS: Direction[] = ["down", "left", "right", "up"];
-const Z = 2; // screen px per art px
-const DOG_W = 58; // doodle cell
-const MAN_W = 44, MAN_H = 72; // human cell
-const STRIP = 8; // idle, 6 frames, live
-const TOP = DIRS.length * MAN_H; // height of the top section
-const ART_W = STRIP * DOG_W + 16 + STRIP * MAN_W;
-const ART_H = TOP + 16 + Math.ceil(SAMPLES.length / 2) * MAN_H;
+const Z = 4;
+const CELL = 24;
 
 export default function CharactersPage() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -41,20 +34,20 @@ export default function CharactersPage() {
       ctx.imageSmoothingEnabled = false;
       ctx.setTransform(Z, 0, 0, Z, 0, 0);
       const live = 1 + ((t - t0) / 1000) * 6;
-      const wf = (k: number) => (k === 0 ? 0 : k === STRIP - 1 ? live : k);
-      DIRS.forEach((dir, d) => {
-        for (let k = 0; k < STRIP; k++) {
-          drawDoodle(ctx, k * DOG_W + DOG_W / 2, d * MAN_H + MAN_H / 2 + 20, dir, wf(k));
-          drawCharacter(ctx, STRIP * DOG_W + 16 + k * MAN_W + MAN_W / 2, d * MAN_H + MAN_H - 4, dir, wf(k), PLAYER_PALETTE);
-        }
-      });
-      SAMPLES.forEach(([, pal], i) => {
-        const ox = (i % 2) * (STRIP * MAN_W + 16), oy = TOP + 16 + Math.floor(i / 2) * MAN_H;
+      SAMPLES.forEach(([, pal], row) => {
         DIRS.forEach((dir, d) => {
-          for (let k = 0; k < 2; k++) {
-            drawCharacter(ctx, ox + (d * 2 + k) * MAN_W + MAN_W / 2, oy + MAN_H - 4, dir, k ? live : 0, pal);
+          for (let k = 0; k < 6; k++) {
+            const wf = k === 0 ? 0 : k === 5 ? live : k;
+            const col = d * 6 + k;
+            drawCharacter(ctx, col * CELL + CELL / 2 + 4, row * 40 + 78, dir, wf, pal);
           }
         });
+      });
+      DIRS.forEach((dir, d) => {
+        for (let k = 0; k < 6; k++) {
+          const wf = k === 0 ? 0 : k === 5 ? live : k;
+          drawDoodle(ctx, (d * 6 + k) * 30 + 18, 30, dir, wf);
+        }
       });
       raf = requestAnimationFrame(draw);
     };
@@ -63,11 +56,9 @@ export default function CharactersPage() {
   }, []);
   return (
     <main style={{ padding: 16, fontFamily: "monospace" }}>
-      <p>
-        Top: doodle and player, rows down/left/right/up: idle, walk frames 1-6, live.
-        Below: {SAMPLES.map(([n]) => n).join(", ")} (two per row), each direction idle + live.
-      </p>
-      <canvas ref={ref} width={ART_W * Z} height={ART_H * Z} style={{ imageRendering: "pixelated" }} />
+      <p>Rows: Doodle (player), {SAMPLES.map(([n]) => n).join(", ")}. Per direction (down, left, right, up): idle, frames 1-4, live.</p>
+      <canvas ref={ref} width={(24 * 30 + 16) * Z} height={(SAMPLES.length * 40 + 40) * Z}
+        style={{ imageRendering: "pixelated" }} />
     </main>
   );
 }
