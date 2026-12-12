@@ -15,8 +15,8 @@ export const makeBuddy = (x: number, y: number): Buddy => ({
 
 /** Put her right beside the player (after changing floors, or if she gets stuck). */
 export function placeBuddy(b: Buddy, x: number, y: number) {
-  b.x = x + 1.2;
-  b.y = y + 0.6;
+  b.x = x + 2.8;
+  b.y = y + 1;
   b.z = 0;
   b.vz = 0;
 }
@@ -47,12 +47,20 @@ export function updateBuddy(
   let tx: number, ty: number, speed: number;
   if (now < b.zoomUntil) {
     b.zoomAngle += 5 * dt;
-    tx = px + Math.cos(b.zoomAngle) * 3;
-    ty = py + Math.sin(b.zoomAngle) * 2.2;
+    tx = px + Math.cos(b.zoomAngle) * 5;
+    ty = py + Math.sin(b.zoomAngle) * 3.6;
     speed = 13;
   } else {
-    tx = px + 1.3;
-    ty = py + 0.7;
+    // hang back a few feet: only come over once she's drifted more than ~3.5 ft away
+    const away = Math.hypot(px - b.x, py - b.y);
+    if (away < 3.5) {
+      b.walk = 0;
+      b.dir = px < b.x ? "left" : "right";
+      return;
+    }
+    const a = Math.atan2(b.y - py, b.x - px);
+    tx = px + Math.cos(a) * 3;
+    ty = py + Math.sin(a) * 3;
     speed = 8.5;
   }
   const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy);
