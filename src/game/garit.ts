@@ -182,13 +182,13 @@ export function drawGarit(ctx: Ctx, x: number, y: number, dir: Direction, walk: 
     head = new Image();
     head.src = "/portraits/garit-head.png";
   }
-  if (dir === "down" && head && head.complete && head.width) {
-    // facing us: body only, with his pixel-art portrait head at half scale (2x detail)
+  if (head && head.complete && head.width) {
+    // always faces us, even while dribbling sideways: body only, with his pixel-art portrait head at half scale (2x detail)
     ctx.save();
     ctx.beginPath();
     ctx.rect(ox - 4, oy + 18, 28, 20);
     ctx.clip();
-    drawCharacter(ctx, x, y, dir, walk, GARIT_PALETTE);
+    drawCharacter(ctx, x, y, "down", walk, GARIT_PALETTE);
     ctx.restore();
     ctx.drawImage(head, ox + 10 - head.width / 4, oy + 19 - head.height / 2, head.width / 2, head.height / 2);
     return;
