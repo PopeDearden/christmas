@@ -207,7 +207,7 @@ export function drawBaseCounter(ctx: Ctx, s: Solid) {
   rect(ctx, X, Y + H - L, W, L, "#3a2a20"); // dark-wood fronts
   for (let x = X + 6; x < X + W; x += 12) rect(ctx, x, Y + H - L, 1, L, "#24180f");
   rect(ctx, X + 26, Y - L + 3, 12, 8, "#1c1c20"); // black sink
-  rect(ctx, X + 31, Y - L, 2, 4, "#2a2a2e"); // faucet
+  rect(ctx, X + 31, Y - L + H - 5, 2, 4, "#2a2a2e"); // faucet on the wall side
   rect(ctx, X + 62, Y - L + 3, 14, 10, "#1c1c20"); // cooktop
   for (const [cx, cy] of [[66, 6], [72, 6], [66, 10], [72, 10]]) rect(ctx, X + cx, Y - L + cy, 2, 2, "#555");
 }
@@ -366,8 +366,8 @@ export function drawUtilSink(ctx: Ctx, s: Solid) {
   rect(ctx, X, Y - L, W, H + 1, "#f4f4f2");
   rect(ctx, X + 2, Y - L + 3, W - 4, H - 5, "#c9d3d8"); // basin
   rect(ctx, X + 3, Y - L + 4, W - 6, H - 7, "#dde5ea");
-  rect(ctx, X + Math.floor(W / 2) - 1, Y - L - 4, 2, 6, "#9aa1a8"); // faucet
-  rect(ctx, X + Math.floor(W / 2) - 1, Y - L - 4, 4, 1, "#9aa1a8");
+  rect(ctx, X + Math.floor(W / 2) - 1, Y - L + H - 4, 2, 5, "#9aa1a8"); // faucet on the wall side
+  rect(ctx, X + Math.floor(W / 2) - 1, Y - L + H - 4, 4, 1, "#9aa1a8");
 }
 
 /** Washer facing up (north): control panel along the back edge, round door hinted on top. */
