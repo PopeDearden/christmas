@@ -5,7 +5,7 @@
 // X = 34 (yard x = main-floor x + 34).
 //
 // The bump-out roof in the photo is the deck (with stairs down its east side);
-// the walk-out basement door is beside it. Lawn → snow, gravel strips along the
+// the walk-out basement door is under the deck, entered from its north side. Lawn → snow, gravel strips along the
 // angled fences, raised garden beds by the west fence, shed + goal in the far corner.
 import type { Solid } from "./houseMap";
 import { OUT, px, rect, rng, type Ctx } from "./art/draw";
@@ -22,10 +22,10 @@ const GREEN = { x: 38.2, y: 44, w: 14.3, h: 6 };
 
 /** Back through the sliding doors (deck's south edge). */
 export const YARD_TO_MAIN = { x: 61, y: 49.1, w: 7.5, h: 0.9 };
-/** The walk-out basement door, just east of the deck stairs. */
-export const YARD_TO_BASEMENT = { x: 76.4, y: 49.1, w: 3.4, h: 0.9 };
+/** The walk-out basement door is under the deck: walk up to the deck's north side from the lawn. */
+export const YARD_TO_BASEMENT = { x: 59.4, y: 39.2, w: 4.6, h: 0.75 };
 export const ARRIVE_FROM_MAIN = { x: 64.7, y: 48.3 };
-export const ARRIVE_FROM_BASEMENT = { x: 78.1, y: 48.2 };
+export const ARRIVE_FROM_BASEMENT = { x: 61.7, y: 38.2 };
 /** Where the Sasquatch wanders: the open lawn. */
 export const SQUATCH_AREA = { x1: 44, x2: 90, y1: 10, y2: 34 };
 
@@ -35,8 +35,8 @@ const FENCE: [number, number][] = [
 ];
 /** Edge of the lawn (now snow); between it and the fence is gravel. */
 const LAWN: [number, number][] = [
-  [34, 50], [34, 49.7], [38.2, 44.8], [28, 44], [22, 35.1], [26.5, 21.6], [40, 9.7], [57.9, 1.2],
-  [86.2, 1.2], [92.2, 12.7], [97.4, 21.6], [100.4, 33.6], [99.7, 41], [97.4, 48.5], [93.7, 53],
+  [34, 50], [34, 49.7], [38.2, 44.8], [28, 44], [22, 35.1], [26.5, 21.6], [40, 9.7], [51, 5.2], [58, 4.3],
+  [86, 4.3], [90.6, 8], [92.2, 12.7], [97.4, 21.6], [100.4, 33.6], [99.7, 41], [97.4, 48.5], [93.7, 53],
   [84.8, 49.7], [81.8, 50],
 ];
 
@@ -149,9 +149,10 @@ function build() {
   rect(ctx, hx - 1, hy - 1, 3, 2, "#1d2a14"); // hole
   rect(ctx, hx, hy - 12, 1, 12, "#e8e8e8"); // flag pole
   rect(ctx, hx + 1, hy - 12, 5, 3, "#d32f2f");
-  // doormat at the walk-out basement door
-  rect(ctx, px(76.6), px(49), px(3), px(0.9), "#4b3322");
-  rect(ctx, px(76.6) + 1, px(49) + 1, px(3) - 2, px(0.9) - 2, "#8a6a3f");
+  // doormat in front of the walk-out basement door, under the deck's north side
+  rect(ctx, px(59.6), px(39.1), px(4.2), px(1), "#4b3322");
+  rect(ctx, px(59.6) + 1, px(39.1) + 1, px(4.2) - 2, px(1) - 2, "#8a6a3f");
+  rect(ctx, px(59.6) + 3, px(39.1) + 3, px(4.2) - 6, 1, "#a8322b");
   // shadow the house throws on the snow, pines over the fence, a snowman on the lawn
   rect(ctx, px(HOUSE.x), px(HOUSE.y - 1), px(HOUSE.w), px(1), "rgba(110,135,175,0.25)");
   for (const [x, y, sz] of [[-6, 30, 9], [30, -5, 8], [80, -5, 8], [121, 18, 9], [121, 50, 8]]) {
@@ -247,7 +248,7 @@ export function drawFenceLine(ctx: Ctx, s: Solid) {
   }
 }
 
-/** Garden shed: black shingled roof with its ridge running east–west, wood siding, double doors. */
+/** Garden shed: black shingled roof with its ridge running east–west, beige siding, doors on the west side. */
 export function drawShed(ctx: Ctx, s: Solid) {
   const { X, Y, W, H, L } = box(s);
   rect(ctx, X + 2, Y + H, W, 3, "rgba(60,80,110,0.25)"); // shadow on the snow
@@ -268,32 +269,25 @@ export function drawShed(ctx: Ctx, s: Solid) {
   rect(ctx, X + 4, Y - L + 2, 5, 1, "#e8eff6"); // snow patches
   rect(ctx, X + W - 10, ry + 4, 6, 1, "#e8eff6");
   rect(ctx, X - 1, Y + H - L - 1, W + 2, 1, "#eef3f8"); // snow on the front eave
-  // front wall: red-brown board-and-batten siding with white trim
+  // front wall: beige board-and-batten siding with white trim and a little window
   const fy = Y + H - L;
-  rect(ctx, X, fy, W, L, "#8b3a2b");
-  for (let xx = X + 2; xx < X + W - 1; xx += 4) rect(ctx, xx, fy, 1, L, "#6e2c20");
+  rect(ctx, X, fy, W, L, "#d9c7a3");
+  for (let xx = X + 2; xx < X + W - 1; xx += 4) rect(ctx, xx, fy, 1, L, "#bfac88");
   rect(ctx, X, fy, 1, L, "#f4f1ea");
   rect(ctx, X + W - 1, fy, 1, L, "#f4f1ea");
-  // double barn doors with a white X brace
-  const dw = 14, dx = X + Math.floor(W / 2) - dw / 2, dy = fy + 3, dh = L - 3;
-  rect(ctx, dx - 1, dy - 1, dw + 2, dh + 1, "#f4f1ea");
-  rect(ctx, dx, dy, dw, dh, "#7a3024");
-  for (const ox of [0, dw / 2]) {
-    for (let i = 0; i < dh; i++) {
-      const t = i / dh;
-      rect(ctx, dx + ox + Math.round(t * (dw / 2 - 1)), dy + i, 1, 1, "#f4f1ea");
-      rect(ctx, dx + ox + Math.round((1 - t) * (dw / 2 - 1)), dy + i, 1, 1, "#f4f1ea");
-    }
-  }
-  rect(ctx, dx + dw / 2, dy, 1, dh, OUT);
-  rect(ctx, dx + dw / 2 - 2, dy + Math.floor(dh / 2), 1, 2, "#2a2a2a"); // handles
-  rect(ctx, dx + dw / 2 + 2, dy + Math.floor(dh / 2), 1, 2, "#2a2a2a");
-  // little window with a wreath beside the doors
-  const wx = X + 3, wy = fy + 4;
-  rect(ctx, wx - 1, wy - 1, 7, 6, "#f4f1ea");
-  rect(ctx, wx, wy, 5, 4, "#2b4470");
-  rect(ctx, wx + 2, wy, 1, 4, "#f4f1ea");
-  rect(ctx, wx, wy + 2, 5, 1, "#f4f1ea");
+  const wx = X + Math.floor(W / 2) - 3, wy = fy + 4;
+  rect(ctx, wx - 1, wy - 1, 8, 7, "#f4f1ea");
+  rect(ctx, wx, wy, 6, 5, "#2b4470");
+  rect(ctx, wx + 3, wy, 1, 5, "#f4f1ea");
+  rect(ctx, wx, wy + 2, 6, 1, "#f4f1ea");
+  // double doors on the west side, seen edge-on along that wall, with a trodden threshold
+  const dTop = Y - L + Math.floor(H * 0.25), dH = Math.floor(H * 0.5);
+  rect(ctx, X - 7, dTop + 2, 5, dH - 4, "#c6d4e3");
+  rect(ctx, X - 3, dTop - 1, 4, dH + 2, OUT);
+  rect(ctx, X - 2, dTop, 2, dH, "#f4f1ea");
+  rect(ctx, X - 2, dTop + Math.floor(dH / 2), 2, 1, OUT);
+  rect(ctx, X - 2, dTop + Math.floor(dH / 2) - 3, 1, 2, "#2a2a2a");
+  rect(ctx, X - 2, dTop + Math.floor(dH / 2) + 2, 1, 2, "#2a2a2a");
 }
 
 /**
