@@ -300,16 +300,30 @@ function cabinetFront(
   rect(ctx, x, y + h - 1, w, 1, wood[3]);
 }
 
-/** Sparkly white quartz: bright base, soft grey flecks and white glints. */
+/**
+ * Sparkly white quartz: a cool pale-grey base (so it reads apart from the white
+ * walls), soft grey veining, bright glints, and a darker polished edge.
+ */
 export function quartzTop(ctx: Ctx, x: number, y: number, w: number, h: number, seed: number) {
-  rect(ctx, x, y, w, h, "#f3f2ee");
+  rect(ctx, x, y, w, h, "#e1e4e8");
   const r = rng(seed);
-  for (let i = 0; i < (w * h) / 6; i++) {
-    const v = r();
-    rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, v < 0.45 ? "#e2e0da" : v < 0.8 ? "#ffffff" : "#cfcdc6");
+  // a few long diagonal grey veins
+  for (let v = 0; v < Math.max(2, Math.floor((w * h) / 220)); v++) {
+    let vx = x + Math.floor(r() * w), vy = y + Math.floor(r() * h);
+    for (let k = 0; k < 14; k++) {
+      if (vx >= x && vx < x + w && vy >= y && vy < y + h) rect(ctx, vx, vy, 1, 1, k % 4 === 0 ? "#a9adb4" : "#c2c6cc");
+      vx += 1;
+      vy += r() < 0.45 ? 1 : 0;
+    }
   }
-  for (let i = 0; i < (w * h) / 60; i++) rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, "#d6e4ee"); // sparkle
-  rect(ctx, x, y, w, 1, "#ffffff");
+  for (let i = 0; i < (w * h) / 7; i++) {
+    const v = r();
+    rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, v < 0.5 ? "#d3d7dc" : v < 0.85 ? "#f2f4f6" : "#ffffff");
+  }
+  // sparkles + polished edges
+  for (let i = 0; i < (w * h) / 45; i++) rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, "#ffffff");
+  rect(ctx, x, y, w, 1, "#f6f8fa");
+  rect(ctx, x, y + h - 1, w, 1, "#a9adb4");
 }
 
 function counterTop(ctx: Ctx, x: number, y: number, w: number, h: number, seed: number) {
