@@ -361,8 +361,17 @@ export default function Game() {
         if (player.z <= g + 0.01 && performance.now() >= squatUntil) player.vz = JUMP_V;
         return;
       }
-      if (e.key === "0" && !e.repeat) {
-        setMuted(toggleMute()); // 0 mutes / unmutes all sound
+      if ((e.key === "m" || e.key === "M") && !e.repeat) {
+        setMuted(toggleMute()); // M mutes / unmutes all sound
+        return;
+      }
+      // quick travel: 1 main floor, 2 second floor, 3 backyard, 0 basement
+      const jump = { "1": ["main", START, "down"], "2": ["upstairs", ARRIVE_UPSTAIRS, "left"],
+        "3": ["yard", ARRIVE_FROM_MAIN, "up"], "0": ["basement", ARRIVE_BASEMENT, "left"] } as const;
+      if (e.key in jump && !e.repeat) {
+        const [to, at, dir] = jump[e.key as keyof typeof jump];
+        scoot = null;
+        goTo(to, at, dir);
         return;
       }
       if ((e.key === "p" || e.key === "P") && !e.repeat) {
@@ -651,7 +660,7 @@ export default function Game() {
             fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontSize: 13,
           }}
         >
-          🔇 Muted (press 0)
+          🔇 Muted (press M)
         </div>
       )}
     </>
