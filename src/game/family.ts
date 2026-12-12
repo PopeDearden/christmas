@@ -30,11 +30,11 @@ export function drawMom(ctx: Ctx, x: number, y: number, t: number) {
   p(-7, -12, 4, 6, OUT); p(-6, -12, 2, 5, MOM_PALETTE.pants);
   p(-8, -7, 5, 3, OUT); p(-7, -7, 4, 2, MOM_PALETTE.shoes);
   // laptop: base on her lap, lid tipped up with the screen facing her
-  p(-8, -16, 7, 2, OUT); p(-7, -15, 5, 1, "#c9ced3");
-  p(-9, -24, 2, 9, OUT); p(-8, -23, 1, 7, "#9aa1a8"); // lid seen edge-on
+  p(-10, -16, 7, 2, OUT); p(-9, -15, 5, 1, "#c9ced3");
+  p(-11, -24, 2, 9, OUT); p(-10, -23, 1, 7, "#9aa1a8"); // lid seen edge-on
   // the screen itself glows (on the inside of the lid, facing her)
   const glow = Math.abs(Math.sin(t / 400)) > 0.5 ? "#bfe0ff" : "#9fd0ff";
-  p(-7, -23, 1, 7, glow);
+  p(-9, -23, 1, 7, glow);
   // every 5 seconds: a little green fart cloud puffs out behind her (to the east)
   const k = (t % 5000) / 1300;
   if (k < 1) {
