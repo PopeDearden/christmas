@@ -6,29 +6,21 @@ import { drawDoodle } from "./art/doodle";
 
 export type Buddy = {
   x: number; y: number; z: number; vz: number; dir: Direction; walk: number;
-  zoomUntil: number; zoomAngle: number; nextZoom: number; nextHop: number;
+  tx: number; ty: number; speed: number; restUntil: number; nextHop: number; stuckSince: number;
 };
 
+/** The open great room on the main floor, where she runs laps. */
+const ROOM = { x1: 2, x2: 36, y1: 2.5, y2: 23 };
+
 export const makeBuddy = (x: number, y: number): Buddy => ({
-  x, y, z: 0, vz: 0, dir: "down", walk: 0, zoomUntil: 0, zoomAngle: 0, nextZoom: 3000, nextHop: 1500,
+  x, y, z: 0, vz: 0, dir: "down", walk: 0, tx: x, ty: y, speed: 10, restUntil: 0, nextHop: 1500, stuckSince: 0,
 });
 
-/** Put her right beside the player (after changing floors, or if she gets stuck). */
-export function placeBuddy(b: Buddy, x: number, y: number) {
-  b.x = x + 2.8;
-  b.y = y + 1;
-  b.z = 0;
-  b.vz = 0;
-}
-
 /**
- * Follow the player; every few seconds do zoomies (a fast lap around them), and
- * hop for joy now and then. `blocked` keeps her out of walls and furniture.
+ * Runs around the great room on her own: dashes to random spots at different
+ * speeds, pauses for a moment, and hops for joy now and then.
  */
-export function updateBuddy(
-  b: Buddy, px: number, py: number, dt: number, now: number, blocked: (x: number, y: number) => boolean,
-) {
-  // happy hops
+export function updateBuddy(b: Buddy, dt: number, now: number, blocked: (x: number, y: number) => boolean) {
   if (now > b.nextHop && b.z === 0) {
     b.vz = 6;
     b.nextHop = now + 1200 + Math.random() * 2500;
@@ -38,42 +30,29 @@ export function updateBuddy(
     b.z = Math.max(0, b.z + b.vz * dt);
     if (b.z === 0) b.vz = 0;
   }
-  // pick a target: a lap around the player during zoomies, otherwise just behind them
-  if (now > b.nextZoom) {
-    b.zoomUntil = now + 1800;
-    b.zoomAngle = Math.atan2(b.y - py, b.x - px);
-    b.nextZoom = now + 5000 + Math.random() * 5000;
-  }
-  let tx: number, ty: number, speed: number;
-  if (now < b.zoomUntil) {
-    b.zoomAngle += 5 * dt;
-    tx = px + Math.cos(b.zoomAngle) * 5;
-    ty = py + Math.sin(b.zoomAngle) * 3.6;
-    speed = 13;
-  } else {
-    // hang back a few feet: only come over once she's drifted more than ~3.5 ft away
-    const away = Math.hypot(px - b.x, py - b.y);
-    if (away < 3.5) {
-      b.walk = 0;
-      b.dir = px < b.x ? "left" : "right";
-      return;
+  const pickNew = () => {
+    for (let i = 0; i < 20; i++) {
+      const x = ROOM.x1 + Math.random() * (ROOM.x2 - ROOM.x1), y = ROOM.y1 + Math.random() * (ROOM.y2 - ROOM.y1);
+      if (!blocked(x, y)) {
+        b.tx = x;
+        b.ty = y;
+        break;
+      }
     }
-    const a = Math.atan2(b.y - py, b.x - px);
-    tx = px + Math.cos(a) * 3;
-    ty = py + Math.sin(a) * 3;
-    speed = 8.5;
-  }
-  const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy);
-  if (Math.hypot(px - b.x, py - b.y) > 14) { // way behind (stuck behind a wall): catch up
-    placeBuddy(b, px, py);
-    return;
-  }
-  if (d < 0.25) {
+    b.speed = 7 + Math.random() * 7;
+    b.stuckSince = now;
+  };
+  if (now < b.restUntil) {
     b.walk = 0;
-    b.dir = px < b.x ? "left" : "right";
     return;
   }
-  const st = Math.min(d, speed * dt);
+  const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy);
+  if (d < 0.3 || now - b.stuckSince > 2500) { // arrived (or snagged on furniture): catch a breath, then off again
+    b.restUntil = now + 200 + Math.random() * 900;
+    pickNew();
+    return;
+  }
+  const st = Math.min(d, b.speed * dt);
   const mx = (dx / d) * st, my = (dy / d) * st;
   if (!blocked(b.x + mx, b.y)) b.x += mx;
   if (!blocked(b.x, b.y + my)) b.y += my;
