@@ -24,10 +24,34 @@ const MICHAEL: CharacterPalette = {
   hairStyle: "short", glasses: "#6a4a30", sweaterPattern: "stripe", patternColor: "#9aa6c0",
 };
 
+const heads = new Map<string, HTMLImageElement>();
+
+/** Stock body facing us with a pixel-art portrait head on top (2x detail, drawn at half scale). */
+function drawWithHead(ctx: Ctx, x: number, y: number, pal: CharacterPalette, src: string) {
+  let head = heads.get(src);
+  if (!head && typeof Image !== "undefined") {
+    head = new Image();
+    head.src = src;
+    heads.set(src, head);
+  }
+  if (!head || !head.complete || !head.width) {
+    drawCharacter(ctx, x, y, "down", 0, pal);
+    return;
+  }
+  const ox = Math.round(x) - 10, oy = Math.round(y) - 32;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ox - 4, oy + 18, 28, 20); // body only
+  ctx.clip();
+  drawCharacter(ctx, x, y, "down", 0, pal);
+  ctx.restore();
+  ctx.drawImage(head, ox + 10 - head.width / 4, oy + 19 - head.height / 2, head.width / 2, head.height / 2);
+}
+
 /** Taylor and Michael inside the front door, facing us, Taylor holding up a sparkly gift card. */
 export function drawVisitors(ctx: Ctx, P: number, t: number) {
-  drawCharacter(ctx, TAYLOR_SPOT.x * P, TAYLOR_SPOT.y * P, "down", 0, TAYLOR);
-  drawCharacter(ctx, MICHAEL_SPOT.x * P, MICHAEL_SPOT.y * P, "down", 0, MICHAEL);
+  drawWithHead(ctx, TAYLOR_SPOT.x * P, TAYLOR_SPOT.y * P, TAYLOR, "/portraits/taylor-head.png");
+  drawWithHead(ctx, MICHAEL_SPOT.x * P, MICHAEL_SPOT.y * P, MICHAEL, "/portraits/michael-head.png");
   // gift card held up beside Taylor
   const x = Math.round(TAYLOR_SPOT.x * P) - 15, y = Math.round(TAYLOR_SPOT.y * P) - 24;
   rect(ctx, x - 1, y - 1, 12, 9, OUT);
