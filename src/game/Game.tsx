@@ -25,6 +25,8 @@ import {
   EAT_RADIUS, PEAS_PER_POOP, PEA_SPOTS, POOP_COUNTDOWN_MS, SQUAT_MS,
 } from "./peas";
 import PeaHud, { type HudState } from "./PeaHud";
+import { drawCharacter } from "./art/character";
+import { DAD_PALETTE, DAD_SPOT } from "./dad";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
@@ -98,8 +100,9 @@ const clamp = (v: number, lo: number, hi: number) =>
 export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [muted, setMuted] = useState(false);
+  const [dialog, setDialog] = useState<{ name: string; portrait: string; text: string } | null>(null);
   const [hud, setHud] = useState<HudState>({
-    bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length, bacon: 0, baconTotal: 1,
+    bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length, bacon: 0, baconTotal: 2,
   });
 
   useEffect(() => {
@@ -230,28 +233,52 @@ export default function Game() {
       fox.walk += stepLen * 1.2 || 0.01;
     };
 
-    // Garit (backyard): soccer, sayings, and bacon for the dog
+    // Characters who give the dog bacon: walk up, they offer a treat, bark, they drop one.
     const garit = makeGarit();
-    let bacon: { x: number; y: number } | null = null;
+    type Giver = {
+      name: string; portrait: string;
+      level: LevelId; pos: () => { x: number; y: number }; gave: boolean; thanksUntil: number;
+      saying: () => string | null;
+    };
+    const givers: Giver[] = [
+      { name: "Garit", portrait: "/portraits/garit.png", level: "yard", pos: () => garit, gave: false, thanksUntil: 0, saying: () => garit.saying },
+      { name: "Dad", portrait: "/portraits/dad.png", level: "main", pos: () => DAD_SPOT, gave: false, thanksUntil: 0, saying: () => null },
+    ];
+    /** Bacon flying from whoever gave it straight to the dog. */
+    const flying: { x: number; y: number; start: number; level: LevelId }[] = [];
+    const FLY_MS = 550;
+    let shownDialog = "";
     let baconCount = 0;
-    let treatThanksUntil = 0;
-    const nearGarit = () => levelId === "yard" && Math.hypot(player.x - garit.x, player.y - garit.y) < TREAT_RADIUS;
+    const near = (g: Giver) => {
+      const p = g.pos();
+      return g.level === levelId && Math.hypot(player.x - p.x, player.y - p.y) < TREAT_RADIUS;
+    };
+    const nearGarit = () => near(givers[0]);
     const onBark = () => {
-      if (nearGarit() && !garit.gaveBacon) {
-        garit.gaveBacon = true;
-        // drop it just beside the dog, not on her: a step off to her side, toward him
-        const dx = player.x - garit.x, dy = player.y - garit.y, d = Math.hypot(dx, dy) || 1;
-        const side = player.x <= garit.x ? 1 : -1; // whichever side has room toward him
-        bacon = { x: player.x - (dx / d) * 1 + (-dy / d) * 1.8 * side, y: player.y - (dy / d) * 1 + (dx / d) * 1.8 * side };
-        treatThanksUntil = performance.now() + 1800;
+      for (const g of givers) {
+        if (!near(g) || g.gave) continue;
+        g.gave = true;
+        g.thanksUntil = performance.now() + 1800;
+        const p = g.pos();
+        flying.push({ x: p.x, y: p.y, start: performance.now(), level: levelId });
       }
     };
-    const updateBacon = () => {
-      if (bacon && levelId === "yard" && Math.hypot(player.x - bacon.x, player.y - bacon.y) < 1.2) {
-        bacon = null;
-        baconCount++;
-        playMunch();
-        pushHud();
+    const updateBacon = (now: number) => {
+      for (let i = flying.length - 1; i >= 0; i--) {
+        if (now - flying[i].start >= FLY_MS) { // reached her mouth
+          flying.splice(i, 1);
+          baconCount++;
+          playMunch();
+          pushHud();
+        }
+      }
+      // dialog box with the speaker's portrait while she's near someone
+      const g = givers.find((gv) => near(gv) || (gv.level === levelId && now < gv.thanksUntil));
+      const text = !g ? "" : now < g.thanksUntil ? "Here you go!" : g.gave ? "No more treats" : "Want a treat?";
+      const key = g ? `${g.name}|${text}` : "";
+      if (key !== shownDialog) {
+        shownDialog = key;
+        setDialog(g ? { name: g.name, portrait: g.portrait, text } : null);
       }
     };
 
@@ -266,7 +293,7 @@ export default function Game() {
     let shownSeconds: number | null = null;
     const pushHud = () => setHud({
       bar, secondsLeft: shownSeconds, eaten: peas.filter((p) => p.eaten).length, total: peas.length,
-      bacon: baconCount, baconTotal: 1,
+      bacon: baconCount, baconTotal: givers.length,
     });
 
     // --- pooping where everyone can see it
@@ -506,15 +533,22 @@ export default function Game() {
           draw: () => drawGarit(ctx, garit.x * P, garit.y * P, garit.dir, garit.walk),
         });
         items.push({ depth: garit.ball.y + 0.01, draw: () => drawBall(ctx, garit.ball.x * P, garit.ball.y * P, garit.ball.z) });
-        if (bacon) {
-          const b = bacon;
-          items.push({ depth: b.y, draw: () => drawBacon(ctx, b.x * P, b.y * P, now) });
-        }
         items.push({ depth: fox.y, draw: () => drawFox(ctx, fox.x * P, fox.y * P, fox.facing, fox.walk, now) });
         items.push({
           depth: squatch.y,
           draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now, squatch.front),
         });
+      }
+      for (const b of flying) {
+        if (b.level !== levelId) continue;
+        // arc from the giver's hands to the dog
+        const k = Math.min(1, (now - b.start) / FLY_MS);
+        const fx = b.x + (player.x - b.x) * k, fy = b.y + (player.y - b.y) * k;
+        const lift = 2.2 + Math.sin(k * Math.PI) * 2;
+        items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
+      }
+      if (levelId === "main") {
+        items.push({ depth: DAD_SPOT.y, draw: () => drawCharacter(ctx, DAD_SPOT.x * P, DAD_SPOT.y * P, "down", 0, DAD_PALETTE) });
       }
       for (const p of poops) {
         // if something in front would hide it, draw it on top so it's always visible
@@ -582,11 +616,11 @@ export default function Game() {
       for (const it of items) it.draw();
       level.overlay(ctx, now);
       if (poopAt !== null) drawBubble(now);
-      if (levelId === "yard") {
-        const line = now < treatThanksUntil ? "Here you go!"
-          : nearGarit() ? (garit.gaveBacon ? "No more treats" : "Want a treat?")
-          : garit.saying;
-        if (line) drawSpeechBubble(ctx, garit.x * P, garit.y * P - 36, line);
+      for (const g of givers) {
+        if (g.level !== levelId) continue;
+        const p = g.pos();
+        const line = near(g) || now < g.thanksUntil ? null : g.saying(); // treats talk happens in the dialog box
+        if (line) drawSpeechBubble(ctx, p.x * P, p.y * P - 36, line);
       }
 
       // "+1" pops rising from eaten peas
@@ -626,7 +660,7 @@ export default function Game() {
       updateSquatch(dt, now);
       updateFox(dt, now);
       updateGarit(garit, dt, now, nearGarit());
-      updateBacon();
+      updateBacon(now);
       draw(now);
       raf = requestAnimationFrame(loop);
     };
@@ -652,6 +686,30 @@ export default function Game() {
     <>
       <canvas ref={canvasRef} style={{ display: "block" }} />
       <PeaHud {...hud} />
+      {dialog && (
+        <div
+          style={{
+            position: "fixed", bottom: 28, left: "50%", transform: "translateX(-50%)", display: "flex",
+            alignItems: "center", gap: 18, padding: "14px 22px 14px 14px", minWidth: 420,
+            background: "rgba(30, 20, 16, 0.92)", border: "4px solid #2a1c1c", boxShadow: "inset 0 0 0 3px #6b4a2e",
+            borderRadius: 6, color: "#f6ecd6", fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace",
+          }}
+        >
+          {/* plain <img>: next/image would smooth the tiny pixel-art portrait */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={dialog.portrait} alt={dialog.name} width={120} height={120}
+            style={{ imageRendering: "pixelated", border: "3px solid #6b4a2e", background: "#1a120e" }}
+          />
+          <div>
+            <div style={{ fontSize: 14, color: "#d9b25c", marginBottom: 6, fontWeight: "bold" }}>{dialog.name}</div>
+            <div style={{ fontSize: 22 }}>{dialog.text}</div>
+            {dialog.text === "Want a treat?" && (
+              <div style={{ fontSize: 12, opacity: 0.7, marginTop: 6 }}>Bark (Space) to say yes!</div>
+            )}
+          </div>
+        </div>
+      )}
       {muted && (
         <div
           style={{
