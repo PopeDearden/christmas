@@ -26,6 +26,7 @@ import {
 } from "./peas";
 import PeaHud, { type HudState } from "./PeaHud";
 import { DAD_SPOT, drawDad, drawGolfBall } from "./dad";
+import { drawBubba, makeBubba, updateBubba } from "./bubba";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
@@ -101,7 +102,7 @@ export default function Game() {
   const [muted, setMuted] = useState(false);
   const [dialog, setDialog] = useState<{ name: string; portrait: string; text: string } | null>(null);
   const [hud, setHud] = useState<HudState>({
-    bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length, bacon: 0, baconTotal: 2,
+    bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length, bacon: 0, baconTotal: 3,
   });
 
   useEffect(() => {
@@ -234,6 +235,7 @@ export default function Game() {
 
     // Characters who give the dog bacon: walk up, they offer a treat, bark, they drop one.
     const garit = makeGarit();
+    const bubba = makeBubba();
     type Giver = {
       name: string; portrait: string;
       level: LevelId; pos: () => { x: number; y: number }; gave: boolean; thanksUntil: number;
@@ -241,6 +243,7 @@ export default function Game() {
     };
     const givers: Giver[] = [
       { name: "Garit", portrait: "/portraits/garit.png", level: "yard", pos: () => garit, gave: false, thanksUntil: 0, saying: () => garit.saying },
+      { name: "Bubba", portrait: "/portraits/bubba.png", level: "main", pos: () => bubba, gave: false, thanksUntil: 0, saying: () => null },
       { name: "Dad", portrait: "/portraits/dad.png", level: "yard", pos: () => DAD_SPOT, gave: false, thanksUntil: 0, saying: () => null },
     ];
     /** Bacon flying from whoever gave it straight to the dog. */
@@ -546,6 +549,10 @@ export default function Game() {
         const lift = 2.2 + Math.sin(k * Math.PI) * 2;
         items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
       }
+      if (levelId === "main") {
+        const riding = !near(givers[1]);
+        items.push({ depth: bubba.y, draw: () => drawBubba(ctx, bubba, bubba.x * P, bubba.y * P, now, riding) });
+      }
       if (levelId === "yard") {
         items.push({ depth: DAD_SPOT.y, draw: () => drawDad(ctx, DAD_SPOT.x * P, DAD_SPOT.y * P, now) });
         items.push({ depth: DAD_SPOT.y - 0.5, draw: () => drawGolfBall(ctx, P, now) });
@@ -660,6 +667,7 @@ export default function Game() {
       updateSquatch(dt, now);
       updateFox(dt, now);
       updateGarit(garit, dt, now, nearGarit());
+      updateBubba(bubba, dt, near(givers[1]));
       updateBacon(now);
       draw(now);
       raf = requestAnimationFrame(loop);

@@ -1,0 +1,105 @@
+// Bubba: rides a red dirt bike in circles in the garage (main-floor feet), and
+// gives the dog bacon. When she comes over he stops and faces her.
+import type { CharacterPalette, Direction } from "./art/types";
+import { OUT, rect, type Ctx } from "./art/draw";
+import { drawCharacter } from "./art/character";
+
+/** Short dark-brown hair, short brown beard, grey hoodie, jeans. */
+export const BUBBA_PALETTE: CharacterPalette = {
+  skin: "#ecc0a0", hair: "#3e2c20", shirt: "#6e6a66", pants: "#3e4a5e", shoes: "#2a2a2e",
+  hairStyle: "short", // his short beard is drawn in drawBubba
+};
+
+/** The open part of the garage, beside the Kia. */
+const CENTER = { x: 21.5, y: 33.5 };
+const RADIUS = 5.2;
+const SPEED = 0.9; // radians per second
+
+export type Bubba = { x: number; y: number; angle: number; dir: Direction; wheel: number };
+
+export const makeBubba = (): Bubba => ({ x: CENTER.x + RADIUS, y: CENTER.y, angle: 0, dir: "down", wheel: 0 });
+
+/** Ride around the circle; `stopped` (the dog is close) holds him still, facing her. */
+export function updateBubba(b: Bubba, dt: number, stopped: boolean) {
+  if (stopped) {
+    b.dir = "down";
+    return;
+  }
+  b.angle += SPEED * dt;
+  b.x = CENTER.x + Math.cos(b.angle) * RADIUS;
+  b.y = CENTER.y + Math.sin(b.angle) * RADIUS * 0.8;
+  b.wheel += dt * 14;
+  // face the way he's riding: velocity is the circle's tangent
+  const vx = -Math.sin(b.angle), vy = Math.cos(b.angle);
+  b.dir = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? "left" : "right") : vy < 0 ? "up" : "down";
+}
+
+const RED = ["#e84a3c", "#c62828", "#8e1b1f"];
+const TIRE = "#1c1c20", RIM = "#8f969e", SEAT = "#2a2a2e";
+
+/** Bubba on his dirt bike, feet centered at (x, y) in art pixels. */
+export function drawBubba(ctx: Ctx, b: Bubba, x: number, y: number, t: number, moving: boolean) {
+  x = Math.round(x);
+  y = Math.round(y);
+  const p = (px: number, py: number, w: number, h: number, c: string) => rect(ctx, x + px, y + py, w, h, c);
+  const side = b.dir === "left" || b.dir === "right";
+  const flip = b.dir === "left" ? -1 : 1;
+  const sp = (px: number, py: number, w: number, h: number, c: string) => // side-view pixel, mirrored for left
+    p(flip === 1 ? px : -px - w, py, w, h, c);
+  p(-11, -1, 22, 3, "rgba(30,30,40,0.25)"); // shadow
+  const bob = moving ? Math.round(Math.sin(t / 60)) : 0;
+  if (side) {
+    // wheels with spinning spokes
+    for (const wx of [-8, 8]) {
+      sp(wx - 4, -8, 8, 8, OUT);
+      sp(wx - 3, -7, 6, 6, TIRE);
+      sp(wx - 1, -5, 2, 2, RIM);
+      const spoke = Math.floor(b.wheel) % 2;
+      sp(wx - (spoke ? 2 : 0), -4 - (spoke ? 0 : 2), spoke ? 4 : 1, spoke ? 1 : 4, RIM);
+    }
+    // frame, tank, fender, exhaust
+    sp(-8, -10 + bob, 16, 3, OUT);
+    sp(-7, -9 + bob, 14, 2, RED[1]);
+    sp(-2, -12 + bob, 7, 3, OUT); sp(-1, -11 + bob, 5, 2, RED[0]); // tank
+    sp(5, -13 + bob, 5, 2, OUT); sp(6, -12 + bob, 4, 1, RED[2]); // front fender/number plate
+    sp(-11, -9 + bob, 4, 2, "#8f969e"); // exhaust pipe
+    sp(8, -16 + bob, 1, 5, "#2a2a2e"); // fork
+    sp(6, -17 + bob, 5, 1, "#2a2a2e"); // handlebar
+  }
+  // the rider, sitting up on the seat
+  drawCharacter(ctx, x, y - 6 + bob, b.dir, 0, BUBBA_PALETTE);
+  // short trimmed beard: a line along the jaw and chin plus a thin mustache, face left clear
+  const hx = x - 10, hy = y - 6 + bob - 32, BEARD = "#7a5636";
+  const bp = (px: number, py: number, w: number, h: number) => rect(ctx, hx + px, hy + py, w, h, BEARD);
+  if (b.dir === "down") {
+    bp(4, 13, 1, 3); bp(15, 13, 1, 3); // sideburns
+    bp(5, 16, 10, 1); bp(6, 17, 8, 1); // jaw + chin
+    bp(8, 14, 1, 1); bp(11, 14, 1, 1); // thin mustache corners
+  } else if (b.dir !== "up") {
+    const fx = (px: number) => (b.dir === "left" ? 19 - px : px);
+    for (const [px, py] of [[10, 15], [11, 16], [12, 16], [13, 16], [14, 15], [9, 13], [9, 14]]) {
+      rect(ctx, hx + fx(px), hy + py, 1, 1, BEARD);
+    }
+  }
+  if (side) {
+    sp(-6, -11 + bob, 7, 2, SEAT); // seat covers his hips
+    sp(2, -7 + bob, 3, 3, "#3e4a5e"); sp(3, -4 + bob, 3, 1, "#2a2a2e"); // leg on the footpeg
+  } else {
+    // seen head-on / from behind: tire, fender and handlebars across the front
+    p(-2, -8, 4, 8, OUT); p(-1, -7, 2, 7, TIRE);
+    p(-3, -11 + bob, 6, 3, OUT); p(-2, -10 + bob, 4, 2, RED[1]);
+    p(-7, -17 + bob, 14, 1, "#2a2a2e"); // handlebars
+    p(-8, -18 + bob, 2, 2, "#2a2a2e"); p(6, -18 + bob, 2, 2, "#2a2a2e");
+    if (b.dir === "down") p(-1, -14 + bob, 2, 2, "#fff6c8"); // headlight
+    else p(-1, -11 + bob, 2, 1, "#ff4a3a"); // tail light
+  }
+  // exhaust puffs while riding
+  if (moving) {
+    for (let i = 0; i < 3; i++) {
+      const ph = (t / 500 + i / 3) % 1;
+      const ex = side ? -flip * (12 + ph * 6) : 0;
+      ctx.fillStyle = `rgba(190,190,195,${((1 - ph) * 0.5).toFixed(2)})`;
+      ctx.fillRect(x + Math.round(ex), y - 8 - Math.round(ph * 6), 2, 2);
+    }
+  }
+}
