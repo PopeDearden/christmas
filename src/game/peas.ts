@@ -27,12 +27,12 @@ export const PEA_SPOTS: { level: PeaLevel; x: number; y: number; z?: number }[] 
   { level: "upstairs", x: 4, y: 19 }, // laundry room
   { level: "upstairs", x: 44, y: 34.5 }, // SE bedroom, by the window
   // basement
-  { level: "basement", x: 2.5, y: 16.5 }, // south-west corner
-  { level: "basement", x: 6.5, y: 9.2, z: 1 }, // on the couch: jump up
-  { level: "basement", x: 18, y: 11.2, z: 1.2 }, // on the ping pong table: jump up
-  { level: "basement", x: 26.5, y: 7 }, // east wall
-  { level: "basement", x: 12, y: 1.5 }, // north wall
-  { level: "basement", x: 21, y: 16.5 }, // by the furnace
+  { level: "basement", x: 4.5, y: 9.4, z: 1.2 }, // on the bedroom bed: jump up
+  { level: "basement", x: 4, y: 21.5 }, // in the purple closet
+  { level: "basement", x: 14.8, y: 19 }, // bathroom, by the toilet
+  { level: "basement", x: 32, y: 21 }, // the nook with the angled wall
+  { level: "basement", x: 50.5, y: 37.5 }, // gym, past the treadmill
+  { level: "basement", x: 70, y: 42.6 }, // far end of the storage room
   // backyard
   { level: "yard", x: 100.5, y: 36.5 }, // beside the shed in the far corner
   { level: "yard", x: 16.2, y: 38.4, z: 0.8 }, // on a garden bed: jump up

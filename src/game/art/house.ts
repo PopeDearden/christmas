@@ -5,6 +5,7 @@ import { box, now, px, type Ctx } from "./draw";
 import { drawTree } from "./decor";
 import * as F from "./furniture";
 import { drawStairsDown } from "../upstairs";
+import { drawBaseCounter, drawBaseStairs, drawGranite, drawPiano } from "../basement";
 import {
   drawDeck, drawDeckStairs, drawFenceLine, drawHotTub, drawSmoker, drawPatioChair, drawPatioTable, drawGardenBed, drawGoal, drawHouseRoof, drawRailing, drawShed,
 } from "../yard";
@@ -24,6 +25,10 @@ const SPRITES: Record<string, Drawer> = {
   pantryDoor: (c, s) => drawDiagWall(c, s, true),
   hidden: () => {},
   stairsDown: (c, s) => drawStairsDown(c, s),
+  baseStairs: (c, s) => drawBaseStairs(c, s),
+  baseCounter: (c, s) => drawBaseCounter(c, s),
+  granite: (c, s) => drawGranite(c, s),
+  piano: (c, s) => drawPiano(c, s),
   houseRoof: (c, s) => drawHouseRoof(c, s),
   deck: (c, s) => drawDeck(c, s),
   deckStairs: (c, s) => drawDeckStairs(c, s),

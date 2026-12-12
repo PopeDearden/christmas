@@ -93,7 +93,7 @@ export function updateBuddy(
 
 let tmp: HTMLCanvasElement | null = null;
 
-/** Same doodle, a shade darker, 4 px longer and a row slimmer in the body. */
+/** Same doodle, a touch browner, 4 px longer and a row slimmer in the body. */
 export function drawBuddy(ctx: Ctx, b: Buddy, x: number, y: number) {
   const lift = Math.round(b.z * 8);
   if (lift > 0) rect(ctx, Math.round(x) - 5, Math.round(y) - 1, 10, 2, "rgba(40,25,10,0.2)");
@@ -108,7 +108,7 @@ export function drawBuddy(ctx: Ctx, b: Buddy, x: number, y: number) {
   g.clearRect(0, 0, 40, 30);
   drawDoodle(g, 20, 26, b.dir, b.walk, 4);
   g.globalCompositeOperation = "source-atop";
-  g.fillStyle = "rgba(70,35,10,0.28)";
+  g.fillStyle = "rgba(150,78,28,0.3)"; // warmer, browner tint (not darker)
   g.fillRect(0, 0, 40, 30);
   // slimmer: drop one row out of her belly (scratch row 17), keeping paws on the ground
   const sx = Math.round(x) - 20, sy = Math.round(y) - lift - 26;
