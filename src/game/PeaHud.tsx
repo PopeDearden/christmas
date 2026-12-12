@@ -7,11 +7,14 @@ export type HudState = {
   secondsLeft: number | null;
   eaten: number;
   total: number;
+  /** Bacon collected from characters so far. */
+  bacon: number;
+  baconTotal: number;
 };
 
 const pixelFont = "ui-monospace, 'SF Mono', Menlo, monospace";
 
-export default function PeaHud({ bar, secondsLeft, eaten, total }: HudState) {
+export default function PeaHud({ bar, secondsLeft, eaten, total, bacon, baconTotal }: HudState) {
   const full = secondsLeft !== null;
   return (
     <div
@@ -38,6 +41,10 @@ export default function PeaHud({ bar, secondsLeft, eaten, total }: HudState) {
             }}
           />
         ))}
+      </div>
+      <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8 }}>
+        <span>🥓 Bacon</span>
+        <span style={{ opacity: 0.85 }}>{bacon}/{baconTotal}</span>
       </div>
       <style>{`@keyframes peaPulse { from { filter: brightness(1); } to { filter: brightness(1.5); } }`}</style>
     </div>

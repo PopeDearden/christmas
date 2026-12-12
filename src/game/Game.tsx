@@ -25,6 +25,10 @@ import {
   EAT_RADIUS, PEAS_PER_POOP, PEA_SPOTS, POOP_COUNTDOWN_MS, SQUAT_MS,
 } from "./peas";
 import PeaHud, { type HudState } from "./PeaHud";
+import { drawCharacter } from "./art/character";
+import {
+  GARIT_PALETTE, TREAT_RADIUS, drawBacon, drawBall, drawSpeechBubble, makeGarit, updateGarit,
+} from "./garit";
 import { initAudio, playBark, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
 
 const SPEED = 7; // feet per second
@@ -95,7 +99,9 @@ const clamp = (v: number, lo: number, hi: number) =>
 export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [muted, setMuted] = useState(false);
-  const [hud, setHud] = useState<HudState>({ bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length });
+  const [hud, setHud] = useState<HudState>({
+    bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length, bacon: 0, baconTotal: 1,
+  });
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -225,6 +231,28 @@ export default function Game() {
       fox.walk += stepLen * 1.2 || 0.01;
     };
 
+    // Garit (backyard): soccer, sayings, and bacon for the dog
+    const garit = makeGarit();
+    let bacon: { x: number; y: number } | null = null;
+    let baconCount = 0;
+    let treatThanksUntil = 0;
+    const nearGarit = () => levelId === "yard" && Math.hypot(player.x - garit.x, player.y - garit.y) < TREAT_RADIUS;
+    const onBark = () => {
+      if (nearGarit() && !garit.gaveBacon) {
+        garit.gaveBacon = true;
+        bacon = { x: (player.x + garit.x) / 2, y: (player.y + garit.y) / 2 + 0.8 };
+        treatThanksUntil = performance.now() + 1800;
+      }
+    };
+    const updateBacon = () => {
+      if (bacon && levelId === "yard" && Math.hypot(player.x - bacon.x, player.y - bacon.y) < 1.2) {
+        bacon = null;
+        baconCount++;
+        playMunch();
+        pushHud();
+      }
+    };
+
     // pea / poop state
     const peas = PEA_SPOTS.map((p, i) => ({ ...p, z: p.z ?? 0, eaten: false, phase: i * 1.7 }));
     const poops: { x: number; y: number; level: LevelId }[] = [];
@@ -236,6 +264,7 @@ export default function Game() {
     let shownSeconds: number | null = null;
     const pushHud = () => setHud({
       bar, secondsLeft: shownSeconds, eaten: peas.filter((p) => p.eaten).length, total: peas.length,
+      bacon: baconCount, baconTotal: 1,
     });
 
     // --- pooping where everyone can see it
@@ -326,6 +355,7 @@ export default function Game() {
         const g = groundAt(player.x, player.y, player.z);
         if (e.repeat) return;
         playBark(); // every press barks, even mid-air
+        onBark();
         if (player.z <= g + 0.01 && performance.now() >= squatUntil) player.vz = JUMP_V;
         return;
       }
@@ -460,6 +490,15 @@ export default function Game() {
         depth: s.y + s.h, draw: () => drawSolid(ctx, s),
       }));
       if (levelId === "yard") {
+        items.push({
+          depth: garit.y,
+          draw: () => drawCharacter(ctx, garit.x * P, garit.y * P, garit.dir, garit.walk, GARIT_PALETTE),
+        });
+        items.push({ depth: garit.ball.y + 0.01, draw: () => drawBall(ctx, garit.ball.x * P, garit.ball.y * P, garit.ball.z) });
+        if (bacon) {
+          const b = bacon;
+          items.push({ depth: b.y, draw: () => drawBacon(ctx, b.x * P, b.y * P, now) });
+        }
         items.push({ depth: fox.y, draw: () => drawFox(ctx, fox.x * P, fox.y * P, fox.facing, fox.walk, now) });
         items.push({
           depth: squatch.y,
@@ -532,6 +571,12 @@ export default function Game() {
       for (const it of items) it.draw();
       level.overlay(ctx, now);
       if (poopAt !== null) drawBubble(now);
+      if (levelId === "yard") {
+        const line = now < treatThanksUntil ? "Here you go!"
+          : nearGarit() && !garit.gaveBacon ? "Want a treat?"
+          : garit.saying;
+        if (line) drawSpeechBubble(ctx, garit.x * P, garit.y * P - 36, line);
+      }
 
       // "+1" pops rising from eaten peas
       for (let i = pops.length - 1; i >= 0; i--) {
@@ -569,6 +614,8 @@ export default function Game() {
       updatePeas(now);
       updateSquatch(dt, now);
       updateFox(dt, now);
+      updateGarit(garit, dt, now);
+      updateBacon();
       draw(now);
       raf = requestAnimationFrame(loop);
     };
