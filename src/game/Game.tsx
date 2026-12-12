@@ -25,8 +25,7 @@ import {
   EAT_RADIUS, PEAS_PER_POOP, PEA_SPOTS, POOP_COUNTDOWN_MS, SQUAT_MS,
 } from "./peas";
 import PeaHud, { type HudState } from "./PeaHud";
-import { drawCharacter } from "./art/character";
-import { DAD_PALETTE, DAD_SPOT } from "./dad";
+import { DAD_SPOT, drawDad } from "./dad";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
@@ -235,8 +234,6 @@ export default function Game() {
 
     // Characters who give the dog bacon: walk up, they offer a treat, bark, they drop one.
     const garit = makeGarit();
-    const dadHead = new Image();
-    dadHead.src = "/portraits/dad-head.png";
     type Giver = {
       name: string; portrait: string;
       level: LevelId; pos: () => { x: number; y: number }; gave: boolean; thanksUntil: number;
@@ -550,18 +547,7 @@ export default function Game() {
         items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
       }
       if (levelId === "main") {
-        items.push({
-          depth: DAD_SPOT.y,
-          draw: () => {
-            const dx = Math.round(DAD_SPOT.x * P), dy = Math.round(DAD_SPOT.y * P);
-            drawCharacter(ctx, dx, dy, "down", 0, DAD_PALETTE);
-            // bobblehead: his head from the photo, cut out and pixelated to ~20 px, on the small body
-            // head cut out along his real outline; its bottom sits on the neck
-            if (dadHead.complete && dadHead.width) {
-              ctx.drawImage(dadHead, dx - Math.floor(dadHead.width / 2), dy - 13 - dadHead.height + 2); // chin rests on the shoulders
-            }
-          },
-        });
+        items.push({ depth: DAD_SPOT.y, draw: () => drawDad(ctx, DAD_SPOT.x * P, DAD_SPOT.y * P) });
       }
       for (const p of poops) {
         // if something in front would hide it, draw it on top so it's always visible
