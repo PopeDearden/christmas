@@ -1,5 +1,5 @@
 // Garit: plays soccer in the backyard, kicking the ball into the goal over and
-// over, says "Zero" / "Bull Ass" now and then, and gives the dog bacon if she
+// over, says "Zero" and "Bull Ass" in turn, and gives the dog bacon if she
 // comes over and barks. Positions in yard feet.
 import type { CharacterPalette, Direction } from "./art/types";
 import { OUT, rect, type Ctx } from "./art/draw";
@@ -24,14 +24,14 @@ export type Garit = {
   x: number; y: number; dir: "left" | "right" | "down"; walk: number;
   ball: { x: number; y: number; z: number };
   phase: Phase; phaseAt: number;
-  saying: string | null; sayUntil: number; nextSay: number;
+  saying: string | null; lastSaid: string; sayUntil: number; nextSay: number;
   gaveBacon: boolean;
 };
 
 export const makeGarit = (): Garit => ({
   x: KICK_SPOT.x, y: KICK_SPOT.y, dir: "right", walk: 0,
   ball: { x: KICK_SPOT.x + 1, y: KICK_SPOT.y, z: 0 },
-  phase: "aim", phaseAt: 0, saying: null, sayUntil: 0, nextSay: 2000, gaveBacon: false,
+  phase: "aim", phaseAt: 0, saying: null, lastSaid: "", sayUntil: 0, nextSay: 2000, gaveBacon: false,
 });
 
 /**
@@ -82,9 +82,10 @@ export function updateGarit(g: Garit, dt: number, now: number, paused = false) {
       go("aim");
     }
   }
-  // random sayings
+  // sayings, taking turns
   if (now > g.nextSay) {
-    g.saying = SAYINGS[Math.floor(Math.random() * SAYINGS.length)];
+    g.saying = g.lastSaid === SAYINGS[0] ? SAYINGS[1] : SAYINGS[0]; // alternate
+    g.lastSaid = g.saying;
     g.sayUntil = now + 1800;
     g.nextSay = now + 4000 + Math.random() * 4000;
   }
