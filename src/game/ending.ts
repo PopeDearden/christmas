@@ -9,10 +9,10 @@ import { drawCharacter } from "./art/character";
 export const GIFT_URL = "https://www.google.com";
 
 /** Just inside the front door (main floor feet); the door is at x 35.25–38.25, y 34.5. */
-export const DOOR_SPOT = { x: 36.75, y: 33.4 };
-/** Taylor and Michael stand outside on the front step. */
-export const TAYLOR_SPOT = { x: 35.6, y: 36.4 };
-export const MICHAEL_SPOT = { x: 38, y: 36.4 };
+export const DOOR_SPOT = { x: 36.75, y: 33.3 };
+/** Taylor and Michael come in and stand either side of the dog, facing us like a group photo. */
+export const TAYLOR_SPOT = { x: 35.1, y: 33.5 };
+export const MICHAEL_SPOT = { x: 38.4, y: 33.5 };
 
 /** Short dark-brown hair, black shirt. */
 const TAYLOR: CharacterPalette = {
@@ -24,12 +24,12 @@ const MICHAEL: CharacterPalette = {
   hairStyle: "short", glasses: "#6a4a30", sweaterPattern: "stripe", patternColor: "#9aa6c0",
 };
 
-/** Taylor and Michael on the step, Taylor holding up a sparkly gift card. */
+/** Taylor and Michael inside the front door, facing us, Taylor holding up a sparkly gift card. */
 export function drawVisitors(ctx: Ctx, P: number, t: number) {
-  drawCharacter(ctx, TAYLOR_SPOT.x * P, TAYLOR_SPOT.y * P, "up", 0, TAYLOR);
-  drawCharacter(ctx, MICHAEL_SPOT.x * P, MICHAEL_SPOT.y * P, "up", 0, MICHAEL);
-  // gift card held up over Taylor's shoulder
-  const x = Math.round(TAYLOR_SPOT.x * P) + 5, y = Math.round(TAYLOR_SPOT.y * P) - 34;
+  drawCharacter(ctx, TAYLOR_SPOT.x * P, TAYLOR_SPOT.y * P, "down", 0, TAYLOR);
+  drawCharacter(ctx, MICHAEL_SPOT.x * P, MICHAEL_SPOT.y * P, "down", 0, MICHAEL);
+  // gift card held up beside Taylor
+  const x = Math.round(TAYLOR_SPOT.x * P) - 15, y = Math.round(TAYLOR_SPOT.y * P) - 24;
   rect(ctx, x - 1, y - 1, 12, 9, OUT);
   rect(ctx, x, y, 10, 7, "#c62828");
   rect(ctx, x + 4, y, 2, 7, "#ffd23f"); rect(ctx, x, y + 3, 10, 1, "#ffd23f"); // ribbon

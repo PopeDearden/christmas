@@ -681,7 +681,7 @@ export default function Game() {
         items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
       }
       if (levelId === "main" && (ending === "toDoor" || ending === "atDoor")) {
-        items.push({ depth: 36.4, draw: () => drawVisitors(ctx, P, now) });
+        items.push({ depth: 33.5, draw: () => drawVisitors(ctx, P, now) });
       }
       if (levelId === "main") {
         items.push({ depth: 7.8, draw: () => drawMom(ctx, MOM_SPOT.x * P, MOM_SPOT.y * P, now, momFartStart) });
@@ -842,7 +842,7 @@ export default function Game() {
         momFartAt = now + 15000;
       }
       if (levelId === "main") {
-        if (ending === "toDoor" || ending === "atDoor") { buddy.tx = DOOR_SPOT.x + 1.6; buddy.ty = DOOR_SPOT.y - 0.6; buddy.speed = 14; buddy.restUntil = 0; buddy.stuckSince = now; }
+        if (ending === "toDoor" || ending === "atDoor") { buddy.tx = DOOR_SPOT.x + 0.4; buddy.ty = DOOR_SPOT.y - 2.2; buddy.speed = 14; buddy.restUntil = 0; buddy.stuckSince = now; }
         updateBuddy(buddy, dt, now, blocked, groundAt);
       }
       updateGarit(garit, dt, now, nearGarit());
