@@ -25,9 +25,8 @@ import {
   EAT_RADIUS, PEAS_PER_POOP, PEA_SPOTS, POOP_COUNTDOWN_MS, SQUAT_MS,
 } from "./peas";
 import PeaHud, { type HudState } from "./PeaHud";
-import { drawCharacter } from "./art/character";
 import {
-  GARIT_PALETTE, TREAT_RADIUS, drawBacon, drawBall, drawSpeechBubble, makeGarit, updateGarit,
+  TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
 import { initAudio, playBark, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
 
@@ -492,7 +491,7 @@ export default function Game() {
       if (levelId === "yard") {
         items.push({
           depth: garit.y,
-          draw: () => drawCharacter(ctx, garit.x * P, garit.y * P, garit.dir, garit.walk, GARIT_PALETTE),
+          draw: () => drawGarit(ctx, garit.x * P, garit.y * P, garit.dir, garit.walk),
         });
         items.push({ depth: garit.ball.y + 0.01, draw: () => drawBall(ctx, garit.ball.x * P, garit.ball.y * P, garit.ball.z) });
         if (bacon) {
@@ -573,7 +572,7 @@ export default function Game() {
       if (poopAt !== null) drawBubble(now);
       if (levelId === "yard") {
         const line = now < treatThanksUntil ? "Here you go!"
-          : nearGarit() && !garit.gaveBacon ? "Want a treat?"
+          : nearGarit() ? (garit.gaveBacon ? "No more treats" : "Want a treat?")
           : garit.saying;
         if (line) drawSpeechBubble(ctx, garit.x * P, garit.y * P - 36, line);
       }
