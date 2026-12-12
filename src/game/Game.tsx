@@ -235,6 +235,8 @@ export default function Game() {
 
     // Characters who give the dog bacon: walk up, they offer a treat, bark, they drop one.
     const garit = makeGarit();
+    const dadHead = new Image();
+    dadHead.src = "/portraits/dad-head.png";
     type Giver = {
       name: string; portrait: string;
       level: LevelId; pos: () => { x: number; y: number }; gave: boolean; thanksUntil: number;
@@ -548,7 +550,15 @@ export default function Game() {
         items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
       }
       if (levelId === "main") {
-        items.push({ depth: DAD_SPOT.y, draw: () => drawCharacter(ctx, DAD_SPOT.x * P, DAD_SPOT.y * P, "down", 0, DAD_PALETTE) });
+        items.push({
+          depth: DAD_SPOT.y,
+          draw: () => {
+            const dx = Math.round(DAD_SPOT.x * P), dy = Math.round(DAD_SPOT.y * P);
+            drawCharacter(ctx, dx, dy, "down", 0, DAD_PALETTE);
+            // bobblehead: his face from the photo, pixelated to 20 px, on the small body
+            if (dadHead.complete) ctx.drawImage(dadHead, dx - 10, dy - 33);
+          },
+        });
       }
       for (const p of poops) {
         // if something in front would hide it, draw it on top so it's always visible
