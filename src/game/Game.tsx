@@ -6,7 +6,7 @@ import {
   type Rect, type Solid,
 } from "./houseMap";
 import {
-  ARRIVE_BASEMENT, BASE_DEPTH, BASE_WIDTH, STAIRS_BACK_UP, baseSolids, drawBasementGround,
+  ARRIVE_BASEMENT, BASE_DEPTH, BASE_WIDTH, STAIRS_BACK_UP, baseSolids, drawBasementGround, drawBasementOverlay,
 } from "./basement";
 import {
   ARRIVE_UPSTAIRS, STAIRS_BACK_DOWN, UP_DEPTH, UP_WIDTH, drawUpstairsGround, drawUpstairsOverlay, upSolids,
@@ -52,7 +52,7 @@ type Level = {
 const LEVELS: Record<LevelId, Level> = {
   main: { width: HOUSE_WIDTH, depth: HOUSE_DEPTH, solids, ground: drawGround, overlay: drawOverlay },
   upstairs: { width: UP_WIDTH, depth: UP_DEPTH, solids: upSolids, ground: drawUpstairsGround, overlay: drawUpstairsOverlay },
-  basement: { width: BASE_WIDTH, depth: BASE_DEPTH, solids: baseSolids, ground: drawBasementGround, overlay: () => {} },
+  basement: { width: BASE_WIDTH, depth: BASE_DEPTH, solids: baseSolids, ground: drawBasementGround, overlay: drawBasementOverlay },
 };
 let level: Level = LEVELS.main;
 

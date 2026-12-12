@@ -6,7 +6,7 @@
 //   laundry | SW bedroom | closets | middle bedroom | SE bedroom | loft (sectional + TV)
 import type { Floor, Solid } from "./houseMap";
 import { OUT, px, rect, type Ctx } from "./art/draw";
-import { floorTex, rug } from "./art/tiles";
+import { floorTex, pine, rug, snowField } from "./art/tiles";
 import { drawSnow } from "./art/decor";
 
 export const UP_WIDTH = 69;
@@ -176,7 +176,7 @@ export const upSolids: Solid[] = [
 ];
 
 let cache: HTMLCanvasElement | null = null;
-const M = 8; // feet of dark margin around the plan
+const M = 8; // feet of snowy yard around the plan
 
 function build() {
   const c = document.createElement("canvas");
@@ -185,7 +185,12 @@ function build() {
   const ctx = c.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
   ctx.translate(px(M), px(M));
-  rect(ctx, -px(M), -px(M), c.width, c.height, "#141b2b"); // night outside
+  snowField(ctx, -px(M), -px(M), c.width, c.height, 61); // same snowy yard as downstairs
+  // soft blue shadow the house casts on the snow
+  rect(ctx, px(UP_WIDTH), 0, px(1.2), px(UP_DEPTH), "rgba(110,135,175,0.25)");
+  for (const [x, y, sz] of [[-4, 6, 8], [-5, 26, 9], [72, 4, 8], [73, 24, 9], [14, 42, 7], [44, 42, 8], [62, 40, 7]]) {
+    pine(ctx, px(x), px(y), sz);
+  }
   upFloors.forEach((f, i) => floorTex(ctx, f, 40 + i));
   // rugs
   rug(ctx, 2.5, 5.5, 8, 7, "#3f5f7a", "#2b3f52", "#d8c9a3", "#d8c9a3"); // NW bedroom
@@ -202,7 +207,7 @@ function build() {
 
 export function drawUpstairsGround(ctx: Ctx) {
   if (!cache) cache = build();
-  rect(ctx, -px(M) - 2000, -px(M) - 2000, cache.width + 4000, cache.height + 4000, "#141b2b");
+  rect(ctx, -px(M) - 2000, -px(M) - 2000, cache.width + 4000, cache.height + 4000, "#dde7f1");
   ctx.drawImage(cache, -px(M), -px(M));
 }
 

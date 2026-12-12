@@ -126,7 +126,7 @@ function doormat(ctx: Ctx, fx: number, fy: number, fw: number, fh: number) {
 }
 
 /** Snow-covered pine tree drawn flat into the yard. Base at (cx, by). */
-function pine(ctx: Ctx, cx: number, by: number, size: number) {
+export function pine(ctx: Ctx, cx: number, by: number, size: number) {
   disc(ctx, cx + 3, by, size + 2, 3, "rgba(90,110,150,0.25)");
   rect(ctx, cx - 1, by - 5, 3, 5, "#4a2f1e");
   const tiers = 3;
@@ -180,21 +180,26 @@ function lampPost(ctx: Ctx, x: number, by: number) {
   rect(ctx, x - 4, by - 29, 9, 1, "#f4f8fc");
 }
 
+/** Snowy ground: base snow, soft drifts, sparkle and shade speckles (art pixels). */
+export function snowField(ctx: Ctx, x0: number, y0: number, w: number, h: number, seed: number) {
+  rect(ctx, x0, y0, w, h, SNOW);
+  const r = rng(seed);
+  const scale = (w * h) / (px(84) * px(80.5));
+  for (let i = 0; i < 140 * scale; i++) {
+    disc(ctx, x0 + Math.floor(r() * w), y0 + Math.floor(r() * h), 6 + Math.floor(r() * 14), 2 + Math.floor(r() * 4), r() < 0.5 ? "#e8eff6" : "#d3dfeb");
+  }
+  for (let i = 0; i < 2600 * scale; i++) {
+    const c = r() < 0.6 ? "#f7fbff" : "#c6d4e3";
+    rect(ctx, x0 + Math.floor(r() * w), y0 + Math.floor(r() * h), 1, 1, c);
+  }
+}
+
 function yard(ctx: Ctx) {
   const W = HOUSE_WIDTH, D = HOUSE_DEPTH;
   const x0 = px(-MARGIN), y0 = px(-MARGIN);
   const w = px(W + MARGIN * 2), h = px(D + MARGIN * 2);
-  rect(ctx, x0, y0, w, h, SNOW);
-  const r = rng(42);
-  // soft drifts
-  for (let i = 0; i < 140; i++) {
-    disc(ctx, x0 + Math.floor(r() * w), y0 + Math.floor(r() * h), 6 + Math.floor(r() * 14), 2 + Math.floor(r() * 4), r() < 0.5 ? "#e8eff6" : "#d3dfeb");
-  }
-  // sparkle and shade speckles
-  for (let i = 0; i < 2600; i++) {
-    const c = r() < 0.6 ? "#f7fbff" : "#c6d4e3";
-    rect(ctx, x0 + Math.floor(r() * w), y0 + Math.floor(r() * h), 1, 1, c);
-  }
+  snowField(ctx, x0, y0, w, h, 42);
+  const r = rng(43);
   // blue shadow cast by the house along its outside edges
   rect(ctx, px(-1), 0, px(1), px(D), "rgba(110,135,175,0.25)");
   rect(ctx, px(W), px(-2.5), px(1.2), px(D + 2.5), "rgba(110,135,175,0.25)");

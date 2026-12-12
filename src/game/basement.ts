@@ -2,6 +2,8 @@
 // The real layout comes later.
 import type { Solid } from "./houseMap";
 import { OUT, px, rect, rng, type Ctx } from "./art/draw";
+import { pine, snowField } from "./art/tiles";
+import { drawSnow } from "./art/decor";
 
 export const BASE_WIDTH = 28;
 export const BASE_DEPTH = 18;
@@ -37,8 +39,29 @@ export const baseSolids: Solid[] = [
   thing("Furnace", 24, 13.5, 3, 3.5, "#8a8f94", 2.4),
 ];
 
+let yard: HTMLCanvasElement | null = null;
+
+/** Same snowy yard as the other floors, pre-rendered once. */
+function snowYard() {
+  const M = 18;
+  const c = document.createElement("canvas");
+  c.width = px(BASE_WIDTH + M * 2);
+  c.height = px(BASE_DEPTH + M * 2);
+  const g = c.getContext("2d")!;
+  g.imageSmoothingEnabled = false;
+  g.translate(px(M), px(M));
+  snowField(g, -px(M), -px(M), c.width, c.height, 77);
+  rect(g, px(BASE_WIDTH), 0, px(1.2), px(BASE_DEPTH), "rgba(110,135,175,0.25)");
+  for (const [x, y, sz] of [[-4, 4, 8], [-5, 15, 9], [31, 3, 8], [32, 14, 9], [8, 22, 7], [20, 23, 8]]) {
+    pine(g, px(x), px(y), sz);
+  }
+  return c;
+}
+
 export function drawBasementGround(ctx: Ctx) {
-  rect(ctx, px(-8), px(-8), px(BASE_WIDTH + 16), px(BASE_DEPTH + 16), "#0e0f14");
+  rect(ctx, px(-8) - 2000, px(-8) - 2000, px(BASE_WIDTH + 16) + 4000, px(BASE_DEPTH + 16) + 4000, "#dde7f1");
+  if (!yard) yard = snowYard();
+  ctx.drawImage(yard, -px(18), -px(18));
   // concrete floor
   const w = px(BASE_WIDTH), h = px(BASE_DEPTH);
   rect(ctx, 0, 0, w, h, "#9a9b97");
@@ -62,4 +85,9 @@ export function drawBasementGround(ctx: Ctx) {
     rect(ctx, sx + k * stepW, sy, k === steps - 1 ? sw - k * stepW : stepW, sh, `rgb(${v},${v - 2},${v - 6})`);
     rect(ctx, sx + k * stepW, sy, 1, sh, "#ffffff");
   }
+}
+
+export function drawBasementOverlay(ctx: Ctx, t: number) {
+  drawSnow(ctx, t, BASE_WIDTH, BASE_DEPTH, (x, y) =>
+    x > px(-0.6) && x < px(BASE_WIDTH + 0.6) && y > px(-2.8) && y < px(BASE_DEPTH + 0.6));
 }
