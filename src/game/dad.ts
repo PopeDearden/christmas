@@ -36,11 +36,23 @@ export function drawDad(ctx: Ctx, x: number, y: number, t = 0) {
   // white shirt collar points and a black lanyard down the front
   p(7, 18, 2, 1, "#f4f1ea"); p(11, 18, 2, 1, "#f4f1ea");
   p(8, 19, 1, 3, "#111114"); p(11, 19, 1, 3, "#111114"); p(9, 22, 2, 1, "#111114");
-  // putter: shaft from his hands down to the ground on his right side (viewer's left)
+  // putter swinging like a pendulum from his hands: rest, back-swing, tap through the
+  // ball (it starts rolling at k = 0.2), hold the follow-through, ease back
   const k = (t % PUTT_MS) / PUTT_MS;
-  const back = k < 0.15 ? Math.round(k / 0.15 * 2) : k < 0.2 ? -1 : 0; // short backswing, then the tap
-  for (let i = 0; i < 9; i++) p(3 - Math.floor(i / 3) - (i > 6 ? back : 0), 24 + i, 1, 1, "#9aa1a8");
-  p(0 - back, 32, 3, 1, "#3a3d42"); // putter head
+  const ease = (a: number) => a * a * (3 - 2 * a);
+  const swing = k < 0.1 ? 0
+    : k < 0.18 ? 4 * ease((k - 0.1) / 0.08) // back-swing (away from the hole)
+    : k < 0.22 ? 4 - 7 * ease((k - 0.18) / 0.04) // quick stroke through the ball
+    : k < 0.4 ? -3 // follow-through, held
+    : k < 0.6 ? -3 + 3 * ease((k - 0.4) / 0.2) // back to address
+    : 0;
+  const hx = 3, hy = 24, headX = 1 + Math.round(swing), headY = 32;
+  for (let i = 0; i <= 8; i++) { // shaft from the grip down to the club head
+    const f2 = i / 8;
+    p(Math.round(hx + (headX - hx) * f2), Math.round(hy + (headY - hy) * f2), 1, 1, "#9aa1a8");
+  }
+  p(hx, hy - 1, 1, 2, "#2a2a2e"); // grip in his hands
+  p(headX - 1, headY, 3, 1, "#3a3d42"); // putter head
   // head sits on the shoulders, centered
   if (head && head.complete && head.width) ctx.drawImage(head, ox + 10 - Math.floor(head.width / 2), oy + 19 - head.height);
 }
