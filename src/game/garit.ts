@@ -5,8 +5,8 @@ import type { CharacterPalette } from "./art/types";
 import { OUT, rect, type Ctx } from "./art/draw";
 
 export const GARIT_PALETTE: CharacterPalette = {
-  skin: "#f1c6a8", hair: "#9a6b45", shirt: "#f4f4f2", pants: "#1f1f22", shoes: "#f4f4f2",
-  hairStyle: "short", sweaterPattern: "none",
+  skin: "#f1c6a8", hair: "#9a6b45", shirt: "#c62828", pants: "#1f6b3a", shoes: "#f4f4f2",
+  hairStyle: "curly", freckles: true, sweaterPattern: "stripe", patternColor: "#2f8a4a",
 };
 
 /** His kicking spot, and where shots land in the net (the goal opens west). */
@@ -20,7 +20,7 @@ const SAYINGS = ["Zero", "Bull Ass"];
 type Phase = "aim" | "flying" | "inNet" | "fetch" | "dribble";
 
 export type Garit = {
-  x: number; y: number; dir: "left" | "right"; walk: number;
+  x: number; y: number; dir: "left" | "right" | "down"; walk: number;
   ball: { x: number; y: number; z: number };
   phase: Phase; phaseAt: number;
   saying: string | null; sayUntil: number; nextSay: number;
@@ -33,8 +33,17 @@ export const makeGarit = (): Garit => ({
   phase: "aim", phaseAt: 0, saying: null, sayUntil: 0, nextSay: 2000, gaveBacon: false,
 });
 
-/** Advance his soccer loop and random sayings. */
-export function updateGarit(g: Garit, dt: number, now: number) {
+/**
+ * Advance his soccer loop and random sayings. When the dog is close (`paused`),
+ * he stops, turns to face her, and holds still until she leaves.
+ */
+export function updateGarit(g: Garit, dt: number, now: number, paused = false) {
+  if (paused) {
+    g.dir = "down";
+    g.walk = 0;
+    g.phaseAt += dt * 1000; // freeze the current move where it is
+    return;
+  }
   const since = now - g.phaseAt;
   const go = (p: Phase) => { g.phase = p; g.phaseAt = now; };
   const walkTo = (tx: number, ty: number, speed: number) => {

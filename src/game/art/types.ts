@@ -20,7 +20,7 @@ export type CharacterPalette = {
   /** Hat shape when `hat` is set (default "santa"). */
   hatStyle?: "santa" | "beanie";
   /** Default "short". */
-  hairStyle?: "short" | "long" | "bald" | "bun";
+  hairStyle?: "short" | "long" | "bald" | "bun" | "curly";
   /** Beard color; omit for none. */
   beard?: string;
   /** Glasses frame color; omit for none. */
@@ -29,4 +29,6 @@ export type CharacterPalette = {
   sweaterPattern?: "none" | "stripe" | "snowflake";
   /** Pattern yarn color (default off-white). */
   patternColor?: string;
+  /** Freckles across the nose and cheeks. */
+  freckles?: boolean;
 };

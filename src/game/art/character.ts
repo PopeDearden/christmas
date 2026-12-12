@@ -193,6 +193,11 @@ function drawSprite(g: CanvasRenderingContext2D, pal: CharacterPalette, view: Vi
     p(5, 14 + Y, 2, 1, blush);
     p(13, 14 + Y, 2, 1, blush);
     p(9, 15 + Y, 2, 1, dark(pal.skin, 0.4));
+    if (style === "curly") { p(8, 15 + Y, 1, 1, dark(pal.skin, 0.4)); p(11, 15 + Y, 1, 1, dark(pal.skin, 0.4)); p(11, 14 + Y, 1, 1, dark(pal.skin, 0.4)); } // lopsided grin
+    if (pal.freckles) {
+      const fr = dark(pal.skin, 0.25);
+      for (const [fx, fy] of [[6, 13], [8, 14], [11, 14], [13, 13], [9, 13], [10, 14]]) p(fx, fy + Y, 1, 1, fr);
+    }
     if (pal.beard) {
       blob(5, 14 + Y, 10, 4, pal.beard, false);
       p(6, 17 + Y, 8, 1, pal.beard);
@@ -280,6 +285,21 @@ function drawSprite(g: CanvasRenderingContext2D, pal: CharacterPalette, view: Vi
     p(bx + 1, 3 + Y, 1, 1, hl);
   }
 
+  // curly hair: a mop of round curls piled on top, poking out at the sides
+  if (style === "curly") {
+    const hd = dark(pal.hair, 0.22), hl2 = light(pal.hair, 0.28);
+    const curls: [number, number][] = view === "side"
+      ? [[5, 5], [8, 4], [11, 4], [14, 5], [4, 8], [16, 8], [5, 11]]
+      : [[4, 6], [7, 4], [10, 3], [13, 4], [15, 6], [3, 9], [16, 9], [6, 7], [11, 6]];
+    for (const [cx, cy] of curls) {
+      p(cx, cy + Y, 3, 3, outlineOf(pal.hair));
+      p(cx, cy + Y + 1, 3, 1, pal.hair);
+      p(cx + 1, cy + Y, 1, 3, pal.hair);
+      p(cx + 1, cy + Y + 1, 1, 1, hl2);
+      p(cx + 2, cy + Y + 2, 1, 1, hd);
+    }
+    if (view === "down") { p(6, 10 + Y, 2, 1, pal.hair); p(10, 10 + Y, 2, 1, pal.hair); p(12, 11 + Y, 1, 1, hd); } // curls over the forehead
+  }
   drawHat(pt, pal, Y, view);
 }
 

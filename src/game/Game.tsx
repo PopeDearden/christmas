@@ -614,7 +614,7 @@ export default function Game() {
       updatePeas(now);
       updateSquatch(dt, now);
       updateFox(dt, now);
-      updateGarit(garit, dt, now);
+      updateGarit(garit, dt, now, nearGarit());
       updateBacon();
       draw(now);
       raf = requestAnimationFrame(loop);
