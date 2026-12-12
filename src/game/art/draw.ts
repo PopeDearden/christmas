@@ -82,3 +82,23 @@ export function cylinder(
 }
 
 export const now = () => (typeof performance !== "undefined" ? performance.now() : 0);
+
+/**
+ * Carpeted stair treads between x and x + w (rows y..y+h), climbing toward +x
+ * (`rising`) or dropping away (`!rising`): grey carpet with fleck, each step's
+ * shade shifting as it climbs or drops, a light nosing and a dark riser shadow.
+ */
+export function carpetSteps(ctx: Ctx, x: number, y: number, w: number, h: number, steps: number, rising: boolean) {
+  const sw = Math.floor(w / steps);
+  for (let k = 0; k < steps; k++) {
+    const sx = x + k * sw, stepW = k === steps - 1 ? w - k * sw : sw;
+    const v = rising ? 132 + k * 7 : 150 - k * 11;
+    rect(ctx, sx, y, stepW, h, `rgb(${v},${v},${v + 4})`);
+    for (let i = 0; i < stepW * h; i += 5) { // carpet fleck + little pattern
+      const fx = sx + ((i * 7 + k * 3) % stepW), fy = y + ((i * 3 + k) % h);
+      rect(ctx, fx, fy, 1, 1, (i + k) % 2 ? `rgb(${v + 12},${v + 12},${v + 16})` : `rgb(${v - 12},${v - 12},${v - 8})`);
+    }
+    rect(ctx, sx, y, 1, h, `rgb(${Math.min(255, v + 40)},${Math.min(255, v + 40)},${Math.min(255, v + 44)})`); // nosing
+    rect(ctx, sx + stepW - 1, y, 1, h, `rgb(${v - 40},${v - 40},${v - 36})`); // riser shadow
+  }
+}

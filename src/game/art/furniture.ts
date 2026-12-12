@@ -1,7 +1,7 @@
 // Furniture sprites. Each takes the solid it represents and draws it in the
 // oblique view: footprint on the floor, top face raised by its height.
 import type { Solid } from "../houseMap";
-import { OUT, box, cylinder, px, disc, odisc, rect, rng, shadow, type Ctx } from "./draw";
+import { OUT, box, carpetSteps, cylinder, px, disc, odisc, rect, rng, shadow, type Ctx } from "./draw";
 import { bounds, hangingClothes } from "./walls";
 import { bow, bulb, stocking } from "./decor";
 
@@ -445,26 +445,12 @@ export function ovenTower(ctx: Ctx, s: Solid) {
 export function stairs(ctx: Ctx, s: Solid, t: number) {
   const { X, Y, W, H } = bounds(s);
   const steps = 8;
-  const stepW = Math.floor((W - 2) / steps);
   const half = Math.floor(H / 2);
   rect(ctx, X, Y, W, H, OUT);
 
-  // down flight (north): treads darken as they drop toward the basement
-  for (let k = 0; k < steps; k++) {
-    const x = X + 1 + k * stepW, w = k === steps - 1 ? X + W - 1 - x : stepW;
-    const v = Math.round(190 - k * 19);
-    rect(ctx, x, Y + 1, w, half - 2, `rgb(${v},${v - 4},${v - 10})`);
-    rect(ctx, x + w - 1, Y + 1, 1, half - 2, `rgb(${v - 25},${v - 28},${v - 32})`); // drop edge
-  }
-
-  // up flight (south): light treads, each riser casts a thin shadow on the step below
-  for (let k = 0; k < steps; k++) {
-    const x = X + 1 + k * stepW, w = k === steps - 1 ? X + W - 1 - x : stepW;
-    const v = Math.round(200 + k * 6);
-    rect(ctx, x, Y + half + 1, w, H - half - 2, `rgb(${v},${v - 2},${v - 6})`);
-    rect(ctx, x, Y + half + 1, 1, H - half - 2, "#ffffff"); // nosing
-    rect(ctx, x + 1, Y + half + 1, 1, H - half - 2, "#b9b2a5"); // riser shadow
-  }
+  // carpeted flights: north one drops toward the basement, south one climbs upstairs
+  carpetSteps(ctx, X + 1, Y + 1, W - 2, half - 2, steps, false);
+  carpetSteps(ctx, X + 1, Y + half + 1, W - 2, H - half - 2, steps, true);
 
   // rail between the flights, wrapped in garland with lights
   const ry = Y + half - 1;

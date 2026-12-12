@@ -5,7 +5,7 @@
 //   ---------------------------- hallway --------------------------------- stairs
 //   laundry | SW bedroom | closets | middle bedroom | SE bedroom | loft (sectional + TV)
 import type { Floor, Solid } from "./houseMap";
-import { OUT, px, rect, type Ctx } from "./art/draw";
+import { OUT, carpetSteps, px, rect, type Ctx } from "./art/draw";
 import { floorTex, pine, rug, snowField } from "./art/tiles";
 import { drawSnow } from "./art/decor";
 
@@ -215,14 +215,7 @@ export function drawUpstairsGround(ctx: Ctx) {
 export function drawStairsDown(ctx: Ctx, s: Solid) {
   const X = px(s.x), Y = px(s.y), W = px(s.x + s.w) - X, H = px(s.y + s.h) - Y;
   rect(ctx, X - 1, Y - 1, W + 2, H + 2, OUT);
-  const steps = 8, stepW = Math.floor(W / steps);
-  for (let k = 0; k < steps; k++) {
-    const v = Math.round(214 - k * 14);
-    const x = X + k * stepW, w = k === steps - 1 ? W - k * stepW : stepW;
-    rect(ctx, x, Y, w, H, `rgb(${v},${v - 2},${v - 6})`);
-    rect(ctx, x, Y, 1, H, "#ffffff");
-    rect(ctx, x + w - 1, Y, 1, H, `rgb(${v - 30},${v - 32},${v - 36})`);
-  }
+  carpetSteps(ctx, X, Y, W, H, 8, false); // dropping east, down to the first floor
 }
 
 /** Inside the second floor's footprint (art pixels), including the walls and their height above. */

@@ -6,7 +6,7 @@
 //                                                          | long storage room
 // The walk-out door in the top wall leads to the backyard, under the deck.
 import type { Floor, Solid } from "./houseMap";
-import { OUT, px, rect, type Ctx } from "./art/draw";
+import { OUT, carpetSteps, px, rect, type Ctx } from "./art/draw";
 import { floorTex, pine, rug, snowField } from "./art/tiles";
 import { quartzTop } from "./art/furniture";
 import { drawSnow } from "./art/decor";
@@ -191,13 +191,7 @@ const bx = (s: Solid) => {
 export function drawBaseStairs(ctx: Ctx, s: Solid) {
   const { X, Y, W, H } = bx(s);
   rect(ctx, X - 1, Y - 1, W + 2, H + 2, OUT);
-  const steps = 9, sw = Math.floor(W / steps);
-  for (let k = 0; k < steps; k++) {
-    const v = 196 + k * 6, x = X + k * sw, w = k === steps - 1 ? W - k * sw : sw;
-    rect(ctx, x, Y, w, H, `rgb(${v},${v - 2},${v - 6})`);
-    rect(ctx, x, Y, 1, H, "#ffffff");
-    rect(ctx, x + 1, Y, 1, H, "#b9b2a5");
-  }
+  carpetSteps(ctx, X, Y, W, H, 9, true); // climbing east, up to the first floor
 }
 
 /** Dark-wood base cabinets with a white top, a black sink and a cooktop. */

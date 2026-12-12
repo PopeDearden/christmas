@@ -96,12 +96,27 @@ const tubUnder = (x: number, y: number, z: number) => {
   return level.solids.find((s) => s.art === "hotTub" && Math.abs(z - s.height) < 0.05 && overlaps(box, s));
 };
 
+/**
+ * Stair flights: while on one the dog grows as she climbs (or shrinks as she
+ * goes down), and a sign says where it leads. Progress runs from the foot of
+ * the flight (x0) to where it switches floors (x1).
+ */
+const FLIGHTS: { level: LevelId; x0: number; x1: number; y0: number; y1: number; grow: number; label: string }[] = [
+  { level: "main", x0: 39.3, x1: 42, y0: 22.45, y1: 26, grow: 0.22, label: "⬆ Upstairs" },
+  { level: "main", x0: 39.3, x1: 42, y0: 18.5, y1: 22.05, grow: -0.22, label: "⬇ Basement" },
+  { level: "upstairs", x0: 60.4, x1: 63, y0: 16.5, y1: 22.8, grow: -0.22, label: "⬇ Main floor" },
+  { level: "basement", x0: 65.4, x1: 71, y0: 24.8, y1: 31.2, grow: 0.22, label: "⬆ Main floor" },
+];
+const flightAt = (lv: LevelId, x: number, y: number) =>
+  FLIGHTS.find((f) => f.level === lv && x >= f.x0 - 0.3 && y >= f.y0 && y <= f.y1);
+
 const clamp = (v: number, lo: number, hi: number) =>
   lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
 
 export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [muted, setMuted] = useState(false);
+  const [stairSign, setStairSign] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ name: string; portrait: string; text: string } | null>(null);
   const [hud, setHud] = useState<HudState>({
     bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length, bacon: 0, baconTotal: 5,
@@ -175,6 +190,7 @@ export default function Game() {
     };
     const held = new Set<string>();
     let running = false;
+    let shownSign: string | null = null;
     let lastTap = { dir: "", at: 0 };
     let zoom = 3; // screen pixels per art pixel (integer keeps pixels crisp)
     let last = performance.now();
@@ -646,7 +662,16 @@ export default function Game() {
             ctx.fillRect(fx - 8 - r, wl + 2, 2, 1);
             ctx.fillRect(fx + 6 + r, wl + 2, 2, 1);
           } else {
-            drawDoodle(ctx, player.x * P, (player.y - player.z) * P, player.dir, airborne ? 1 : player.walk);
+            // on the stairs: grow a little climbing up, shrink a little going down
+            const fl = flightAt(levelId, player.x, player.y);
+            const k = fl ? Math.max(0, Math.min(1, (player.x - fl.x0) / (fl.x1 - fl.x0))) : 0;
+            const sc = fl ? 1 + fl.grow * k : 1;
+            const fx = Math.round(player.x * P), fy = Math.round((player.y - player.z) * P);
+            ctx.save();
+            ctx.translate(fx, fy);
+            ctx.scale(sc, sc);
+            drawDoodle(ctx, 0, 0, player.dir, airborne ? 1 : player.walk);
+            ctx.restore();
           }
           // splash droplets flying out of the tub
           for (let i = splashes.length - 1; i >= 0; i--) {
@@ -704,6 +729,11 @@ export default function Game() {
       last = now;
       if (!fade) step(dt, now);
       checkStairs();
+      const sign = flightAt(levelId, player.x, player.y)?.label ?? null;
+      if (sign !== shownSign) {
+        shownSign = sign;
+        setStairSign(sign);
+      }
       updateFade(now);
       updatePeas(now);
       updateSquatch(dt, now);
@@ -772,6 +802,17 @@ export default function Game() {
               <div style={{ fontSize: 12, opacity: 0.7, marginTop: 6 }}>Bark (Space) to say yes!</div>
             )}
           </div>
+        </div>
+      )}
+      {stairSign && (
+        <div
+          style={{
+            position: "fixed", top: 24, left: "50%", transform: "translateX(-50%)", padding: "8px 18px",
+            background: "rgba(30, 20, 16, 0.9)", border: "3px solid #2a1c1c", boxShadow: "inset 0 0 0 2px #6b4a2e",
+            borderRadius: 4, color: "#f6ecd6", fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontSize: 18,
+          }}
+        >
+          {stairSign}
         </div>
       )}
       {muted && (
