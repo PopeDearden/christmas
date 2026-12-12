@@ -27,6 +27,7 @@ import {
 import PeaHud, { type HudState } from "./PeaHud";
 import { DAD_SPOT, drawDad, drawGolfBall } from "./dad";
 import { drawBubba, makeBubba, updateBubba } from "./bubba";
+import { drawBuddy, makeBuddy, placeBuddy, updateBuddy } from "./buddy";
 import { MOM_SPOT, NICK_SPOT, drawMom, drawNick } from "./family";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
@@ -139,6 +140,7 @@ export default function Game() {
           level = LEVELS[to];
           player.x = at.x;
           player.y = at.y;
+          placeBuddy(buddy, at.x, at.y);
           player.z = 0;
           player.vz = 0;
           player.dir = dir;
@@ -236,6 +238,7 @@ export default function Game() {
 
     // Characters who give the dog bacon: walk up, they offer a treat, bark, they drop one.
     const garit = makeGarit();
+    const buddy = makeBuddy(player.x + 1.2, player.y + 0.6);
     const bubba = makeBubba();
     type Giver = {
       name: string; portrait: string;
@@ -544,6 +547,7 @@ export default function Game() {
           draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now, squatch.front),
         });
       }
+      items.push({ depth: buddy.y, draw: () => drawBuddy(ctx, buddy, buddy.x * P, buddy.y * P) });
       for (const b of flying) {
         if (b.level !== levelId) continue;
         // arc from the giver's hands to the dog
@@ -675,6 +679,7 @@ export default function Game() {
       updatePeas(now);
       updateSquatch(dt, now);
       updateFox(dt, now);
+      updateBuddy(buddy, player.x, player.y, dt, now, (bx, by) => blocked(bx, by, 0));
       updateGarit(garit, dt, now, nearGarit());
       updateBubba(bubba, dt, near(givers[1]));
       updateBacon(now);

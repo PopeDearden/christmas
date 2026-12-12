@@ -203,9 +203,21 @@ function getSprite(dir: Direction, moving: boolean, f: number, wag: number): HTM
  * Draw the doodle with paws centered at (x, y) in art pixels.
  * walkFrame: 0 when standing (tail wags gently over time); increases while walking.
  */
-export function drawDoodle(ctx: CanvasRenderingContext2D, x: number, y: number, dir: Direction, walkFrame: number) {
+export function drawDoodle(
+  ctx: CanvasRenderingContext2D, x: number, y: number, dir: Direction, walkFrame: number, stretch = 0,
+) {
   const moving = walkFrame > 0;
   const f = ((Math.floor(walkFrame) % 4) + 4) % 4;
   const wag = moving ? f : Math.floor(performance.now() / 180) % 4;
-  ctx.drawImage(getSprite(dir, moving, f, wag), Math.round(x) - FOOT_X, Math.round(y) - FOOT_Y);
+  const sprite = getSprite(dir, moving, f, wag);
+  const dx = Math.round(x) - FOOT_X, dy = Math.round(y) - FOOT_Y;
+  if (!stretch || (dir !== "left" && dir !== "right")) {
+    ctx.drawImage(sprite, dx, dy);
+    return;
+  }
+  // a longer-bodied dog: split the side view at mid-body and repeat that column
+  const mid = 13, half = Math.floor(stretch / 2);
+  ctx.drawImage(sprite, 0, 0, mid, H, dx - half, dy, mid, H);
+  for (let i = 0; i < stretch; i++) ctx.drawImage(sprite, mid, 0, 1, H, dx - half + mid + i, dy, 1, H);
+  ctx.drawImage(sprite, mid, 0, W - mid, H, dx - half + mid + stretch, dy, W - mid, H);
 }
