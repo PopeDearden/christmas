@@ -60,14 +60,24 @@ export function updateBuddy(b: Buddy, dt: number, now: number, blocked: (x: numb
   b.walk += st * 1.6;
 }
 
-/** Same golden doodle, 4 px longer in the body, with a pink bow on her head. */
+let tmp: HTMLCanvasElement | null = null;
+
+/** Same doodle, a shade darker, 4 px longer in the body. */
 export function drawBuddy(ctx: Ctx, b: Buddy, x: number, y: number) {
   const lift = Math.round(b.z * 8);
   if (lift > 0) rect(ctx, Math.round(x) - 5, Math.round(y) - 1, 10, 2, "rgba(40,25,10,0.2)");
-  drawDoodle(ctx, x, y - lift, b.dir, b.walk, 4);
-  // pink bow on top of her head
-  const side = b.dir === "left" ? -1 : b.dir === "right" ? 1 : 0;
-  const bx = Math.round(x) + side * 7, by = Math.round(y) - lift - 21;
-  rect(ctx, bx - 3, by, 2, 2, "#ff7eb6"); rect(ctx, bx + 1, by, 2, 2, "#ff7eb6");
-  rect(ctx, bx - 1, by, 2, 2, "#d9408a");
+  // draw her into a small scratch canvas, darken just her pixels, then stamp it in
+  if (!tmp) {
+    tmp = document.createElement("canvas");
+    tmp.width = 40;
+    tmp.height = 30;
+  }
+  const g = tmp.getContext("2d")!;
+  g.globalCompositeOperation = "source-over";
+  g.clearRect(0, 0, 40, 30);
+  drawDoodle(g, 20, 26, b.dir, b.walk, 4);
+  g.globalCompositeOperation = "source-atop";
+  g.fillStyle = "rgba(70,35,10,0.28)";
+  g.fillRect(0, 0, 40, 30);
+  ctx.drawImage(tmp, Math.round(x) - 20, Math.round(y) - lift - 26);
 }
