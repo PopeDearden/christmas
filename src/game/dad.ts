@@ -10,8 +10,11 @@ export const DAD_PALETTE: CharacterPalette = {
   hairStyle: "bald", sweaterPattern: "stripe", patternColor: "#e6e0f4", // hair, glasses, collar drawn below
 };
 
-/** Standing beside the office desk, facing the room. */
-export const DAD_SPOT = { x: 46.3, y: 33.4 };
+/** Out on the backyard putting green (yard feet), putting toward the hole on his left. */
+export const DAD_SPOT = { x: 48.2, y: 47.6 };
+/** The putting green's hole, in yard feet. */
+const HOLE = { x: 43.2, y: 47 };
+const PUTT_MS = 3200; // one putt: line up, tap, roll, drop in, new ball
 
 /**
  * His head, traced from his photo: the outline comes from cutting the head out with
@@ -22,7 +25,7 @@ export const DAD_SPOT = { x: 46.3, y: 33.4 };
 let head: HTMLImageElement | null = null;
 
 /** Dad: the standard body (lavender gingham shirt, lanyard) with his traced cartoon head. */
-export function drawDad(ctx: Ctx, x: number, y: number) {
+export function drawDad(ctx: Ctx, x: number, y: number, t = 0) {
   if (!head && typeof Image !== "undefined") {
     head = new Image();
     head.src = "/portraits/dad-head.png";
@@ -33,6 +36,24 @@ export function drawDad(ctx: Ctx, x: number, y: number) {
   // white shirt collar points and a black lanyard down the front
   p(7, 18, 2, 1, "#f4f1ea"); p(11, 18, 2, 1, "#f4f1ea");
   p(8, 19, 1, 3, "#111114"); p(11, 19, 1, 3, "#111114"); p(9, 22, 2, 1, "#111114");
+  // putter: shaft from his hands down to the ground on his right side (viewer's left)
+  const k = (t % PUTT_MS) / PUTT_MS;
+  const back = k < 0.15 ? Math.round(k / 0.15 * 2) : k < 0.2 ? -1 : 0; // short backswing, then the tap
+  for (let i = 0; i < 9; i++) p(3 - Math.floor(i / 3) - (i > 6 ? back : 0), 24 + i, 1, 1, "#9aa1a8");
+  p(0 - back, 32, 3, 1, "#3a3d42"); // putter head
   // head sits on the shoulders, centered
   if (head && head.complete && head.width) ctx.drawImage(head, ox + 10 - Math.floor(head.width / 2), oy + 19 - head.height);
+}
+
+/** The golf ball: sits by his putter, rolls across the green and drops into the hole. */
+export function drawGolfBall(ctx: Ctx, P: number, t: number) {
+  const k = (t % PUTT_MS) / PUTT_MS;
+  if (k > 0.85) return; // in the hole; a new ball appears next loop
+  const startX = DAD_SPOT.x - 1.3, startY = DAD_SPOT.y;
+  const r = k < 0.2 ? 0 : Math.min(1, (k - 0.2) / 0.6); // rolling after the tap
+  const e = 1 - (1 - r) * (1 - r); // slows as it nears the hole
+  const bx = Math.round((startX + (HOLE.x - startX) * e) * P), by = Math.round((startY + (HOLE.y - startY) * e) * P);
+  rect(ctx, bx - 1, by, 3, 1, "rgba(30,60,20,0.35)");
+  rect(ctx, bx - 1, by - 2, 3, 2, "#ffffff");
+  rect(ctx, bx, by - 3, 1, 1, "#ffffff");
 }

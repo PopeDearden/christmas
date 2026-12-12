@@ -25,7 +25,7 @@ import {
   EAT_RADIUS, PEAS_PER_POOP, PEA_SPOTS, POOP_COUNTDOWN_MS, SQUAT_MS,
 } from "./peas";
 import PeaHud, { type HudState } from "./PeaHud";
-import { DAD_SPOT, drawDad } from "./dad";
+import { DAD_SPOT, drawDad, drawGolfBall } from "./dad";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
@@ -241,7 +241,7 @@ export default function Game() {
     };
     const givers: Giver[] = [
       { name: "Garit", portrait: "/portraits/garit.png", level: "yard", pos: () => garit, gave: false, thanksUntil: 0, saying: () => garit.saying },
-      { name: "Dad", portrait: "/portraits/dad.png", level: "main", pos: () => DAD_SPOT, gave: false, thanksUntil: 0, saying: () => null },
+      { name: "Dad", portrait: "/portraits/dad.png", level: "yard", pos: () => DAD_SPOT, gave: false, thanksUntil: 0, saying: () => null },
     ];
     /** Bacon flying from whoever gave it straight to the dog. */
     const flying: { x: number; y: number; start: number; level: LevelId }[] = [];
@@ -546,8 +546,9 @@ export default function Game() {
         const lift = 2.2 + Math.sin(k * Math.PI) * 2;
         items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
       }
-      if (levelId === "main") {
-        items.push({ depth: DAD_SPOT.y, draw: () => drawDad(ctx, DAD_SPOT.x * P, DAD_SPOT.y * P) });
+      if (levelId === "yard") {
+        items.push({ depth: DAD_SPOT.y, draw: () => drawDad(ctx, DAD_SPOT.x * P, DAD_SPOT.y * P, now) });
+        items.push({ depth: DAD_SPOT.y - 0.5, draw: () => drawGolfBall(ctx, P, now) });
       }
       for (const p of poops) {
         // if something in front would hide it, draw it on top so it's always visible
