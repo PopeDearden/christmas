@@ -5,7 +5,7 @@ import { box, now, px, type Ctx } from "./draw";
 import { drawTree } from "./decor";
 import * as F from "./furniture";
 import { drawStairsDown } from "../upstairs";
-import { drawBaseCounter, drawBaseStairs, drawGranite, drawPiano } from "../basement";
+import * as B from "../basement";
 import {
   drawDeck, drawDeckStairs, drawFenceLine, drawHotTub, drawSmoker, drawPatioChair, drawPatioTable, drawGardenBed, drawGoal, drawHouseRoof, drawRailing, drawShed,
 } from "../yard";
@@ -25,10 +25,20 @@ const SPRITES: Record<string, Drawer> = {
   pantryDoor: (c, s) => drawDiagWall(c, s, true),
   hidden: () => {},
   stairsDown: (c, s) => drawStairsDown(c, s),
-  baseStairs: (c, s) => drawBaseStairs(c, s),
-  baseCounter: (c, s) => drawBaseCounter(c, s),
-  granite: (c, s) => drawGranite(c, s),
-  piano: (c, s) => drawPiano(c, s),
+  baseStairs: (c, s) => B.drawBaseStairs(c, s),
+  baseCounter: (c, s) => B.drawBaseCounter(c, s),
+  granite: (c, s) => B.drawGranite(c, s),
+  piano: (c, s) => B.drawPiano(c, s),
+  pianoBench: (c, s) => B.drawPianoBench(c, s),
+  bigChair: (c, s) => B.drawBigChair(c, s),
+  treadmill: (c, s) => B.drawTreadmill(c, s),
+  weights: (c, s) => B.drawWeights(c, s),
+  boxes: (c, s) => B.drawBoxes(c, s),
+  waterHeater: (c, s) => B.drawWaterHeater(c, s),
+  furnace: (c, s) => B.drawFurnace(c, s),
+  pantryShelf: (c, s) => B.drawPantryShelf(c, s),
+  utilSink: (c, s) => B.drawUtilSink(c, s),
+  washerUp: (c, s) => B.drawWasherUp(c, s),
   houseRoof: (c, s) => drawHouseRoof(c, s),
   deck: (c, s) => drawDeck(c, s),
   deckStairs: (c, s) => drawDeckStairs(c, s),
@@ -47,6 +57,7 @@ const SPRITES: Record<string, Drawer> = {
   bedW: (c, s) => F.bed(c, s, "W"),
   couchBackGrey: F.couchBackGrey,
   couchSideGrey: F.couchSideGrey,
+  couchSideGreyLeft: F.couchSideGreyLeft,
   washer: F.washer,
   vanity2: (c, s) => F.vanity(c, s, true),
   mirror: F.mirror,

@@ -132,20 +132,19 @@ function pillow(ctx: Ctx, x: number, y: number, c: string, stripe: string) {
   rect(ctx, x + 1, y + 1, 7, 1, "rgba(255,255,255,0.25)");
 }
 
-export function couchSide(ctx: Ctx, s: Solid, GREY = BROWN) {
+export function couchSide(ctx: Ctx, s: Solid, GREY = BROWN, backOnLeft = false) {
   const { X, Y, W, H } = bounds(s);
   shadow(ctx, X, Y, W, H);
-  // backrest along the right side
-  box(ctx, X + W - 7, Y - 2, 7, H + 2, 14, GREY[1], GREY[2]);
-  for (let yy = Y - 10; yy < Y + H - 16; yy += 8) rect(ctx, X + W - 4, yy, 1, 1, GREY[3]);
-  // seat
-  box(ctx, X, Y - 1, W - 6, H - 6, 6, GREY[0], GREY[2]);
-  for (const k of [1, 2]) rect(ctx, X + 1, Y - 7 + Math.round(((H - 7) * k) / 3), W - 8, 1, GREY[2]);
-  rect(ctx, X + 1, Y - 6, 1, H - 8, "#bd8a5c");
+  // backrest along the wall side, seat facing into the room
+  const bx = backOnLeft ? X : X + W - 7, sx = backOnLeft ? X + 6 : X;
+  box(ctx, bx, Y - 2, 7, H + 2, 14, GREY[1], GREY[2]);
+  for (let yy = Y - 10; yy < Y + H - 16; yy += 8) rect(ctx, bx + 3, yy, 1, 1, GREY[3]);
+  box(ctx, sx, Y - 1, W - 6, H - 6, 6, GREY[0], GREY[2]);
+  for (const k of [1, 2]) rect(ctx, sx + 1, Y - 7 + Math.round(((H - 7) * k) / 3), W - 8, 1, GREY[2]);
   // arm at the near end
   box(ctx, X, Y + H - 7, W, 7, 10, GREY[1], GREY[2]);
-  rect(ctx, X + 1, Y + H - 16, W - 2, 1, "#bd8a5c");
-  pillow(ctx, X + W - 15, Y + 22, "#a8282b", "#d9b25c");
+  rect(ctx, X + 1, Y + H - 16, W - 2, 1, GREY[0]);
+  pillow(ctx, backOnLeft ? X + 8 : X + W - 15, Y + 22, "#a8282b", "#d9b25c");
 }
 
 export function swivel(ctx: Ctx, s: Solid) {
@@ -464,6 +463,7 @@ export function stairs(ctx: Ctx, s: Solid, t: number) {
 
 export const couchBackGrey = (ctx: Ctx, s: Solid) => couchBack(ctx, s, GREY_COUCH);
 export const couchSideGrey = (ctx: Ctx, s: Solid) => couchSide(ctx, s, GREY_COUCH);
+export const couchSideGreyLeft = (ctx: Ctx, s: Solid) => couchSide(ctx, s, GREY_COUCH, true);
 
 // ---------------------------------------------------------------- garage
 
