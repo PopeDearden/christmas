@@ -82,7 +82,7 @@ export function drawBubba(ctx: Ctx, b: Bubba, x: number, y: number, t: number, m
     ctx.beginPath();
     ctx.rect(hx - 4, hy + 18, 28, 20); // body only
     ctx.clip();
-    drawCharacter(ctx, x, y - 6 + bob, "down", 0, BUBBA_PALETTE);
+    drawCharacter(ctx, x, y - 6 + bob, b.dir, 0, BUBBA_PALETTE); // body turns with the bike
     ctx.restore();
     ctx.drawImage(img, hx + 10 - img.width / 4, hy + 19 - img.height / 2, img.width / 2, img.height / 2);
   } else drawCharacter(ctx, x, y - 6 + bob, b.dir, 0, BUBBA_PALETTE);
