@@ -24,6 +24,14 @@ export function initAudio() {
 }
 
 let music: HTMLAudioElement | null = null;
+let muted = false;
+
+/** Mute or unmute everything (music + sound effects). Returns the new muted state. */
+export function toggleMute() {
+  muted = !muted;
+  if (music) music.muted = muted;
+  return muted;
+}
 
 /** Browsers only allow audio after a user gesture; call this from a key/click handler. */
 export function unlockAudio() {
@@ -34,13 +42,14 @@ export function unlockAudio() {
     music = new Audio("/sounds/music.m4a");
     music.loop = true;
     music.volume = 0.35;
+    music.muted = muted;
   }
   if (music.paused) void music.play().catch(() => {});
 }
 
 function play(name: string) {
   const buf = buffers[name];
-  if (!ac || !buf) return;
+  if (!ac || !buf || muted) return;
   const src = ac.createBufferSource();
   src.buffer = buf;
   src.connect(ac.destination);

@@ -25,7 +25,7 @@ import {
   EAT_RADIUS, PEAS_PER_POOP, PEA_SPOTS, POOP_COUNTDOWN_MS, SQUAT_MS,
 } from "./peas";
 import PeaHud, { type HudState } from "./PeaHud";
-import { initAudio, playBark, playMunch, playPoop, unlockAudio } from "./sound";
+import { initAudio, playBark, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
 
 const SPEED = 7; // feet per second
 const STEPS_PER_FOOT = 1.3; // walk animation speed: fast little scurrying paws
@@ -94,6 +94,7 @@ const clamp = (v: number, lo: number, hi: number) =>
 
 export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [muted, setMuted] = useState(false);
   const [hud, setHud] = useState<HudState>({ bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length });
 
   useEffect(() => {
@@ -326,6 +327,10 @@ export default function Game() {
         if (e.repeat) return;
         playBark(); // every press barks, even mid-air
         if (player.z <= g + 0.01 && performance.now() >= squatUntil) player.vz = JUMP_V;
+        return;
+      }
+      if (e.key === "0" && !e.repeat) {
+        setMuted(toggleMute()); // 0 mutes / unmutes all sound
         return;
       }
       if ((e.key === "p" || e.key === "P") && !e.repeat) {
@@ -589,6 +594,17 @@ export default function Game() {
     <>
       <canvas ref={canvasRef} style={{ display: "block" }} />
       <PeaHud {...hud} />
+      {muted && (
+        <div
+          style={{
+            position: "fixed", top: 16, right: 16, padding: "6px 10px", background: "rgba(30, 20, 16, 0.82)",
+            border: "3px solid #2a1c1c", borderRadius: 4, color: "#f6ecd6",
+            fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontSize: 13,
+          }}
+        >
+          🔇 Muted (press 0)
+        </div>
+      )}
     </>
   );
 }
