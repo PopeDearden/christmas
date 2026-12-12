@@ -3,6 +3,7 @@
 // munch.m4a: "munching on a cucumber" by leafs67 (#379345), trimmed to 5.0s–5.8s.
 // bark.m4a: "small dog barking" by vlatkoblazek (#261020), trimmed to 6.97s–7.37s (starts right on the bark).
 // poop.m4a: "fart 3" by timtube (#61055).
+// momfart.m4a: "bad chili fart" (freesound.org #94989), plays with Mom's green cloud.
 // music.m4a: "Christmas Treats", supplied by the user; loops for the whole game.
 
 let ac: AudioContext | null = null;
@@ -20,7 +21,7 @@ function load(name: string) {
 export function initAudio() {
   if (ac) return;
   ac = new AudioContext(); // starts suspended until a user gesture
-  for (const name of ["munch", "bark", "poop"]) load(name);
+  for (const name of ["munch", "bark", "poop", "momfart"]) load(name);
 }
 
 let music: HTMLAudioElement | null = null;
@@ -58,4 +59,5 @@ function play(name: string) {
 
 export const playMunch = () => play("munch");
 export const playBark = () => play("bark");
+export const playMomFart = () => play("momfart");
 export const playPoop = () => play("poop");

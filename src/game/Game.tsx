@@ -32,7 +32,7 @@ import { MOM_SPOT, NICK_SPOT, drawMom, drawNick } from "./family";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
-import { initAudio, playBark, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
+import { initAudio, playBark, playMomFart, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
 
 const SPEED = 7; // feet per second
 const STEPS_PER_FOOT = 1.3; // walk animation speed: fast little scurrying paws
@@ -239,6 +239,7 @@ export default function Game() {
     // Characters who give the dog bacon: walk up, they offer a treat, bark, they drop one.
     const garit = makeGarit();
     const buddy = makeBuddy(player.x + 1.2, player.y + 0.6);
+    let lastMomFart = Math.floor(performance.now() / 15000);
     const bubba = makeBubba();
     type Giver = {
       name: string; portrait: string;
@@ -679,6 +680,12 @@ export default function Game() {
       updatePeas(now);
       updateSquatch(dt, now);
       updateFox(dt, now);
+      // Mom's green cloud starts every 15 s (see drawMom); play her fart with it on her floor
+      const fartCycle = Math.floor(now / 15000);
+      if (fartCycle !== lastMomFart) {
+        lastMomFart = fartCycle;
+        if (levelId === "main") playMomFart();
+      }
       updateBuddy(buddy, player.x, player.y, dt, now, (bx, by) => blocked(bx, by, 0));
       updateGarit(garit, dt, now, nearGarit());
       updateBubba(bubba, dt, near(givers[1]));
