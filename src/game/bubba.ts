@@ -6,9 +6,12 @@ import { drawCharacter } from "./art/character";
 
 /** Short dark-brown hair, short brown beard, grey hoodie, jeans. */
 export const BUBBA_PALETTE: CharacterPalette = {
-  skin: "#ecc0a0", hair: "#5e3c24", shirt: "#6e6a66", pants: "#3e4a5e", shoes: "#2a2a2e",
-  hairStyle: "short", // his short beard is drawn in drawBubba
+  skin: "#f0b48c", hair: "#7a4424", shirt: "#6e6a66", pants: "#3e4a5e", shoes: "#2a2a2e",
+  hairStyle: "curly", beard: "#8a5430", glasses: "#3a2418", // side views; facing us he uses his portrait head
 };
+
+/** His head (from a pixel-art portrait), drawn at half scale for 2x detail when he faces us. */
+let head: HTMLImageElement | null = null;
 
 /** The open part of the garage, beside the Kia. */
 const CENTER = { x: 21.5, y: 33.5 };
@@ -68,18 +71,16 @@ export function drawBubba(ctx: Ctx, b: Bubba, x: number, y: number, t: number, m
   }
   // the rider, sitting up on the seat
   drawCharacter(ctx, x, y - 6 + bob, b.dir, 0, BUBBA_PALETTE);
+  if (!head && typeof Image !== "undefined") {
+    head = new Image();
+    head.src = "/portraits/bubba-head.png";
+  }
+  const useHead = b.dir === "down" && head && head.complete && head.width;
   // short trimmed beard: a line along the jaw and chin plus a thin mustache, face left clear
-  const hx = x - 10, hy = y - 6 + bob - 32, BEARD = "#7a5636";
-  const bp = (px: number, py: number, w: number, h: number) => rect(ctx, hx + px, hy + py, w, h, BEARD);
-  if (b.dir === "down") {
-    bp(4, 13, 1, 3); bp(15, 13, 1, 3); // sideburns
-    bp(5, 16, 10, 1); bp(6, 17, 8, 1); // jaw + chin
-    bp(8, 14, 1, 1); bp(11, 14, 1, 1); // thin mustache corners
-  } else if (b.dir !== "up") {
-    const fx = (px: number) => (b.dir === "left" ? 19 - px : px);
-    for (const [px, py] of [[10, 15], [11, 16], [12, 16], [13, 16], [14, 15], [9, 13], [9, 14]]) {
-      rect(ctx, hx + fx(px), hy + py, 1, 1, BEARD);
-    }
+  const hx = x - 10, hy = y - 6 + bob - 32;
+  if (useHead) {
+    // neck sits on the shirt collar; the image covers the stock head
+    ctx.drawImage(head!, hx + 10 - head!.width / 4, hy + 20 - head!.height / 2, head!.width / 2, head!.height / 2);
   }
   if (side) {
     sp(-6, -11 + bob, 7, 2, SEAT); // seat covers his hips

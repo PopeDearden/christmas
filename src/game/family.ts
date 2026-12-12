@@ -12,6 +12,8 @@ export const MOM_PALETTE: CharacterPalette = {
 /** On the main (back) section of the sectional, facing forward (feet). */
 export const MOM_SPOT = { x: 9.6, y: 8.2 };
 
+let momHead: HTMLImageElement | null = null;
+
 /** Mom sitting on the couch facing us, laptop open on her lap below her chin. */
 export function drawMom(ctx: Ctx, x: number, y: number, t: number, fartStart = -1e9) {
   x = Math.round(x);
@@ -25,22 +27,17 @@ export function drawMom(ctx: Ctx, x: number, y: number, t: number, fartStart = -
   drawCharacter(ctx, x, y - 6, "down", 0, MOM_PALETTE);
   ctx.restore();
   const hx = x - 10, hy = y - 6 - 32;
-  const h = (px: number, py: number, w: number, hh: number, c: string) => rect(ctx, hx + px, hy + py, w, hh, c);
   // fuller chin-length bob framing her face: volume on top with a side part,
   // two-pixel sides puffing just past her cheeks and curling in at the chin,
   // and a swept fringe that stays clear of her eyes
-  const HR = MOM_PALETTE.hair, HL = "#6a4434", HO = "#2a1810";
-  h(4, 5, 12, 1, HO); h(3, 6, 14, 1, HO); h(4, 6, 12, 1, HR); h(3, 7, 14, 3, HR); h(5, 6, 4, 1, HL); // crown
-  h(2, 8, 1, 10, HO); h(17, 8, 1, 10, HO); // outline down the sides
-  h(3, 10, 2, 7, HR); h(15, 10, 2, 7, HR); h(3, 10, 1, 4, HL); // sides
-  h(4, 17, 2, 1, HR); h(14, 17, 2, 1, HR); h(3, 18, 3, 1, HO); h(14, 18, 3, 1, HO); // ends curling in
-  h(9, 10, 6, 1, HR); h(8, 9, 1, 2, HO); // fringe swept to one side, a row clear of her eyes
-  // eyelashes, pink lips, rosy cheeks
-  h(6, 11, 1, 1, "#2a1a22"); h(13, 11, 1, 1, "#2a1a22");
-  h(9, 15, 2, 1, "#d4707a");
-  h(5, 14, 2, 1, "#f0a0a8"); h(13, 14, 2, 1, "#f0a0a8");
-  // white collar at the neck of her green top
-  h(8, 18, 1, 1, "#f4f1ea"); h(11, 18, 1, 1, "#f4f1ea"); h(9, 19, 2, 1, "#f4f1ea");
+  // her head, from a pixel-art portrait, drawn at half scale for 2x detail
+  if (!momHead && typeof Image !== "undefined") {
+    momHead = new Image();
+    momHead.src = "/portraits/mom-head.png";
+  }
+  if (momHead && momHead.complete && momHead.width) {
+    ctx.drawImage(momHead, hx + 10 - momHead.width / 4, hy + 21 - momHead.height / 2, momHead.width / 2, momHead.height / 2);
+  }
   // lap toward us: thighs on the seat, knees, shins down to the floor
   p(-6, -15, 12, 4, OUT); p(-5, -14, 10, 2, MOM_PALETTE.pants);
   p(-5, -11, 4, 6, OUT); p(1, -11, 4, 6, OUT);
