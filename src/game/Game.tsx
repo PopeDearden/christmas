@@ -32,7 +32,7 @@ import { MOM_SPOT, NICK_SPOT, drawMom, drawNick } from "./family";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
-import { DOOR_SPOT, GIFT_URL, drawVisitors, findPath } from "./ending";
+import { DOOR_SPOT, FAMILY_Y, GIFT_URL, drawFamily, drawVisitors, findPath } from "./ending";
 import { initAudio, playBark, playDoorbell, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
 
 const SPEED = 7; // feet per second
@@ -640,7 +640,7 @@ export default function Game() {
       const mx = MOM_SPOT.x * P, my = MOM_SPOT.y * P;
       // she counts as in view only when her whole sprite is well inside the screen
       const m = 12;
-      momOnScreen = levelId === "main" && mx - 12 > camX + m && mx + 12 < camX + viewW - m &&
+      momOnScreen = ending === "none" && levelId === "main" && mx - 12 > camX + m && mx + 12 < camX + viewW - m &&
         my - 36 > camY + m && my < camY + viewH - m;
       ctx.setTransform(zoom, 0, 0, zoom, -camX * zoom, -camY * zoom);
       ctx.imageSmoothingEnabled = false;
@@ -682,14 +682,16 @@ export default function Game() {
       }
       if (levelId === "main" && (ending === "toDoor" || ending === "atDoor")) {
         items.push({ depth: 8.9, draw: () => drawVisitors(ctx, P) });
+        items.push({ depth: FAMILY_Y, draw: () => drawFamily(ctx, P) }); // everyone gathers in the kitchen
       }
-      if (levelId === "main") {
+      const gathered = ending === "toDoor" || ending === "atDoor";
+      if (levelId === "main" && !gathered) {
         items.push({ depth: 7.8, draw: () => drawMom(ctx, MOM_SPOT.x * P, MOM_SPOT.y * P, now, momFartStart) });
       }
       if (levelId === "upstairs") {
         items.push({ depth: NICK_SPOT.y + 0.5, draw: () => drawNick(ctx, NICK_SPOT.x * P, NICK_SPOT.y * P, now) });
       }
-      if (levelId === "main") {
+      if (levelId === "main" && !gathered) {
         const riding = !near(givers[1]);
         items.push({ depth: bubba.y, draw: () => drawBubba(ctx, bubba, bubba.x * P, bubba.y * P, now, riding) });
       }
@@ -830,7 +832,7 @@ export default function Game() {
       updateSquatch(dt, now);
       updateFox(dt, now);
       // garage: x 0–31, y 24.5–44.5 on the main floor — Bubba's engine loops while you're in there
-      setGarageEngine(levelId === "main" && player.x < 31 && player.y > 24.5 && player.y < 44.5);
+      setGarageEngine(ending === "none" && levelId === "main" && player.x < 31 && player.y > 24.5 && player.y < 44.5);
       if (!momOnScreen) {
         if (momFartAt !== null) stopMomFart(); // walked away: no fart sound off screen
         momFartAt = null;

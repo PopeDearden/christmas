@@ -3,6 +3,10 @@
 // are waiting outside with a gift card.
 import type { CharacterPalette } from "./art/types";
 import { type Ctx } from "./art/draw";
+import { MOM_PALETTE, NICK_PALETTE } from "./family";
+import { DAD_PALETTE } from "./dad";
+import { BUBBA_PALETTE } from "./bubba";
+import { GARIT_PALETTE } from "./garit";
 import { drawCharacter } from "./art/character";
 
 /** Where the gift card link goes (placeholder until codes + per-person links exist). */
@@ -52,6 +56,19 @@ function drawWithHead(ctx: Ctx, x: number, y: number, pal: CharacterPalette, src
 export function drawVisitors(ctx: Ctx, P: number) {
   drawWithHead(ctx, TAYLOR_SPOT.x * P, TAYLOR_SPOT.y * P, TAYLOR, "/portraits/taylor-head.png");
   drawWithHead(ctx, MICHAEL_SPOT.x * P, MICHAEL_SPOT.y * P, MICHAEL, "/portraits/michael-head.png");
+}
+
+/** The whole family gathered in front of the kitchen table for the gift card (main floor feet). */
+export const FAMILY_Y = 12.4;
+const FAMILY: [number, CharacterPalette, string][] = [
+  [21.6, MOM_PALETTE, "/portraits/mom-head.png"],
+  [24.0, DAD_PALETTE, "/portraits/dad-head.png"],
+  [26.4, BUBBA_PALETTE, "/portraits/bubba-head.png"],
+  [28.8, GARIT_PALETTE, "/portraits/garit-head.png"],
+  [31.2, NICK_PALETTE, "/portraits/nick-head.png"],
+];
+export function drawFamily(ctx: Ctx, P: number) {
+  for (const [x, pal, head] of FAMILY) drawWithHead(ctx, x * P, FAMILY_Y * P, pal, head);
 }
 
 /** Grid path (0.5 ft cells) from (sx, sy) to (tx, ty) avoiding `blocked`; returns waypoints. */
