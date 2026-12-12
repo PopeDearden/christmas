@@ -153,14 +153,12 @@ type Row = [number, number, number];
 
 /** Big fluffy mop: lumpy curls along the top, golden on top and darker toward the roots. */
 const MOP_FRONT: Row[] = [
-  [6, 1, 3], [10, 1, 3], [13, 2, 2],
-  [4, 2, 12], [3, 3, 14], [2, 4, 16], [2, 5, 16], [2, 6, 16], [2, 7, 16], [2, 8, 16], [2, 9, 4], [14, 9, 4],
-  [2, 10, 2], [16, 10, 2],
+  [6, 2, 3], [10, 2, 3], [4, 3, 12], [3, 4, 14], [3, 5, 14], [3, 6, 14],
+  [3, 7, 3], [14, 7, 3], [3, 8, 1], [16, 8, 1],
 ];
 const MOP_SIDE: Row[] = [
-  [5, 1, 3], [9, 1, 3], [12, 2, 2],
-  [4, 2, 11], [3, 3, 13], [2, 4, 14], [2, 5, 15], [2, 6, 15], [2, 7, 14], [2, 8, 9], [2, 9, 7], [2, 10, 6],
-  [2, 11, 5], [3, 12, 4], [3, 13, 3],
+  [5, 2, 3], [9, 2, 3], [4, 3, 10], [3, 4, 12], [3, 5, 13], [3, 6, 12], [3, 7, 7], [3, 8, 5],
+  [3, 9, 4], [3, 10, 3], [3, 11, 2],
 ];
 const MOP_BACK: Row[] = [
   [5, 1, 3], [9, 1, 3], [12, 2, 2], [4, 2, 12], [3, 3, 14],
@@ -187,9 +185,9 @@ function outline(ctx: Ctx, ox: number, oy: number, rows: Row[], col: string, fli
 function shadeMop(ctx: Ctx, ox: number, oy: number, rows: Row[], flip: boolean) {
   for (const [x, y, w] of rows) {
     const xx = flip ? 20 - x - w : x;
-    const c = y <= 3 ? HAIR[0] : y <= 6 ? HAIR[1] : y <= 9 ? HAIR[2] : HAIR[3];
+    const c = y <= 3 ? HAIR[0] : y <= 5 ? HAIR[1] : y <= 8 ? HAIR[2] : HAIR[3];
     rect(ctx, ox + xx, oy + y, w, 1, c);
-    for (let i = (y * 3) % 4; i < w; i += 4) rect(ctx, ox + xx + i, oy + y, 1, 1, y <= 5 ? "#ecc488" : HAIR[3]); // curls
+    for (let i = (y * 3) % 4; i < w; i += 4) rect(ctx, ox + xx + i, oy + y, 1, 1, y <= 4 ? "#ecc488" : HAIR[3]); // curls
   }
 }
 
@@ -220,7 +218,7 @@ export function drawGarit(ctx: Ctx, x: number, y: number, dir: Direction, walk: 
     // the mop, with a few curls tumbling over the forehead
     outline(ctx, ox, oy, MOP_FRONT, OUT, false);
     shadeMop(ctx, ox, oy, MOP_FRONT, false);
-    rect(ctx, ox + 6, oy + 9, 2, 2, HAIR[2]); rect(ctx, ox + 10, oy + 9, 3, 1, HAIR[2]); rect(ctx, ox + 11, oy + 10, 1, 1, HAIR[3]);
+    rect(ctx, ox + 7, oy + 7, 2, 1, HAIR[1]); rect(ctx, ox + 11, oy + 7, 2, 1, HAIR[1]); rect(ctx, ox + 12, oy + 8, 1, 1, HAIR[2]);
   } else if (dir === "up") {
     outline(ctx, ox, oy, MOP_BACK, OUT, false);
     shadeMop(ctx, ox, oy, MOP_BACK, false);
