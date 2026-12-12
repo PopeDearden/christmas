@@ -26,10 +26,19 @@ export function drawMom(ctx: Ctx, x: number, y: number, t: number) {
   ctx.restore();
   const hx = x - 10, hy = y - 6 - 32;
   const h = (px: number, py: number, w: number, hh: number, c: string) => rect(ctx, hx + px, hy + py, w, hh, c);
-  // thin, chin-length bob: one strand down each side of her face, and a light
-  // side-swept fringe that stays above her eyes
-  h(4, 10, 1, 7, MOM_PALETTE.hair); h(15, 10, 1, 7, MOM_PALETTE.hair);
-  h(9, 10, 5, 1, MOM_PALETTE.hair);
+  // fuller chin-length bob framing her face: volume on top with a side part,
+  // two-pixel sides puffing just past her cheeks and curling in at the chin,
+  // and a swept fringe that stays clear of her eyes
+  const HR = MOM_PALETTE.hair, HL = "#6a4434", HO = "#2a1810";
+  h(4, 5, 12, 1, HO); h(3, 6, 14, 1, HO); h(4, 6, 12, 1, HR); h(3, 7, 14, 3, HR); h(5, 6, 4, 1, HL); // crown
+  h(2, 8, 1, 10, HO); h(17, 8, 1, 10, HO); // outline down the sides
+  h(3, 10, 2, 7, HR); h(15, 10, 2, 7, HR); h(3, 10, 1, 4, HL); // sides
+  h(4, 17, 2, 1, HR); h(14, 17, 2, 1, HR); h(3, 18, 3, 1, HO); h(14, 18, 3, 1, HO); // ends curling in
+  h(9, 10, 6, 1, HR); h(12, 11, 3, 1, HR); h(8, 9, 1, 2, HO); // fringe swept to one side, above the eyes
+  // eyelashes, pink lips, rosy cheeks
+  h(6, 11, 1, 1, "#2a1a22"); h(13, 11, 1, 1, "#2a1a22");
+  h(9, 15, 2, 1, "#d4707a");
+  h(5, 14, 2, 1, "#f0a0a8"); h(13, 14, 2, 1, "#f0a0a8");
   // white collar at the neck of her green top
   h(8, 18, 1, 1, "#f4f1ea"); h(11, 18, 1, 1, "#f4f1ea"); h(9, 19, 2, 1, "#f4f1ea");
   // lap toward us: thighs on the seat, knees, shins down to the floor
