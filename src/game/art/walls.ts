@@ -24,13 +24,48 @@ export const bounds = (s: Solid): Box => {
 const isExterior = (s: Solid) =>
   s.exterior ?? (s.w > s.h && (s.y >= 34 || (s.y >= 23.9 && s.x + s.w <= 31.1)));
 
+let texTile: HTMLCanvasElement | null = null;
+let texPattern: CanvasPattern | null = null;
+function texturedPattern(ctx: Ctx): CanvasPattern {
+  if (!texTile) {
+    texTile = document.createElement("canvas");
+    texTile.width = 32;
+    texTile.height = 32;
+    const g = texTile.getContext("2d")!;
+    g.fillStyle = "#f4f3ef";
+    g.fillRect(0, 0, 32, 32);
+    for (let yy = 0; yy < 32; yy++) {
+      for (let xx = 0; xx < 32; xx++) {
+        const n = hash(xx * 13 + yy * 7);
+        if (n < 0.12 || n > 0.94) {
+          g.fillStyle = n < 0.12 ? "#e6e4de" : "#ffffff";
+          g.fillRect(xx, yy, 1, 1);
+        }
+      }
+    }
+  }
+  if (!texPattern) texPattern = ctx.createPattern(texTile, "repeat")!;
+  return texPattern;
+}
+
 /** A plain wall face: wallpaper with baseboard, or siding outside. */
-export function wallFace(ctx: Ctx, x: number, y: number, w: number, h: number, exterior: boolean) {
+export function wallFace(
+  ctx: Ctx, x: number, y: number, w: number, h: number, exterior: boolean, finish: Solid["finish"] = "wallpaper",
+) {
   if (exterior) {
     rect(ctx, x, y, w, h, SIDING);
     for (let yy = y + 2; yy < y + h - 3; yy += 3) rect(ctx, x, yy, w, 1, SIDING_LINE);
     rect(ctx, x, y + h - 3, w, 3, "#8b8580");
     rect(ctx, x, y + h - 3, w, 1, "#a19b95");
+    return;
+  }
+  if (finish === "textured") {
+    // plain white with a soft orange-peel texture (pre-rendered tile, repeated)
+    ctx.fillStyle = texturedPattern(ctx);
+    ctx.fillRect(x, y, w, h);
+    rect(ctx, x, y, w, 1, FACE_SHADE);
+    rect(ctx, x, y + h - 3, w, 3, BASE);
+    rect(ctx, x, y + h - 3, w, 1, "#d6d1c7");
     return;
   }
   rect(ctx, x, y, w, h, FACE);
@@ -47,7 +82,7 @@ export function drawWall(ctx: Ctx, s: Solid) {
   rect(ctx, X, Y - L, W, H + L, OUT);
   rect(ctx, X + 1, Y - L + 1, W - 2, H - 1, CAP);
   rect(ctx, X + 1, Y - L + 1, W - 2, 1, CAP_HI);
-  wallFace(ctx, X + 1, Y + H - L, W - 2, L - 1, isExterior(s));
+  wallFace(ctx, X + 1, Y + H - L, W - 2, L - 1, isExterior(s), s.finish);
   if (s.y === 0 && s.w > s.h) backWallDetails(ctx, X, Y + H - L, L);
 }
 
@@ -160,6 +195,7 @@ export function drawGlassDoor(ctx: Ctx, s: Solid) {
 
 /** The two closed coat closets: a block of wall with doors facing the entry. */
 export function drawClosets(ctx: Ctx, s: Solid, side: "E" | "W" | "N" = "E", exterior = true) {
+  const finish = s.finish;
   const { X, Y, W, H, L } = bounds(s);
   rect(ctx, X, Y - L, W, H + L, OUT);
   rect(ctx, X + 1, Y - L + 1, W - 2, H - 1, CAP);
@@ -183,7 +219,7 @@ export function drawClosets(ctx: Ctx, s: Solid, side: "E" | "W" | "N" = "E", ext
       rect(ctx, ex + 1, dy + Math.floor(H * 0.15), 1, 2, "#c9a74a");
     }
   }
-  wallFace(ctx, X + 1, Y + H - L, W - 2, L - 1, exterior);
+  wallFace(ctx, X + 1, Y + H - L, W - 2, L - 1, exterior, finish);
 }
 
 /**

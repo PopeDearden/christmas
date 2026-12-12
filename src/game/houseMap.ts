@@ -19,6 +19,8 @@ export type Solid = Rect & {
   flat?: boolean;
   /** Override whether a wall shows outside siding (true) or indoor wallpaper (false). */
   exterior?: boolean;
+  /** Indoor wall finish: striped wallpaper (default) or plain textured white. */
+  finish?: "wallpaper" | "textured";
 };
 
 export type Floor = Rect & {

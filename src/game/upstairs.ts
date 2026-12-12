@@ -14,7 +14,7 @@ export const UP_DEPTH = 37.3;
 const T = 0.5;
 const WALL_H = 2.5;
 const wall = (x: number, y: number, w: number, h: number): Solid => ({
-  x, y, w, h, kind: "wall", color: "#e9e4da", height: WALL_H, exterior: false,
+  x, y, w, h, kind: "wall", color: "#e9e4da", height: WALL_H, exterior: false, finish: "textured",
 });
 /** Outer south walls: cut low so the rooms stay visible, with siding outside. */
 const low = (x: number, y: number, w: number, h: number): Solid => ({
@@ -22,7 +22,7 @@ const low = (x: number, y: number, w: number, h: number): Solid => ({
 });
 const thing = (
   label: string, x: number, y: number, w: number, h: number, color: string, height: number, art?: string,
-): Solid => ({ x, y, w, h, kind: "furniture", color, height, label, art });
+): Solid => ({ x, y, w, h, kind: "furniture", color, height, label, art, finish: "textured" });
 
 /** Stairs down: in the east, below the master bedroom, open to the hall on the west. */
 export const STAIRWELL = { x: 60.4, y: 16.5, w: 8.1, h: 6.3 };
@@ -33,14 +33,14 @@ export const ARRIVE_UPSTAIRS = { x: 58.5, y: 19.4 };
 
 export const upFloors: Floor[] = [
   // carpeted bedrooms + walk-in closets
-  { x: 0, y: 2.9, w: 18.5, h: 13.1, color: "#c9b79c", tex: "carpet", label: "Bedroom" },
-  { x: 33.4, y: 0, w: 17, h: 6.2, color: "#c9b79c", tex: "carpet", label: "Closet" },
-  { x: 50.4, y: 0, w: 18.6, h: 16, color: "#b8a6c4", tex: "carpet", label: "Master" },
-  { x: 0, y: 16, w: 10.6, h: 8.1, color: "#c9b79c", tex: "carpet", label: "Closet" },
-  { x: 0, y: 24.1, w: 15.5, h: 9, color: "#a9c2b0", tex: "carpet", label: "Bedroom" },
-  { x: 9, y: 33, w: 6.6, h: 4.2, color: "#a9c2b0", tex: "carpet" },
-  { x: 20.1, y: 20.5, w: 16.8, h: 12.7, color: "#c4b08f", tex: "carpet", label: "Bedroom" },
-  { x: 20.1, y: 33, w: 7.2, h: 4.2, color: "#c4b08f", tex: "carpet" },
+  { x: 0, y: 2.9, w: 18.5, h: 13.1, color: "#9a9a9e", tex: "carpet", label: "Bedroom" },
+  { x: 33.4, y: 0, w: 17, h: 6.2, color: "#9a9a9e", tex: "carpet", label: "Closet" },
+  { x: 50.4, y: 0, w: 18.6, h: 16, color: "#9a9a9e", tex: "carpet", label: "Master" },
+  { x: 0, y: 16, w: 10.6, h: 8.1, color: "#9a9a9e", tex: "carpet", label: "Closet" },
+  { x: 0, y: 24.1, w: 15.5, h: 9, color: "#9a9a9e", tex: "carpet", label: "Bedroom" },
+  { x: 9, y: 33, w: 6.6, h: 4.2, color: "#9a9a9e", tex: "carpet" },
+  { x: 20.1, y: 20.5, w: 16.8, h: 12.7, color: "#9a9a9e", tex: "carpet", label: "Bedroom" },
+  { x: 20.1, y: 33, w: 7.2, h: 4.2, color: "#9a9a9e", tex: "carpet" },
   // tiled baths + laundry
   { x: 18.5, y: 2.9, w: 9.1, h: 13.1, color: "#dfe7ec", tex: "smalltile", label: "Bath" },
   { x: 27.6, y: 0, w: 5.8, h: 6.2, color: "#dfe7ec", tex: "smalltile" },
@@ -145,12 +145,12 @@ export const upSolids: Solid[] = [
   // full bath
   thing("Tub", 19, 3.4, 8.1, 2, "#f4f4f4", 1),
   thing("Toilet", 19.5, 6.6, 1.5, 1.7, "#ffffff", 1, "toilet"),
-  thing("Vanity", 19, 9.8, 2.6, 5.8, "#f4f4f4", 1.1, "vanity"),
+  thing("Vanity", 19, 9.8, 2.6, 5.8, "#f4f4f4", 1.1, "vanity2"),
   // toilet room + walk-in closet
   thing("Toilet", 29.5, 0.6, 1.5, 1.7, "#ffffff", 1, "toilet"),
   thing("Dresser", 34, 0.5, 15.9, 1.4, "#6b4a33", 1.4),
   // master bath
-  thing("Double Vanity", 41.8, 6.7, 8.2, 2, "#f4f4f4", 1.1, "vanity"),
+  thing("Double Vanity", 41.8, 6.7, 8.2, 2, "#f4f4f4", 1.1, "vanity2"),
   thing("Shower", 28.1, 11.2, 5.2, 4.4, "#cfe3ee", 2.2),
   thing("Tub", 34, 12.4, 6, 3.1, "#f8f8f8", 0.9),
   // master bedroom: bed, nightstands, armoire with a standing mirror beside it

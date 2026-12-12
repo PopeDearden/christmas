@@ -25,6 +25,7 @@ const SPRITES: Record<string, Drawer> = {
   couchBackGrey: F.couchBackGrey,
   couchSideGrey: F.couchSideGrey,
   washer: F.washer,
+  vanity2: (c, s) => F.vanity(c, s, true),
   mirror: F.mirror,
   closetE: (c, s) => drawClosets(c, s, "E", false),
   closetW: (c, s) => drawClosets(c, s, "W", false),
@@ -51,7 +52,7 @@ const SPRITES: Record<string, Drawer> = {
   bookshelf: F.bookshelf,
   desk: F.desk,
   officeChair: F.officeChair,
-  vanity: F.vanity,
+  vanity: (c, s) => F.vanity(c, s),
   toilet: F.toilet,
 };
 

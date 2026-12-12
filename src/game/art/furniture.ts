@@ -616,7 +616,7 @@ export function officeChair(ctx: Ctx, s: Solid) {
   rect(ctx, X + 1, Y - 3, W - 5, 1, "#3a3a40"); // armrest
 }
 
-export function vanity(ctx: Ctx, s: Solid) {
+export function vanity(ctx: Ctx, s: Solid, double = false) {
   const { X, Y, W, H, L } = bounds(s);
   // mirror on the wall above
   rect(ctx, X + 4, Y - L - 16, W - 8, 13, OUT);
@@ -626,9 +626,18 @@ export function vanity(ctx: Ctx, s: Solid) {
   shadow(ctx, X, Y, W, H);
   box(ctx, X, Y, W, H, L, WHITE[1], OAK[2]);
   cabinetFront(ctx, X + 1, Y + H - L + 1, W - 2, L - 2, OAK, Math.floor(W / 2));
-  odisc(ctx, X + Math.floor(W / 2), Y - L + 6, 4, 2, "#e6ecef");
-  disc(ctx, X + Math.floor(W / 2), Y - L + 6, 3, 1, "#c9d3d8");
-  rect(ctx, X + Math.floor(W / 2), Y - L + 1, 1, 3, STEEL[2]);
+  // basin(s) with a faucet each; a double vanity runs along its long side
+  const along = W >= H;
+  const spots = double
+    ? along
+      ? [[X + Math.floor(W / 4), Y - L + 6], [X + Math.floor((3 * W) / 4), Y - L + 6]]
+      : [[X + Math.floor(W / 2), Y - L + Math.floor(H / 4) + 2], [X + Math.floor(W / 2), Y - L + Math.floor((3 * H) / 4)]]
+    : [[X + Math.floor(W / 2), Y - L + 6]];
+  for (const [bx, by] of spots) {
+    odisc(ctx, bx, by, 4, 2, "#e6ecef");
+    disc(ctx, bx, by, 3, 1, "#c9d3d8");
+    rect(ctx, bx, by - 5, 1, 3, STEEL[2]);
+  }
   rect(ctx, X + 2, Y - L + 3, 2, 3, "#8fb3c8"); // soap
   // hand towel with a holly print
   rect(ctx, X + W - 1, Y - L + 2, 3, 9, OUT);

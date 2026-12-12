@@ -75,11 +75,21 @@ function concrete(ctx: Ctx, x: number, y: number, w: number, h: number, seed: nu
   disc(ctx, x + Math.floor(w * 0.7), y + Math.floor(h * 0.55), 10, 4, "rgba(60,60,60,0.12)");
 }
 
+/** Grey patterned carpet: a small repeating diamond in two greys, with fleck. */
 function carpet(ctx: Ctx, x: number, y: number, w: number, h: number, base: string, seed: number) {
   const r = rng(seed);
   rect(ctx, x, y, w, h, base);
-  for (let i = 0; i < (w * h) / 5; i++) {
-    rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, r() < 0.5 ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)");
+  for (let yy = Math.floor(y / 8) * 8; yy < y + h; yy += 8) {
+    for (let xx = Math.floor(x / 8) * 8; xx < x + w; xx += 8) {
+      // little diamond outline in each 8px cell
+      for (const [dx, dy] of [[4, 1], [3, 2], [5, 2], [2, 3], [6, 3], [3, 4], [5, 4], [4, 5]]) {
+        const px2 = xx + dx, py2 = yy + dy;
+        if (px2 >= x && px2 < x + w && py2 >= y && py2 < y + h) rect(ctx, px2, py2, 1, 1, "rgba(60,60,66,0.16)");
+      }
+    }
+  }
+  for (let i = 0; i < (w * h) / 6; i++) {
+    rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, r() < 0.5 ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.07)");
   }
 }
 
