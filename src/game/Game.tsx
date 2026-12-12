@@ -402,7 +402,7 @@ export default function Game() {
       // Built from the dog's own rounded pixel so she never shifts against the camera,
       // even moving diagonally when x and y cross pixel boundaries on different frames.
       const camX = clamp(Math.round(player.x * P) - Math.round(viewW / 2), -PAD * P, Math.round((level.width + PAD) * P - viewW));
-      const camY = clamp(Math.round((player.y - player.z) * P) - Math.round(viewH / 2), -PAD * P, Math.round((level.depth + PAD) * P - viewH));
+      const camY = clamp(Math.round(player.y * P) - Math.round(viewH / 2), -PAD * P, Math.round((level.depth + PAD) * P - viewH));
       ctx.setTransform(zoom, 0, 0, zoom, -camX * zoom, -camY * zoom);
       ctx.imageSmoothingEnabled = false;
 
