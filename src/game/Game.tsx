@@ -252,7 +252,7 @@ export default function Game() {
       { name: "Garit", portrait: "/portraits/garit.png", level: "yard", pos: () => garit, gave: false, thanksUntil: 0, saying: () => garit.saying },
       { name: "Bubba", portrait: "/portraits/bubba.png", level: "main", pos: () => bubba, gave: false, thanksUntil: 0, saying: () => null },
       { name: "Mom", portrait: "/portraits/mom.png", level: "main", pos: () => MOM_SPOT, gave: false, thanksUntil: 0, saying: () => null },
-      { name: "Nick", portrait: "/portraits/nick.png", level: "upstairs", pos: () => NICK_SPOT, gave: false, thanksUntil: 0, saying: () => null },
+      { name: "Nic", portrait: "/portraits/nick.png", level: "upstairs", pos: () => NICK_SPOT, gave: false, thanksUntil: 0, saying: () => null },
       { name: "Dad", portrait: "/portraits/dad.png", level: "yard", pos: () => DAD_SPOT, gave: false, thanksUntil: 0, saying: () => null },
     ];
     /** Bacon flying from whoever gave it straight to the dog. */

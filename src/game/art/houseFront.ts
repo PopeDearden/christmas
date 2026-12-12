@@ -110,95 +110,86 @@ function buildStill(): HTMLCanvasElement {
   rect(ctx, 0, 160, SCENE_W, SCENE_H - 160, SNOW);
   for (let i = 0; i < 600; i++) rect(ctx, Math.floor(r() * SCENE_W), 160 + Math.floor(r() * 56), 2, 1, r() < 0.5 ? "#ffffff" : SNOW_S);
 
+  // Every coordinate below is measured from the user's photo (1024 px wide) and
+  // scaled by 0.375 into this 384-px scene, so the proportions match the house.
+  const G = 142; // ground line (photo y ≈ 378)
   // ================= upstairs =================
-  lapSiding(ctx, 88, 56, 222, 62); // the main upper wall
-  // left (big) gable: board-and-batten face, two windows
-  gableFace(ctx, 166, 20, 98, 234, 56, 117, true);
-  // right (small) gable
-  gableFace(ctx, 278, 36, 250, 306, 58, 117, true);
-  // hip roof between/beside the gables
-  hipRoof(ctx, 84, 314, 46, 54);
-  gableRoof(ctx, 166, 18, 68, 56);
-  gableRoof(ctx, 278, 34, 28, 58);
-  // upstairs windows (two under the big gable, one in the middle, one under the small gable, one at the end)
-  windowBox(ctx, 118, 70, 24, 30); windowBox(ctx, 188, 70, 24, 30);
-  windowBox(ctx, 240, 74, 16, 24);
-  windowBox(ctx, 268, 72, 20, 26);
-  windowBox(ctx, 294, 76, 10, 20, false);
+  lapSiding(ctx, 58, 46, 250, 36); // upper wall, photo x 155–820
+  gableFace(ctx, 128, 18, 66, 190, 48, 81, true); // big left gable, peak at photo (342, 48)
+  gableFace(ctx, 244, 36, 222, 266, 52, 81, true); // smaller right gable, peak at photo (650, 97)
+  hipRoof(ctx, 52, 316, 38, 48);
+  gableRoof(ctx, 128, 16, 62, 48, 5);
+  gableRoof(ctx, 244, 34, 25, 52, 5);
+  windowBox(ctx, 100, 53, 20, 24); windowBox(ctx, 141, 53, 20, 24); // under the big gable
+  windowBox(ctx, 198, 57, 17, 19); // middle
+  windowBox(ctx, 234, 57, 16, 19); // under the small gable
+  windowBox(ctx, 271, 58, 18, 18); // right wing
 
   // ================= first floor =================
-  lapSiding(ctx, 58, 126, 280, 36);
-  // hip roof wrapping the whole first floor
-  hipRoof(ctx, 50, 346, 112, 124);
-  // stone gable over the single garage door
-  for (let y = 98; y <= 161; y++) {
-    const t = Math.min(1, (y - 98) / 24);
-    const l = Math.round(206 + (172 - 206) * t), rr = Math.round(206 + (242 - 206) * t);
+  lapSiding(ctx, 50, 92, 268, G - 92);
+  hipRoof(ctx, 42, 328, 79, 89); // wraps the whole front, photo y 215–240
+  // stone gable over the single garage door: peak photo (500, 180), base photo x 398–598
+  for (let y = 70; y <= G; y++) {
+    const t = Math.min(1, (y - 70) / 20);
+    const l = Math.round(188 + (152 - 188) * t), rr = Math.round(188 + (222 - 188) * t);
     rect(ctx, l, y, rr - l + 1, 1, STONE[0]);
   }
-  for (let y = 100; y < 161; y += 4) { // ledgestone courses
-    const t = Math.min(1, (y - 98) / 24);
-    const l = Math.round(206 + (172 - 206) * t), rr = Math.round(206 + (242 - 206) * t);
+  for (let y = 72; y < G; y += 4) { // ledgestone courses
+    const t = Math.min(1, (y - 70) / 20);
+    const l = Math.round(188 + (152 - 188) * t), rr = Math.round(188 + (222 - 188) * t);
     for (let x = l + ((y / 4) % 2) * 4; x < rr - 2; x += 8 + ((x * 7 + y) % 3)) rect(ctx, x, y, 6, 3, STONE[(x + y) % 4]);
   }
-  gableRoof(ctx, 206, 96, 36, 122, 4);
-  rect(ctx, 201, 106, 10, 8, TRIM); rect(ctx, 202, 107, 8, 6, "#d8d3c8"); // gable vent
-  for (let yy = 108; yy < 113; yy += 2) rect(ctx, 202, yy, 8, 1, "#bdb8ad");
-  // double garage + single garage
-  garageDoor(ctx, 68, 128, 94, 33);
-  garageDoor(ctx, 184, 130, 44, 31);
-  rect(ctx, 58, 150, 10, 11, STONE[1]); rect(ctx, 162, 150, 10, 11, STONE[1]); // stone wainscot
-  // porch: stone base, black front door with sidelights, big window, white columns
-  rect(ctx, 242, 148, 96, 13, STONE[0]);
-  for (let x = 244; x < 336; x += 8) rect(ctx, x, 150 + (x % 3), 6, 3, STONE[1]);
-  rect(ctx, 254, 128, 30, 33, TRIM);
-  rect(ctx, 256, 130, 6, 31, GLASS); rect(ctx, 276, 130, 6, 31, GLASS); // sidelights
-  rect(ctx, 263, 130, 12, 31, "#1c1c22"); rect(ctx, 265, 132, 8, 9, "#4a5664"); // door + glass
-  rect(ctx, 272, 146, 1, 2, "#c9a74a"); // handle
+  gableRoof(ctx, 188, 68, 36, 90, 4);
+  rect(ctx, 184, 76, 9, 7, TRIM); rect(ctx, 185, 77, 7, 5, "#d8d3c8"); // gable vent
+  for (let yy = 78; yy < 82; yy += 2) rect(ctx, 185, yy, 7, 1, "#bdb8ad");
+  garageDoor(ctx, 68, 100, 80, G - 100); // double, photo x 180–395
+  garageDoor(ctx, 166, 101, 41, G - 101); // single, photo x 440–552
+  rect(ctx, 50, 120, 8, G - 120, STONE[1]); rect(ctx, 150, 120, 6, G - 120, STONE[1]); // stone at the corners
+  // porch (photo x 575–840): stone base, black door with sidelights, window, columns
+  rect(ctx, 222, 119, 82, G - 119, STONE[0]);
+  for (let x = 224; x < 302; x += 8) rect(ctx, x, 121 + (x % 3), 6, 3, STONE[1]);
+  rect(ctx, 229, 95, 24, G - 95, TRIM);
+  rect(ctx, 231, 97, 4, G - 97, GLASS); rect(ctx, 247, 97, 4, G - 97, GLASS); // sidelights
+  rect(ctx, 236, 97, 10, G - 97, "#1c1c22"); rect(ctx, 237, 99, 8, 9, "#4a5664"); // door, photo x 620–660
+  rect(ctx, 244, 116, 1, 2, "#c9a74a");
   for (let a = 0; a < 18; a++) { // wreath
     const ang = (a / 18) * Math.PI * 2;
-    rect(ctx, 268 + Math.round(Math.cos(ang) * 4), 146 + Math.round(Math.sin(ang) * 4), 2, 2, a % 4 ? "#2f6b3a" : "#3f8a4a");
+    rect(ctx, 240 + Math.round(Math.cos(ang) * 4), 114 + Math.round(Math.sin(ang) * 4), 2, 2, a % 4 ? "#2f6b3a" : "#3f8a4a");
   }
-  rect(ctx, 267, 150, 3, 2, "#c62828");
-  windowBox(ctx, 292, 130, 26, 18);
-  for (const x of [288, 330]) { // porch columns
-    rect(ctx, x - 1, 124, 8, 38, OUT);
-    rect(ctx, x, 124, 6, 37, TRIM);
-    rect(ctx, x + 4, 124, 2, 37, TRIM_S);
-    rect(ctx, x - 1, 155, 8, 6, STONE[1]);
+  rect(ctx, 239, 118, 3, 2, "#c62828");
+  windowBox(ctx, 270, 98, 20, 21); // porch window, photo x 720–772
+  for (const x of [263, 306]) { // porch columns, photo x 700 and 815
+    rect(ctx, x - 1, 90, 8, G - 90, OUT);
+    rect(ctx, x, 90, 6, G - 91, TRIM);
+    rect(ctx, x + 4, 90, 2, G - 91, TRIM_S);
   }
-  // porch steps
-  rect(ctx, 248, 161, 46, 3, "#c9c4ba"); rect(ctx, 244, 164, 54, 3, "#d6d1c7");
-  // lanterns by the garages and the door
-  lantern(ctx, 62, 134); lantern(ctx, 165, 134); lantern(ctx, 178, 134); lantern(ctx, 232, 134);
-  lantern(ctx, 249, 136);
+  rect(ctx, 226, G, 40, 3, "#c9c4ba"); rect(ctx, 222, G + 3, 48, 3, "#d6d1c7"); // steps
+  lantern(ctx, 61, 106); lantern(ctx, 153, 106); lantern(ctx, 160, 106); lantern(ctx, 211, 106); lantern(ctx, 225, 104);
 
-  // ================= yard =================
-  // driveway (shoveled concrete with expansion joints) + walkway to the porch
-  for (let y = 161; y < SCENE_H; y++) {
-    const t = (y - 161) / (SCENE_H - 161);
-    const l = Math.round(64 - t * 30), rr = Math.round(232 + t * 10);
-    rect(ctx, l, y, rr - l, 1, y % 13 === 0 ? "#7d8288" : "#9ba1a7");
+  // ================= yard (snowy, with the shoveled concrete walk down the middle) =================
+  for (let y = G; y < SCENE_H; y++) { // driveway in front of the garages, mostly under snow
+    const t = (y - G) / (SCENE_H - G);
+    rect(ctx, Math.round(60 - t * 40), y, Math.round(150 + t * 40), 1, "#e9eef4");
   }
-  for (let y = 167; y < SCENE_H; y++) rect(ctx, 248 + Math.round((y - 167) * 0.15), y, 26, 1, y % 11 === 0 ? "#8a9096" : "#aab0b6");
-  for (let y = 165; y < SCENE_H; y += 13) rect(ctx, 150 + Math.round((y - 161) * 0.2), y, 1, 12, "#7d8288");
-  // snowbanks along the drive
-  for (let y = 162; y < SCENE_H; y += 2) {
-    const t = (y - 161) / (SCENE_H - 161);
-    rect(ctx, Math.round(64 - t * 30) - 6, y, 6, 2, "#ffffff");
-    rect(ctx, Math.round(232 + t * 10), y, 5, 2, "#ffffff");
+  for (let y = G + 1; y < SCENE_H; y++) { // concrete walk, photo x 390–690 at the bottom
+    const t = (y - G) / (SCENE_H - G);
+    const l = Math.round(160 - t * 14), rr = Math.round(226 + t * 34);
+    rect(ctx, l, y, rr - l, 1, y % 14 === 0 ? "#6e747a" : "#8f959b");
   }
-  // bushes with snow by the porch, and snowy pines in the corners
-  for (const x of [300, 316]) { rect(ctx, x - 7, 154, 14, 8, "#2f5a2c"); rect(ctx, x - 6, 153, 12, 2, SNOW); }
-  for (const [x, by, sz] of [[22, 168, 34], [46, 170, 22], [364, 168, 32]] as const) {
+  for (let y = G + 3; y < SCENE_H; y += 14) rect(ctx, 196 + Math.round((y - G) * 0.25), y, 1, 13, "#6e747a");
+  for (let y = G + 2; y < SCENE_H; y += 2) { // snow piled along the walk's edges
+    const t = (y - G) / (SCENE_H - G);
+    rect(ctx, Math.round(160 - t * 14) - 4, y, 4, 2, "#ffffff");
+    rect(ctx, Math.round(226 + t * 34), y, 4, 2, "#ffffff");
+  }
+  for (const [x, by, sz] of [[18, 150, 30], [366, 150, 30]] as const) { // pines at the edges
     for (let k = 0; k < sz; k++) {
       const w = Math.round((k / sz) * sz * 0.45) + 1;
       rect(ctx, x - w, by - sz + k, w * 2, 1, k % 7 < 2 ? SNOW : k % 7 < 4 ? "#2f6b3a" : "#24533a");
     }
     rect(ctx, x - 1, by, 3, 4, "#5a3a24");
   }
-  // soft shadow of the house on the snow
-  rect(ctx, 52, 161, 292, 2, "rgba(110,135,175,0.25)");
+  rect(ctx, 42, G, 286, 2, "rgba(110,135,175,0.25)");
   return c;
 }
 
@@ -208,7 +199,7 @@ export function drawHouseFront(ctx: Ctx, t: number) {
   ctx.drawImage(still, 0, 0);
   // twinkling Christmas lights along the eaves
   const cols = ["#ff4a3a", "#ffd23f", "#3ad16b", "#4ab3ff"];
-  for (const [x1, x2, y] of [[86, 312, 58], [52, 344, 128]] as const) {
+  for (const [x1, x2, y] of [[54, 314, 50], [44, 326, 92]] as const) {
     for (let x = x1, i = 0; x < x2; x += 5, i++) {
       const on = (Math.floor(t / 400) + i) % 3 !== 0;
       rect(ctx, x, y + (i % 2), 2, 2, on ? cols[i % 4] : "#3a3a42");
