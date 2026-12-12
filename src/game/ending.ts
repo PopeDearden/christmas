@@ -52,7 +52,7 @@ function drawWithHead(ctx: Ctx, x: number, y: number, pal: CharacterPalette, src
 export function drawVisitors(ctx: Ctx, P: number, t: number) {
   drawWithHead(ctx, TAYLOR_SPOT.x * P, TAYLOR_SPOT.y * P, TAYLOR, "/portraits/taylor-head.png");
   drawWithHead(ctx, MICHAEL_SPOT.x * P, MICHAEL_SPOT.y * P, MICHAEL, "/portraits/michael-head.png");
-  // gift card held up beside Taylor, on his right
+  // gift card held up beside Taylor, on the right
   const x = Math.round(TAYLOR_SPOT.x * P) + 5, y = Math.round(TAYLOR_SPOT.y * P) - 24;
   rect(ctx, x - 1, y - 1, 12, 9, OUT);
   rect(ctx, x, y, 10, 7, "#c62828");
