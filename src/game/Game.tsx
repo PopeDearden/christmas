@@ -681,7 +681,7 @@ export default function Game() {
         items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
       }
       if (levelId === "main" && (ending === "toDoor" || ending === "atDoor")) {
-        items.push({ depth: 8.9, draw: () => drawVisitors(ctx, P, now) });
+        items.push({ depth: 8.9, draw: () => drawVisitors(ctx, P) });
       }
       if (levelId === "main") {
         items.push({ depth: 7.8, draw: () => drawMom(ctx, MOM_SPOT.x * P, MOM_SPOT.y * P, now, momFartStart) });

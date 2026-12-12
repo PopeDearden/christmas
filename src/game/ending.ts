@@ -2,7 +2,7 @@
 // the dogs go nuts, and the dog runs to the front door, where Taylor and Michael
 // are waiting outside with a gift card.
 import type { CharacterPalette } from "./art/types";
-import { OUT, rect, type Ctx } from "./art/draw";
+import { type Ctx } from "./art/draw";
 import { drawCharacter } from "./art/character";
 
 /** Where the gift card link goes (placeholder until codes + per-person links exist). */
@@ -48,16 +48,10 @@ function drawWithHead(ctx: Ctx, x: number, y: number, pal: CharacterPalette, src
   ctx.drawImage(head, ox + 10 - head.width / 4, oy + 19 - head.height / 2, head.width / 2, head.height / 2);
 }
 
-/** Taylor and Michael just right of the kitchen table, facing us, Taylor holding up a sparkly gift card. */
-export function drawVisitors(ctx: Ctx, P: number, t: number) {
+/** Taylor and Michael just right of the kitchen table, facing us. */
+export function drawVisitors(ctx: Ctx, P: number) {
   drawWithHead(ctx, TAYLOR_SPOT.x * P, TAYLOR_SPOT.y * P, TAYLOR, "/portraits/taylor-head.png");
   drawWithHead(ctx, MICHAEL_SPOT.x * P, MICHAEL_SPOT.y * P, MICHAEL, "/portraits/michael-head.png");
-  // gift card held up beside Taylor, on the right
-  const x = Math.round(TAYLOR_SPOT.x * P) + 5, y = Math.round(TAYLOR_SPOT.y * P) - 24;
-  rect(ctx, x - 1, y - 1, 12, 9, OUT);
-  rect(ctx, x, y, 10, 7, "#c62828");
-  rect(ctx, x + 4, y, 2, 7, "#ffd23f"); rect(ctx, x, y + 3, 10, 1, "#ffd23f"); // ribbon
-  if (Math.floor(t / 250) % 2) { rect(ctx, x + 11, y - 3, 1, 3, "#ffffff"); rect(ctx, x + 10, y - 2, 3, 1, "#ffffff"); }
 }
 
 /** Grid path (0.5 ft cells) from (sx, sy) to (tx, ty) avoiding `blocked`; returns waypoints. */
