@@ -237,7 +237,7 @@ export default function Game() {
             ending = "atDoor";
             player.dir = "down";
             player.walk = 0;
-            setDialog({ name: "Taylor & Michael", portrait: "/portraits/taylor.png", text: "Merry Christmas! We have a gift card for you!" });
+            setDialog({ name: "Taylor & Michael", portrait: "/portraits/taylor-head.png", text: "Merry Christmas! We have a gift card for you!" });
           }
           return;
         }
@@ -324,11 +324,11 @@ export default function Game() {
       saying: () => string | null;
     };
     const givers: Giver[] = [
-      { name: "Garit", portrait: "/portraits/garit.png", level: "yard", pos: () => garit, gave: false, thanksUntil: 0, saying: () => garit.saying },
-      { name: "Bubba", portrait: "/portraits/bubba.png", level: "main", pos: () => bubba, gave: false, thanksUntil: 0, saying: () => null },
-      { name: "Mom", portrait: "/portraits/mom.png", level: "main", pos: () => MOM_SPOT, gave: false, thanksUntil: 0, saying: () => null },
-      { name: "Nic", portrait: "/portraits/nick.png", level: "upstairs", pos: () => NICK_SPOT, gave: false, thanksUntil: 0, saying: () => null },
-      { name: "Dad", portrait: "/portraits/dad.png", level: "yard", pos: () => DAD_SPOT, gave: false, thanksUntil: 0, saying: () => null },
+      { name: "Garit", portrait: "/portraits/garit-head.png", level: "yard", pos: () => garit, gave: false, thanksUntil: 0, saying: () => garit.saying },
+      { name: "Bubba", portrait: "/portraits/bubba-head.png", level: "main", pos: () => bubba, gave: false, thanksUntil: 0, saying: () => null },
+      { name: "Mom", portrait: "/portraits/mom-head.png", level: "main", pos: () => MOM_SPOT, gave: false, thanksUntil: 0, saying: () => null },
+      { name: "Nic", portrait: "/portraits/nick-head.png", level: "upstairs", pos: () => NICK_SPOT, gave: false, thanksUntil: 0, saying: () => null },
+      { name: "Dad", portrait: "/portraits/dad-head.png", level: "yard", pos: () => DAD_SPOT, gave: false, thanksUntil: 0, saying: () => null },
     ];
     /** Bacon flying from whoever gave it straight to the dog. */
     const flying: { x: number; y: number; start: number; level: LevelId }[] = [];
@@ -884,11 +884,11 @@ export default function Game() {
           }}
         >
           {/* plain <img>: next/image would smooth the tiny pixel-art portraits */}
-          {(dialog.name === "Taylor & Michael" ? ["/portraits/taylor.png", "/portraits/michael.png"] : dialog.portrait ? [dialog.portrait] : []).map((src) => (
+          {(dialog.name === "Taylor & Michael" ? ["/portraits/michael-head.png", "/portraits/taylor-head.png"] : dialog.portrait ? [dialog.portrait] : []).map((src) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={src} src={src} alt="" width={120} height={120}
-              style={{ imageRendering: "pixelated", border: "3px solid #6b4a2e", background: "#1a120e" }}
+              style={{ imageRendering: "pixelated", objectFit: "contain", padding: 6, border: "3px solid #6b4a2e", background: "#3a5a7a" }}
             />
           ))}
           <div>
