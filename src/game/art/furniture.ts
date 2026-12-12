@@ -6,7 +6,7 @@ import { bounds } from "./walls";
 import { bow, bulb, stocking } from "./decor";
 
 // palette
-const GREY = ["#a8754a", "#8f5f39", "#754b2c", "#5a3820"]; // couch (warm brown leather) light -> dark
+const BROWN = ["#a8754a", "#8f5f39", "#754b2c", "#5a3820"]; // living-room couch (warm brown leather) light -> dark
 const CREAM = ["#f3ead8", "#e2d4b6", "#c9b893", "#a8966f"];
 const WALNUT = ["#6b4430", "#583624", "#47291b", "#36200f"];
 const DARKWOOD = ["#6e4a32", "#5b3a26", "#4a2e1d", "#3a2316"];
@@ -94,7 +94,9 @@ export function sideboard(ctx: Ctx, s: Solid) {
   rect(ctx, X + 4, ty + 17, 1, 1, "#2f6b3a");
 }
 
-export function couchBack(ctx: Ctx, s: Solid) {
+const GREY_COUCH = ["#a39d95", "#8c867f", "#746e68", "#5c5752"];
+
+export function couchBack(ctx: Ctx, s: Solid, GREY = BROWN) {
   const { X, Y, W, H } = bounds(s);
   shadow(ctx, X, Y, W, H);
   // backrest
@@ -130,7 +132,7 @@ function pillow(ctx: Ctx, x: number, y: number, c: string, stripe: string) {
   rect(ctx, x + 1, y + 1, 7, 1, "rgba(255,255,255,0.25)");
 }
 
-export function couchSide(ctx: Ctx, s: Solid) {
+export function couchSide(ctx: Ctx, s: Solid, GREY = BROWN) {
   const { X, Y, W, H } = bounds(s);
   shadow(ctx, X, Y, W, H);
   // backrest along the right side
@@ -460,7 +462,33 @@ export function stairs(ctx: Ctx, s: Solid, t: number) {
   bow(ctx, X + 1, ry - 5);
 }
 
+export const couchBackGrey = (ctx: Ctx, s: Solid) => couchBack(ctx, s, GREY_COUCH);
+export const couchSideGrey = (ctx: Ctx, s: Solid) => couchSide(ctx, s, GREY_COUCH);
+
 // ------------------------------------------------------------- bedrooms
+
+/** Front-loading washer/dryer seen from above: white top, control strip, round door below. */
+export function washer(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = bounds(s);
+  shadow(ctx, X, Y, W, H);
+  box(ctx, X, Y, W, H, L, WHITE[1], WHITE[2]);
+  rect(ctx, X + 1, Y - L + 1, W - 2, 3, "#c9ced3"); // control strip
+  rect(ctx, X + 3, Y - L + 2, 2, 1, "#59d1ff");
+  rect(ctx, X + W - 5, Y - L + 2, 2, 1, "#2a2a2a");
+  odisc(ctx, X + Math.floor(W / 2), Y + H - Math.floor(L / 2) - 1, 3, 3, "#9fb3c2");
+  rect(ctx, X + Math.floor(W / 2) - 1, Y + H - Math.floor(L / 2) - 3, 1, 1, "#ffffff");
+}
+
+/** Tall standing mirror on a frame. */
+export function mirror(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = bounds(s);
+  shadow(ctx, X, Y, W, H);
+  rect(ctx, X - 1, Y - L - 1, W + 2, H + L + 2, OUT);
+  rect(ctx, X, Y - L, W, H + L, "#7a5a3c");
+  rect(ctx, X + 2, Y - L + 2, W - 4, H + L - 4, "#c9dde8");
+  rect(ctx, X + 3, Y - L + 3, 2, H + L - 8, "#eef6fa"); // glare
+  rect(ctx, X + W - 6, Y - L + 6, 1, 4, "#eef6fa");
+}
 
 /**
  * Bed seen from above with its headboard against the west or east wall:

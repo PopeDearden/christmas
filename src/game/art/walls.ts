@@ -159,21 +159,31 @@ export function drawGlassDoor(ctx: Ctx, s: Solid) {
 }
 
 /** The two closed coat closets: a block of wall with doors facing the entry. */
-export function drawClosets(ctx: Ctx, s: Solid) {
+export function drawClosets(ctx: Ctx, s: Solid, side: "E" | "W" | "N" = "E", exterior = true) {
   const { X, Y, W, H, L } = bounds(s);
   rect(ctx, X, Y - L, W, H + L, OUT);
   rect(ctx, X + 1, Y - L + 1, W - 2, H - 1, CAP);
   // faint ceiling-joist texture so the big cap isn't a flat blob
   for (let yy = Y - L + 4; yy < Y - L + H - 2; yy += 6) rect(ctx, X + 2, yy, W - 4, 1, "#433735");
   rect(ctx, X + 1, Y - L + 1, W - 2, 1, CAP_HI);
-  // the two closet doors seen edge-on along the entry side
-  for (const d of [0.15, 0.55]) {
-    const dy = Y - L + Math.floor(H * d);
-    rect(ctx, X + W - 5, dy, 4, Math.floor(H * 0.3), "#f4f1ea");
-    rect(ctx, X + W - 4, dy + 1, 2, Math.floor(H * 0.3) - 2, "#ddd8cf");
-    rect(ctx, X + W - 4, dy + Math.floor(H * 0.15), 1, 2, "#c9a74a");
+  // closet doors seen from above along the side they open from
+  if (side === "N") {
+    for (const d of [0.1, 0.55]) {
+      const dx = X + Math.floor(W * d), dw = Math.floor(W * 0.35);
+      rect(ctx, dx, Y - L + 1, dw, 4, "#f4f1ea");
+      rect(ctx, dx + 1, Y - L + 2, dw - 2, 2, "#ddd8cf");
+      rect(ctx, dx + Math.floor(dw / 2), Y - L + 2, 2, 1, "#c9a74a");
+    }
+  } else {
+    const ex = side === "E" ? X + W - 5 : X + 1;
+    for (const d of [0.15, 0.55]) {
+      const dy = Y - L + Math.floor(H * d);
+      rect(ctx, ex, dy, 4, Math.floor(H * 0.3), "#f4f1ea");
+      rect(ctx, ex + 1, dy + 1, 2, Math.floor(H * 0.3) - 2, "#ddd8cf");
+      rect(ctx, ex + 1, dy + Math.floor(H * 0.15), 1, 2, "#c9a74a");
+    }
   }
-  wallFace(ctx, X + 1, Y + H - L, W - 2, L - 1, true);
+  wallFace(ctx, X + 1, Y + H - L, W - 2, L - 1, exterior);
 }
 
 /**

@@ -32,25 +32,25 @@ export const STAIRS_BACK_DOWN = { x: 63, y: 16.5, w: 5.5, h: 6.3 };
 export const ARRIVE_UPSTAIRS = { x: 58.5, y: 19.4 };
 
 export const upFloors: Floor[] = [
-  // carpeted bedrooms + walk-in closet
+  // carpeted bedrooms + walk-in closets
   { x: 0, y: 2.9, w: 18.5, h: 13.1, color: "#c9b79c", tex: "carpet", label: "Bedroom" },
   { x: 33.4, y: 0, w: 17, h: 6.2, color: "#c9b79c", tex: "carpet", label: "Closet" },
   { x: 50.4, y: 0, w: 18.6, h: 16, color: "#b8a6c4", tex: "carpet", label: "Master" },
-  { x: 0, y: 24.5, w: 15.6, h: 8.7, color: "#a9c2b0", tex: "carpet", label: "Bedroom" },
-  { x: 9, y: 33, w: 6.6, h: 4.3, color: "#a9c2b0", tex: "carpet" },
-  { x: 20.4, y: 20.7, w: 16.6, h: 12.5, color: "#c4b08f", tex: "carpet", label: "Bedroom" },
-  { x: 20.4, y: 33, w: 7, h: 4.3, color: "#c4b08f", tex: "carpet" },
-  { x: 37, y: 20.7, w: 11.8, h: 16.6, color: "#a7b8cc", tex: "carpet", label: "Bedroom" },
+  { x: 0, y: 16, w: 10.6, h: 8.1, color: "#c9b79c", tex: "carpet", label: "Closet" },
+  { x: 0, y: 24.1, w: 15.5, h: 9, color: "#a9c2b0", tex: "carpet", label: "Bedroom" },
+  { x: 9, y: 33, w: 6.6, h: 4.2, color: "#a9c2b0", tex: "carpet" },
+  { x: 20.1, y: 20.5, w: 16.8, h: 12.7, color: "#c4b08f", tex: "carpet", label: "Bedroom" },
+  { x: 20.1, y: 33, w: 7.2, h: 4.2, color: "#c4b08f", tex: "carpet" },
   // tiled baths + laundry
   { x: 18.5, y: 2.9, w: 9.1, h: 13.1, color: "#dfe7ec", tex: "smalltile", label: "Bath" },
   { x: 27.6, y: 0, w: 5.8, h: 6.2, color: "#dfe7ec", tex: "smalltile" },
   { x: 27.6, y: 6.2, w: 22.8, h: 9.8, color: "#dfe7ec", tex: "smalltile", label: "Master Bath" },
-  { x: 0, y: 16, w: 11, h: 8.5, color: "#ece6d8", tex: "tile", label: "Laundry" },
+  { x: 36.9, y: 20.5, w: 12.1, h: 16.7, color: "#ece6d8", tex: "tile", label: "Laundry" },
   // wood hallway, landing and loft
-  { x: 11, y: 16, w: 58, h: 4.7, color: "#f3e2b8", tex: "wood" },
+  { x: 10.6, y: 16, w: 58.4, h: 4.7, color: "#f3e2b8", tex: "wood" },
   { x: 40.9, y: 12.9, w: 9.5, h: 3.2, color: "#f3e2b8", tex: "wood" },
-  { x: 11, y: 20.7, w: 9.4, h: 3.8, color: "#f3e2b8", tex: "wood" },
-  { x: 48.8, y: 20.7, w: 20.2, h: 12.5, color: "#f3e2b8", tex: "wood", label: "Loft" },
+  { x: 10.6, y: 20.5, w: 9.5, h: 3.6, color: "#f3e2b8", tex: "wood" },
+  { x: 48.8, y: 20.5, w: 20.2, h: 12.7, color: "#f3e2b8", tex: "wood", label: "Loft" },
 ];
 
 export const upSolids: Solid[] = [
@@ -59,25 +59,26 @@ export const upSolids: Solid[] = [
   wall(27.6, 0.001, 41.4, T),
   wall(0, 2.9, T, 30.3),
   wall(68.5, 0, T, 33.2),
-  // south side steps in and out around the bedrooms' window bays
+  // south side steps in and out around the window bays
   low(0, 32.7, 9, T),
-  wall(9, 32.7, T, 4.6),
-  low(9, 36.8, 18.3, T),
-  wall(27.3, 32.7, T, 4.6),
-  low(27.3, 32.7, 9.7, T),
-  wall(37, 32.7, T, 4.6),
-  low(37, 36.8, 11.8, T),
-  wall(48.8, 32.7, T, 4.6),
+  wall(9, 32.7, T, 4.5),
+  low(9, 36.7, 18.3, T),
+  wall(27.3, 32.7, T, 4.5),
+  low(27.3, 32.7, 9.6, T),
+  wall(36.9, 32.7, T, 4.5),
+  low(36.9, 36.7, 12.1, T),
+  wall(48.8, 32.7, T, 4.5),
   low(48.8, 32.7, 20.2, T),
 
   // ---- north rooms
-  // NW bedroom: door to the hall near its east end
-  wall(0, 16, 13.8, T),
-  wall(16.2, 16, 2.3, T),
+  // NW bedroom: door to its walk-in closet (2.7–5.1) and to the hall (13.7–16)
+  wall(0, 16, 2.7, T),
+  wall(5.1, 16, 8.6, T),
+  wall(16, 16, 2.5, T),
   wall(18.5, 2.9, T, 13.6),
   // full bath: partition between tub/toilet and the vanity, door to the hall
-  wall(18.5, 8.9, 5.6, T),
-  wall(26.9, 8.9, 0.7, T),
+  wall(18.5, 8.9, 5.2, T),
+  wall(26.6, 8.9, 1, T),
   wall(18.5, 16, 6.4, T),
   wall(27.6, 0, T, 16.5),
   // toilet room and walk-in closet, doors into the master bath
@@ -101,31 +102,46 @@ export const upSolids: Solid[] = [
   },
   { ...wall(60.4, 22.8, 8.1, 0.4), height: 0.9 },
 
-  // ---- south rooms
-  // laundry: door on its east side
-  wall(11, 16, T, 2),
-  wall(11, 20.5, T, 4),
-  wall(0, 24.5, 11.9, T),
-  // SW bedroom door, then closets
-  wall(14.8, 24.5, 0.8, T),
-  thing("Closets", 15.6, 24.5, 4.8, 12.3, "#d8cfbf", WALL_H, "closets"),
-  // middle bedroom: door at its north-west corner, closet strip along the north
-  wall(20.4, 20.7, T, 12.2),
-  wall(23.4, 20.7, 13.6, T),
-  thing("Closet", 26, 21.2, 11, 2.4, "#d8cfbf", WALL_H, "closets"),
-  // SE bedroom: door to the hall, closet in its north-west corner
-  wall(37, 20.7, T, 12.2),
-  wall(37, 20.7, 7.2, T),
-  wall(47.1, 20.7, 1.7, T),
-  wall(48.8, 20.7, T, 12.2),
-  thing("Closet", 37.5, 21.2, 4.2, 9.1, "#d8cfbf", WALL_H, "closets"),
+  // ---- west closets: the NW bedroom's walk-in (door on its north side) and a
+  // narrow linen closet with its door on the hall
+  wall(7.6, 16, T, 8.1),
+  wall(10.6, 16, T, 1.9),
+  wall(10.6, 20.4, T, 3.7),
+
+  // ---- SW bedroom: door from the hall nook
+  wall(0, 24.1, 11.8, T),
+  wall(14.5, 24.1, 1, T),
+  wall(15.5, 24.1, T, 13.1),
+  // two stacked closets between the SW and middle bedrooms:
+  // the upper opens west into the SW bedroom, the lower east into the middle bedroom
+  thing("Closet", 16, 24.6, 4.1, 5.4, "#d8cfbf", WALL_H, "closetW"),
+  wall(15.5, 30, 4.6, T),
+  thing("Closet", 16, 30.5, 4.1, 6.2, "#d8cfbf", WALL_H, "closetE"),
+
+  // ---- middle bedroom: door on its west wall from the hall nook
+  wall(20.1, 20.5, T, 0.3),
+  wall(20.1, 23.3, T, 6.7),
+  wall(20.1, 20.5, 16.8, T),
+  // hall closet with sliding doors, along the bedroom's north wall
+  thing("Hall Closet", 25.8, 20.5, 11.1, 2.7, "#d8cfbf", WALL_H, "closetN"),
+
+  // ---- laundry room (with its own closet), door to the hall
+  wall(36.9, 20.5, T, 12.2),
+  wall(36.9, 20.5, 7.3, T),
+  wall(47.1, 20.5, 1.9, T),
+  wall(48.8, 20.5, T, 12.2),
+  thing("Laundry Closet", 37.4, 21, 4.4, 9, "#d8cfbf", WALL_H, "closetE"),
+  thing("Washer", 37.6, 31.4, 2.4, 2.3, "#eef0f2", 1.3, "washer"),
+  thing("Dryer", 37.6, 34, 2.4, 2.3, "#eef0f2", 1.3, "washer"),
 
   // ---- furniture
-  // NW bedroom
-  thing("Bed", 0.6, 6.4, 6.2, 5, "#5a6b8c", 1.2, "bedW"),
-  thing("Nightstand", 0.6, 4.6, 1.4, 1.4, "#3a2a1e", 1),
-  thing("Nightstand", 0.6, 11.8, 1.4, 1.4, "#3a2a1e", 1),
-  thing("Wardrobe", 14.2, 3.4, 3.8, 3.4, "#2c2420", 2.2),
+  // NW bedroom: bed, nightstand, L-shaped corner desk
+  thing("Bed", 0.6, 6.8, 5.7, 4.4, "#5a6b8c", 1.2, "bedW"),
+  thing("Nightstand", 0.6, 4.6, 1.6, 1.6, "#2c2420", 1),
+  thing("Corner Desk", 13.8, 3.4, 4.2, 1.6, "#2c2420", 0.9),
+  thing("Corner Desk", 16.4, 5, 1.6, 2.6, "#2c2420", 0.9),
+  // walk-in closet shelves
+  thing("Shelves", 0.6, 22.6, 6.6, 1.2, "#c9a77a", 1.6),
   // full bath
   thing("Tub", 19, 3.4, 8.1, 2, "#f4f4f4", 1),
   thing("Toilet", 19.5, 6.6, 1.5, 1.7, "#ffffff", 1, "toilet"),
@@ -137,25 +153,21 @@ export const upSolids: Solid[] = [
   thing("Double Vanity", 41.8, 6.7, 8.2, 2, "#f4f4f4", 1.1, "vanity"),
   thing("Shower", 28.1, 11.2, 5.2, 4.4, "#cfe3ee", 2.2),
   thing("Tub", 34, 12.4, 6, 3.1, "#f8f8f8", 0.9),
-  // master bedroom
+  // master bedroom: bed, nightstands, armoire with a standing mirror beside it
   thing("Bed", 60.2, 4.6, 7.8, 6.4, "#7a4a6b", 1.2, "bedE"),
   thing("Nightstand", 66.6, 2.6, 1.4, 1.4, "#1f1a18", 1),
   thing("Nightstand", 66.6, 11.6, 1.4, 1.4, "#1f1a18", 1),
-  thing("Desk", 50.9, 2.9, 2.3, 5.1, "#5c4330", 0.9, "desk"),
-  // laundry
-  thing("Washer & Dryer", 0.6, 22.4, 6.6, 1.8, "#e8e8e8", 1.2),
-  thing("Shelf", 7.9, 16.6, 2.6, 1.2, "#c9a77a", 1.6),
+  thing("Armoire", 50.9, 2.8, 2.3, 4.8, "#7a6a5c", 2.6),
+  thing("Standing Mirror", 54.2, 1.3, 2.2, 0.8, "#c9d6de", 2.2, "mirror"),
   // SW bedroom
-  thing("Bed", 0.6, 26.8, 6, 4.4, "#c0392b", 1.2, "bedW"),
-  thing("Window Seat", 9.5, 35.2, 5.8, 1.5, "#7d8a91", 0.8),
+  thing("Bed", 0.6, 26.4, 6, 4.4, "#c0392b", 1.2, "bedW"),
+  thing("Window Seat", 9.5, 35.1, 5.6, 1.5, "#7d8a91", 0.8),
   // middle bedroom
   thing("Bed", 29.3, 24.5, 7.3, 7, "#e9dcc0", 1.2, "bedE"),
-  thing("Window Seat", 20.9, 35.2, 6.1, 1.5, "#7d8a91", 0.8),
-  // SE bedroom
-  thing("Desk", 38, 31, 3.2, 1.6, "#8a6a4a", 0.9),
-  // loft: L sectional in the corner facing the TV on the west wall
-  thing("Couch", 65.6, 23.6, 2.9, 6.6, "#7d7670", 1, "couchSide"),
-  thing("Couch", 59.6, 30.2, 8.9, 2.4, "#7d7670", 1, "couchBack"),
+  thing("Window Seat", 20.7, 35.1, 6.2, 1.5, "#7d8a91", 0.8),
+  // loft: grey L sectional in the corner facing the TV on the west wall
+  thing("Couch", 65.6, 23.6, 2.9, 6.6, "#7d7670", 1, "couchSideGrey"),
+  thing("Couch", 59.6, 30.2, 8.9, 2.4, "#7d7670", 1, "couchBackGrey"),
   thing("TV", 49.3, 23.6, 1, 5, "#1f1f22", 1.6),
   thing("Coffee Table", 53, 30.3, 3.7, 1.7, "#6b4430", 0.7),
 ];
