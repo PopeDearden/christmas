@@ -263,20 +263,20 @@ export function drawPianoBench(ctx: Ctx, s: Solid) {
   rect(ctx, X + 1, Y - L + 1, W - 2, 1, "#a8703f");
 }
 
-/** Big overstuffed cream armchair: tall back, wide rolled arms, deep cushion, a throw pillow. */
+/** Big overstuffed cream armchair facing north (into the room): back along the near side. */
 export function drawBigChair(ctx: Ctx, s: Solid) {
   const { X, Y, W, H, L } = bx(s);
   rect(ctx, X + 2, Y + H, W, 2, "rgba(40,20,10,0.22)");
   const C = ["#f4ecdc", "#e6dac2", "#cbbd9f", "#a8977a"];
-  box3(ctx, X, Y, W, 7, L + 10, C[1], C[2]); // tall back
-  box3(ctx, X, Y + 6, 7, H - 6, L + 4, C[1], C[2]); // left arm
-  box3(ctx, X + W - 7, Y + 6, 7, H - 6, L + 4, C[1], C[2]); // right arm
-  box3(ctx, X + 6, Y + 7, W - 12, H - 8, L, C[0], C[2]); // seat cushion
-  rect(ctx, X + 7, Y + 7 - L, W - 14, 1, "#fffaf0");
-  rect(ctx, X + 1, Y - L - 9, W - 2, 1, C[0]);
-  // a red plaid throw pillow
-  rect(ctx, X + 10, Y + 1 - L, 9, 6, OUT); rect(ctx, X + 11, Y + 2 - L, 7, 4, "#a8282b");
-  rect(ctx, X + 14, Y + 2 - L, 1, 4, "#d9b25c"); rect(ctx, X + 11, Y + 4 - L, 7, 1, "#d9b25c");
+  box3(ctx, X + 6, Y + 1, W - 12, H - 8, L, C[0], C[2]); // seat cushion (front of the chair is north)
+  rect(ctx, X + 7, Y + 1 - L, W - 14, 1, "#fffaf0");
+  // a red plaid throw pillow leaning on the back
+  rect(ctx, X + 10, Y + H - 13 - L, 9, 5, OUT); rect(ctx, X + 11, Y + H - 12 - L, 7, 3, "#a8282b");
+  rect(ctx, X + 14, Y + H - 12 - L, 1, 3, "#d9b25c");
+  box3(ctx, X, Y, 7, H - 6, L + 4, C[1], C[2]); // left arm
+  box3(ctx, X + W - 7, Y, 7, H - 6, L + 4, C[1], C[2]); // right arm
+  box3(ctx, X, Y + H - 7, W, 7, L + 10, C[1], C[2]); // tall back, nearest to us
+  rect(ctx, X + 1, Y + H - 7 - L - 9, W - 2, 1, C[0]);
 }
 
 /** Treadmill: dark belt with side rails, uprights and a console with a little screen. */
