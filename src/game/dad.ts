@@ -27,8 +27,16 @@ export function drawDad(ctx: Ctx, x: number, y: number, t = 0) {
     head = new Image();
     head.src = "/portraits/dad-head.png";
   }
-  drawCharacter(ctx, x, y, "down", 0, DAD_PALETTE);
   const ox = Math.round(x) - 10, oy = Math.round(y) - 32;
+  // body only: the stock head would peek out around the portrait head
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ox - 4, oy + 18, 28, 20);
+  ctx.clip();
+  drawCharacter(ctx, x, y, "down", 0, DAD_PALETTE);
+  ctx.restore();
+  // head sits on the shoulders, centered, its neck tucked into the collar
+  if (head && head.complete && head.width) ctx.drawImage(head, ox + 10 - head.width / 4, oy + 19 - head.height / 2, head.width / 2, head.height / 2); // 2x detail
   const p = (px: number, py: number, w: number, h: number, c: string) => rect(ctx, ox + px, oy + py, w, h, c);
   // white shirt collar points and a black lanyard down the front
   p(7, 18, 2, 1, "#f4f1ea"); p(11, 18, 2, 1, "#f4f1ea");
@@ -50,8 +58,6 @@ export function drawDad(ctx: Ctx, x: number, y: number, t = 0) {
   }
   p(hx, hy - 1, 1, 2, "#2a2a2e"); // grip in his hands
   p(headX - 1, headY, 3, 1, "#3a3d42"); // putter head
-  // head sits on the shoulders, centered
-  if (head && head.complete && head.width) ctx.drawImage(head, ox + 10 - head.width / 4, oy + 20 - head.height / 2, head.width / 2, head.height / 2); // 2x detail
 }
 
 /** The golf ball: sits by his putter, rolls across the green and drops into the hole. */
