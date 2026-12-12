@@ -4,9 +4,9 @@ import type { CharacterPalette } from "./art/types";
 import { OUT, rect, type Ctx } from "./art/draw";
 import { drawCharacter } from "./art/character";
 
-/** Dark brown bob with side-swept bangs, grey knit jacket over a white collar. */
+/** Dark brown bob with side-swept bangs, green top. */
 export const MOM_PALETTE: CharacterPalette = {
-  skin: "#efc6a8", hair: "#4a2c20", shirt: "#6a686e", pants: "#3e4a5e", shoes: "#2a2a2e",
+  skin: "#efc6a8", hair: "#4a2c20", shirt: "#2f7a45", pants: "#3e4a5e", shoes: "#2a2a2e",
   hairStyle: "long",
 };
 /** On the side part of the sectional, facing the fireplace on the west wall (feet). */
@@ -26,9 +26,9 @@ export function drawMom(ctx: Ctx, x: number, y: number, t: number) {
   drawCharacter(ctx, x, y - 6, "left", 0, MOM_PALETTE);
   ctx.restore();
   // one leg, seen from the side: thigh forward on the seat, shin down to the floor
-  p(-7, -15, 9, 4, OUT); p(-6, -14, 8, 2, MOM_PALETTE.pants);
-  p(-8, -12, 4, 9, OUT); p(-7, -12, 2, 8, MOM_PALETTE.pants);
-  p(-9, -4, 5, 3, OUT); p(-8, -4, 4, 2, MOM_PALETTE.shoes);
+  p(-6, -15, 7, 4, OUT); p(-5, -14, 6, 2, MOM_PALETTE.pants);
+  p(-7, -12, 4, 6, OUT); p(-6, -12, 2, 5, MOM_PALETTE.pants);
+  p(-8, -7, 5, 3, OUT); p(-7, -7, 4, 2, MOM_PALETTE.shoes);
   // laptop: base on her lap, lid tipped up with the screen facing her
   p(-8, -16, 7, 2, OUT); p(-7, -15, 5, 1, "#c9ced3");
   p(-9, -24, 2, 9, OUT); p(-8, -23, 1, 7, "#9aa1a8"); // lid seen edge-on
