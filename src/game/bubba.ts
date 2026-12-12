@@ -1,4 +1,4 @@
-// Bubba: rides a red dirt bike zig-zagging, always facing us, in the garage (main-floor feet), and
+// Bubba: rides a red dirt bike in circles (he always faces us) in the garage (main-floor feet), and
 // gives the dog bacon. When she comes over he stops and faces her.
 import type { CharacterPalette, Direction } from "./art/types";
 import { OUT, rect, type Ctx } from "./art/draw";
@@ -22,18 +22,19 @@ export type Bubba = { x: number; y: number; angle: number; dir: Direction; wheel
 
 export const makeBubba = (): Bubba => ({ x: CENTER.x + RADIUS, y: CENTER.y, angle: 0, dir: "down", wheel: 0 });
 
-/** Zig-zag around the garage; `stopped` (the dog is close) holds him still, facing her. */
+/** Ride around the circle; `stopped` (the dog is close) holds him still, facing her. */
 export function updateBubba(b: Bubba, dt: number, stopped: boolean) {
   if (stopped) {
     b.dir = "down";
     return;
   }
   b.angle += SPEED * dt;
-  // zig-zag back and forth across the garage, always facing us so we see his face
-  b.x = CENTER.x + Math.sin(b.angle) * RADIUS;
-  b.y = CENTER.y + Math.sin(b.angle * 3) * 1.2;
+  b.x = CENTER.x + Math.cos(b.angle) * RADIUS;
+  b.y = CENTER.y + Math.sin(b.angle) * RADIUS * 0.8;
   b.wheel += dt * 14;
-  b.dir = "down";
+  // the bike faces the way he's riding (the circle's tangent); he always faces us
+  const vx = -Math.sin(b.angle), vy = Math.cos(b.angle);
+  b.dir = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? "left" : "right") : vy < 0 ? "up" : "down";
 }
 
 const RED = ["#e84a3c", "#c62828", "#8e1b1f"];
@@ -74,23 +75,16 @@ export function drawBubba(ctx: Ctx, b: Bubba, x: number, y: number, t: number, m
     head = new Image();
     head.src = "/portraits/bubba-head.png";
   }
-  const img = b.dir === "down" ? head : null;
+  const img = head;
   const hx = x - 10, hy = y - 6 + bob - 32;
   if (img && img.complete && img.width) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(hx - 4, hy + 18, 28, 20); // body only
     ctx.clip();
-    drawCharacter(ctx, x, y - 6 + bob, b.dir, 0, BUBBA_PALETTE);
+    drawCharacter(ctx, x, y - 6 + bob, "down", 0, BUBBA_PALETTE);
     ctx.restore();
-    const w = img.width / 2, h = img.height / 2, top = hy + 19 - h;
-    if (b.dir === "left") {
-      ctx.save();
-      ctx.translate(hx + 10, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(img, -w / 2 - 1, top, w, h);
-      ctx.restore();
-    } else ctx.drawImage(img, hx + 10 - w / 2 + (side ? 1 : 0), top, w, h);
+    ctx.drawImage(img, hx + 10 - img.width / 4, hy + 19 - img.height / 2, img.width / 2, img.height / 2);
   } else drawCharacter(ctx, x, y - 6 + bob, b.dir, 0, BUBBA_PALETTE);
   if (side) {
     sp(-6, -11 + bob, 7, 2, SEAT); // seat covers his hips
