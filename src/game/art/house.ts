@@ -27,6 +27,7 @@ const SPRITES: Record<string, Drawer> = {
   washer: F.washer,
   vanity2: (c, s) => F.vanity(c, s, true),
   mirror: F.mirror,
+  clothesRack: F.clothesRack,
   tubAlcove: F.tubAlcove,
   tubOval: F.tubOval,
   shower: F.shower,
@@ -56,7 +57,9 @@ const SPRITES: Record<string, Drawer> = {
   desk: F.desk,
   officeChair: F.officeChair,
   vanity: (c, s) => F.vanity(c, s),
-  toilet: F.toilet,
+  toilet: (c, s) => F.toilet(c, s),
+  toiletN: (c, s) => F.toilet(c, s, "N"),
+  toiletW: (c, s) => F.toilet(c, s, "W"),
 };
 
 /** One wall/door/furniture piece. Called in y-order (front edge = s.y + s.h). */

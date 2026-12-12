@@ -24,6 +24,32 @@ export const bounds = (s: Solid): Box => {
 const isExterior = (s: Solid) =>
   s.exterior ?? (s.w > s.h && (s.y >= 34 || (s.y >= 23.9 && s.x + s.w <= 31.1)));
 
+const CLOTHES = ["#a8282b", "#2e5e8c", "#2f6b3a", "#e8e2d4", "#6b3d7a", "#d9b25c", "#1f3a52", "#c0632a", "#7d7670"];
+
+/** Garments hanging from a rod, seen from above; `axis` is the direction the rod runs. */
+export function hangingClothes(ctx: Ctx, x: number, y: number, w: number, h: number, axis: "x" | "y", seed: number) {
+  rect(ctx, x, y, w, h, "#3a302d"); // closet floor in shadow
+  if (axis === "y") {
+    const rx = x + Math.floor(w / 2);
+    for (let yy = y + 1, i = 0; yy < y + h - 1; yy += 2, i++) {
+      const c = CLOTHES[Math.floor(hash(seed + i) * CLOTHES.length)];
+      const len = Math.floor(w * 0.35) + Math.floor(hash(seed + i * 3) * 3);
+      rect(ctx, rx - len, yy, len * 2, 2, c);
+      rect(ctx, rx - len, yy + 1, len * 2, 1, "rgba(0,0,0,0.2)");
+    }
+    rect(ctx, rx, y, 1, h, "#b9b2a5"); // rod
+  } else {
+    const ry = y + Math.floor(h / 2);
+    for (let xx = x + 1, i = 0; xx < x + w - 1; xx += 2, i++) {
+      const c = CLOTHES[Math.floor(hash(seed + i) * CLOTHES.length)];
+      const len = Math.floor(h * 0.35) + Math.floor(hash(seed + i * 3) * 2);
+      rect(ctx, xx, ry - len, 2, len * 2, c);
+      rect(ctx, xx + 1, ry - len, 1, len * 2, "rgba(0,0,0,0.2)");
+    }
+    rect(ctx, x, ry, w, 1, "#b9b2a5"); // rod
+  }
+}
+
 let texTile: HTMLCanvasElement | null = null;
 let texPattern: CanvasPattern | null = null;
 function texturedPattern(ctx: Ctx): CanvasPattern {
@@ -208,9 +234,14 @@ export function drawClosets(ctx: Ctx, s: Solid, side: "E" | "W" | "N" = "E", ext
   const { X, Y, W, H, L } = bounds(s);
   rect(ctx, X, Y - L, W, H + L, OUT);
   rect(ctx, X + 1, Y - L + 1, W - 2, H - 1, CAP);
-  // faint ceiling-joist texture so the big cap isn't a flat blob
-  for (let yy = Y - L + 4; yy < Y - L + H - 2; yy += 6) rect(ctx, X + 2, yy, W - 4, 1, "#433735");
   rect(ctx, X + 1, Y - L + 1, W - 2, 1, CAP_HI);
+  if (s.finish === "textured") {
+    // upstairs: roof cut away so you can see clothes hanging on the rod
+    hangingClothes(ctx, X + 2, Y - L + 2, W - 4, H - 3, side === "N" ? "x" : "y", s.x * 7 + s.y);
+  } else {
+    // faint ceiling-joist texture so the big cap isn't a flat blob
+    for (let yy = Y - L + 4; yy < Y - L + H - 2; yy += 6) rect(ctx, X + 2, yy, W - 4, 1, "#433735");
+  }
   // closet doors seen from above along the side they open from
   if (side === "N") {
     for (const d of [0.1, 0.55]) {

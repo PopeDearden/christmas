@@ -2,7 +2,7 @@
 // oblique view: footprint on the floor, top face raised by its height.
 import type { Solid } from "../houseMap";
 import { OUT, box, cylinder, px, disc, odisc, rect, rng, shadow, type Ctx } from "./draw";
-import { bounds } from "./walls";
+import { bounds, hangingClothes } from "./walls";
 import { bow, bulb, stocking } from "./decor";
 
 // palette
@@ -543,6 +543,15 @@ export function shower(ctx: Ctx, s: Solid) {
   rect(ctx, X + Math.floor(W / 2) - 2, ty + 2, 4, 2, STEEL[1]);
 }
 
+/** Open clothes rack (walk-in closets): a rod of hanging clothes on a low frame. */
+export function clothesRack(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = bounds(s);
+  shadow(ctx, X, Y, W, H);
+  rect(ctx, X - 1, Y - L - 1, W + 2, H + L + 2, OUT);
+  rect(ctx, X, Y + H - L, W, L, "#8a6a4a");
+  hangingClothes(ctx, X, Y - L, W, H, W >= H ? "x" : "y", s.x * 5 + s.y);
+}
+
 /** Tall standing mirror on a frame. */
 export function mirror(ctx: Ctx, s: Solid) {
   const { X, Y, W, H, L } = bounds(s);
@@ -682,25 +691,41 @@ export function officeChair(ctx: Ctx, s: Solid) {
 
 export function vanity(ctx: Ctx, s: Solid, double = false) {
   const { X, Y, W, H, L } = bounds(s);
-  // mirror on the wall above
-  rect(ctx, X + 4, Y - L - 16, W - 8, 13, OUT);
-  rect(ctx, X + 5, Y - L - 15, W - 10, 11, "#c9d6de");
-  rect(ctx, X + 6, Y - L - 14, 2, 4, "#eef4f7");
-  rect(ctx, X + 8, Y - L - 14, 1, 1, "#eef4f7");
+  // a long-and-narrow vanity runs along the west wall; otherwise it sits on the back wall
+  const onWestWall = H > W;
+  if (onWestWall) {
+    // mirror hung on the west wall, running the length of the vanity
+    rect(ctx, X - 3, Y - L - 2, 4, H - 2, OUT);
+    rect(ctx, X - 2, Y - L - 1, 2, H - 4, "#c9d6de");
+    rect(ctx, X - 2, Y - L + 1, 1, 4, "#eef4f7");
+  } else {
+    // mirror on the back wall above
+    rect(ctx, X + 4, Y - L - 16, W - 8, 13, OUT);
+    rect(ctx, X + 5, Y - L - 15, W - 10, 11, "#c9d6de");
+    rect(ctx, X + 6, Y - L - 14, 2, 4, "#eef4f7");
+    rect(ctx, X + 8, Y - L - 14, 1, 1, "#eef4f7");
+  }
   shadow(ctx, X, Y, W, H);
   box(ctx, X, Y, W, H, L, WHITE[1], OAK[2]);
   cabinetFront(ctx, X + 1, Y + H - L + 1, W - 2, L - 2, OAK, Math.floor(W / 2));
-  // basin(s) with a faucet each; a double vanity runs along its long side
-  const along = W >= H;
-  const spots = double
-    ? along
+  // basin(s), each with its faucet on the wall side
+  const spots = onWestWall
+    ? double
+      ? [[X + Math.floor(W / 2) + 1, Y - L + Math.floor(H / 4) + 1], [X + Math.floor(W / 2) + 1, Y - L + Math.floor((3 * H) / 4) - 1]]
+      : [[X + Math.floor(W / 2) + 1, Y - L + Math.floor(H / 2)]]
+    : double
       ? [[X + Math.floor(W / 4), Y - L + 6], [X + Math.floor((3 * W) / 4), Y - L + 6]]
-      : [[X + Math.floor(W / 2), Y - L + Math.floor(H / 4) + 2], [X + Math.floor(W / 2), Y - L + Math.floor((3 * H) / 4)]]
-    : [[X + Math.floor(W / 2), Y - L + 6]];
+      : [[X + Math.floor(W / 2), Y - L + 6]];
   for (const [bx, by] of spots) {
-    odisc(ctx, bx, by, 4, 2, "#e6ecef");
-    disc(ctx, bx, by, 3, 1, "#c9d3d8");
-    rect(ctx, bx, by - 5, 1, 3, STEEL[2]);
+    if (onWestWall) {
+      odisc(ctx, bx, by, 2, 4, "#e6ecef");
+      disc(ctx, bx, by, 1, 3, "#c9d3d8");
+      rect(ctx, X + 1, by, 3, 1, STEEL[2]); // faucet reaching out from the wall
+    } else {
+      odisc(ctx, bx, by, 4, 2, "#e6ecef");
+      disc(ctx, bx, by, 3, 1, "#c9d3d8");
+      rect(ctx, bx, by - 5, 1, 3, STEEL[2]);
+    }
   }
   rect(ctx, X + 2, Y - L + 3, 2, 3, "#8fb3c8"); // soap
   // hand towel with a holly print
@@ -708,14 +733,40 @@ export function vanity(ctx: Ctx, s: Solid, double = false) {
   rect(ctx, X + W, Y - L + 3, 1, 7, "#a8282b");
 }
 
-export function toilet(ctx: Ctx, s: Solid) {
+/**
+ * Toilet seen from above: tank against the wall on the `tank` side, an
+ * elongated bowl with seat and water pointing out into the room.
+ */
+export function toilet(ctx: Ctx, s: Solid, tank: "N" | "S" | "W" = "S") {
   const { X, Y, W, H } = bounds(s);
-  const cx = X + Math.floor(W / 2);
-  disc(ctx, cx + 1, Y + H - 4, 6, 2, "rgba(40,20,10,0.2)");
-  // bowl + lid seen from above (faces up, tank against the back wall below)
-  cylinder(ctx, cx, Y + 2, 4, 4, 4, WHITE[0], WHITE[2]);
-  disc(ctx, cx, Y + 2, 2, 2, "#cfe3ee");
-  // tank
-  box(ctx, X + 1, Y + H - 6, W - 2, 5, 10, WHITE[1], WHITE[2]);
-  rect(ctx, X + 3, Y + H - 16, 2, 1, STEEL[2]);
+  const lift = 4;
+  rect(ctx, X + 2, Y + H, W - 2, 2, "rgba(40,20,10,0.18)"); // floor shadow
+  const bowl = (cx: number, cy: number, rx: number, ry: number) => {
+    disc(ctx, cx, cy + 2, rx + 1, ry + 1, OUT); // base
+    disc(ctx, cx, cy + 1, rx, ry, WHITE[2]);
+    odisc(ctx, cx, cy, rx, ry, WHITE[0]); // seat rim
+    disc(ctx, cx, cy, rx - 1, ry - 1, "#e8eef1"); // seat ring
+    disc(ctx, cx, cy, Math.max(1, rx - 2), Math.max(1, ry - 2), "#a9d4e8"); // water
+  };
+  if (tank === "W") {
+    const tw = 4;
+    const cy = Y + Math.floor(H / 2) - lift;
+    bowl(X + tw + Math.floor((W - tw) / 2), cy, Math.floor((W - tw) / 2) + 1, Math.floor(H / 2) - 2);
+    box(ctx, X, Y + 1, tw + 1, H - 2, lift + 6, WHITE[1], WHITE[2]);
+    rect(ctx, X + 1, Y - lift - 3, tw - 1, 1, WHITE[2]); // lid seam
+    rect(ctx, X + 2, Y - lift - 4, 1, 2, STEEL[2]); // flush handle
+  } else {
+    const th = 4;
+    const ty = tank === "N" ? Y : Y + H - th;
+    const by = tank === "N" ? Y + th + Math.floor((H - th) / 2) : Y + Math.floor((H - th) / 2);
+    const drawTank = () => {
+      box(ctx, X, ty + th, W, th, lift + 7, WHITE[1], WHITE[2]);
+      rect(ctx, X + 1, ty + th - lift - 5, W - 2, 1, WHITE[2]); // lid seam
+      rect(ctx, X + 2, ty + th - lift - 6, 2, 1, STEEL[2]); // flush handle
+    };
+    // draw back-to-front so whichever part is nearer the camera goes on top
+    if (tank === "N") drawTank();
+    bowl(X + Math.floor(W / 2), by - lift, Math.floor(W / 2) - 1, Math.floor((H - th) / 2) + 1);
+    if (tank === "S") drawTank();
+  }
 }

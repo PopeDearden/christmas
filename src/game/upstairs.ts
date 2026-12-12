@@ -46,11 +46,11 @@ export const upFloors: Floor[] = [
   { x: 27.6, y: 0, w: 5.8, h: 6.2, color: "#dfe7ec", tex: "smalltile" },
   { x: 27.6, y: 6.2, w: 22.8, h: 9.8, color: "#dfe7ec", tex: "smalltile", label: "Master Bath" },
   { x: 36.9, y: 20.5, w: 12.1, h: 16.7, color: "#ece6d8", tex: "tile", label: "Laundry" },
-  // wood hallway, landing and loft
-  { x: 10.6, y: 16, w: 58.4, h: 4.7, color: "#f3e2b8", tex: "wood" },
-  { x: 40.9, y: 12.9, w: 9.5, h: 3.2, color: "#f3e2b8", tex: "wood" },
-  { x: 10.6, y: 20.5, w: 9.5, h: 3.6, color: "#f3e2b8", tex: "wood" },
-  { x: 48.8, y: 20.5, w: 20.2, h: 12.7, color: "#f3e2b8", tex: "wood", label: "Loft" },
+  // carpeted hallway, landing and loft
+  { x: 10.6, y: 16, w: 58.4, h: 4.7, color: "#9a9a9e", tex: "carpet" },
+  { x: 40.9, y: 12.9, w: 9.5, h: 3.2, color: "#9a9a9e", tex: "carpet" },
+  { x: 10.6, y: 20.5, w: 9.5, h: 3.6, color: "#9a9a9e", tex: "carpet" },
+  { x: 48.8, y: 20.5, w: 20.2, h: 12.7, color: "#9a9a9e", tex: "carpet", label: "Loft" },
 ];
 
 export const upSolids: Solid[] = [
@@ -141,14 +141,16 @@ export const upSolids: Solid[] = [
   thing("Corner Desk", 13.8, 3.4, 4.2, 1.6, "#2c2420", 0.9),
   thing("Corner Desk", 16.4, 5, 1.6, 2.6, "#2c2420", 0.9),
   // walk-in closet shelves
-  thing("Shelves", 0.6, 22.6, 6.6, 1.2, "#c9a77a", 1.6),
+  thing("Clothes", 0.6, 22.4, 6.6, 1.4, "#c9a77a", 1.6, "clothesRack"),
+  thing("Clothes", 0.6, 16.7, 1.4, 5.2, "#c9a77a", 1.6, "clothesRack"),
   // full bath
   thing("Tub", 19, 3.4, 8.1, 2, "#f4f4f4", 1, "tubAlcove"),
-  thing("Toilet", 19.5, 6.6, 1.5, 1.7, "#ffffff", 1, "toilet"),
+  thing("Toilet", 19, 6.4, 2.2, 1.8, "#ffffff", 1, "toiletW"),
   thing("Vanity", 19, 9.8, 2.6, 5.8, "#f4f4f4", 1.1, "vanity2"),
   // toilet room + walk-in closet
-  thing("Toilet", 29.5, 0.6, 1.5, 1.7, "#ffffff", 1, "toilet"),
-  thing("Dresser", 34, 0.5, 15.9, 1.4, "#6b4a33", 1.4),
+  thing("Toilet", 29.6, 0.6, 1.8, 2.2, "#ffffff", 1, "toiletN"),
+  thing("Dresser", 34, 0.5, 7.5, 1.4, "#6b4a33", 1.4),
+  thing("Clothes", 41.9, 0.5, 8, 1.4, "#c9a77a", 1.6, "clothesRack"),
   // master bath
   thing("Double Vanity", 41.8, 6.7, 8.2, 2, "#f4f4f4", 1.1, "vanity2"),
   thing("Shower", 28.1, 11.2, 5.2, 4.4, "#cfe3ee", 2.2, "shower"),

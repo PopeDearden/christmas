@@ -34,7 +34,7 @@ export type Floor = Rect & {
 
 export const HOUSE_WIDTH = 48;
 export const HOUSE_DEPTH = 44.5;
-export const START = { x: 24, y: 13 };
+export const START = { x: 37, y: 30.8 }; // in the hall, in front of the office's French doors;
 
 /** Where the stairs lead (feet). Stepping far enough onto a flight triggers it. */
 export const STAIRS_UP = { x: 42, y: 18.6, w: 5.5, h: 3.4 };
