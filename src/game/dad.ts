@@ -17,10 +17,7 @@ const HOLE = { x: 43.2, y: 47 };
 const PUTT_MS = 3200; // one putt: line up, tap, roll, drop in, new ball
 
 /**
- * His head, traced from his photo: the outline comes from cutting the head out with
- * macOS Vision, hair vs. skin from the photo's own pixels, then flat cartoon colors
- * with the same drawn eyes, blush and little mouth as Garit, plus his black
- * half-rim glasses. Pre-rendered to /portraits/dad-head.png.
+ * His head: a pixel-art portrait at 2x detail (/portraits/dad-head.png), drawn at half scale.
  */
 let head: HTMLImageElement | null = null;
 
@@ -54,7 +51,7 @@ export function drawDad(ctx: Ctx, x: number, y: number, t = 0) {
   p(hx, hy - 1, 1, 2, "#2a2a2e"); // grip in his hands
   p(headX - 1, headY, 3, 1, "#3a3d42"); // putter head
   // head sits on the shoulders, centered
-  if (head && head.complete && head.width) ctx.drawImage(head, ox + 10 - Math.floor(head.width / 2), oy + 19 - head.height);
+  if (head && head.complete && head.width) ctx.drawImage(head, ox + 10 - head.width / 4, oy + 20 - head.height / 2, head.width / 2, head.height / 2); // 2x detail
 }
 
 /** The golf ball: sits by his putter, rolls across the green and drops into the hole. */
