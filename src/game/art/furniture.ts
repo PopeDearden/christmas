@@ -465,18 +465,62 @@ export function stairs(ctx: Ctx, s: Solid, t: number) {
 export const couchBackGrey = (ctx: Ctx, s: Solid) => couchBack(ctx, s, GREY_COUCH);
 export const couchSideGrey = (ctx: Ctx, s: Solid) => couchSide(ctx, s, GREY_COUCH);
 
+// ---------------------------------------------------------------- garage
+
+/** White Kia Sorento seen from above, nose to the north (parked facing the house). */
+export function car(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = bounds(s);
+  const f = (k: number) => Math.round(H * k); // positions as fractions of the car's length
+  rect(ctx, X + 2, Y + H - L - 1, W, 3, "rgba(30,30,40,0.3)"); // shadow on the concrete
+  // wheels poking out at the corners
+  for (const [wx, wy] of [[X - 2, Y + f(0.12)], [X + W - 1, Y + f(0.12)], [X - 2, Y + f(0.8)], [X + W - 1, Y + f(0.8)]]) {
+    rect(ctx, wx, wy - L, 3, f(0.08), "#1b1b1f");
+  }
+  const ty = Y - L;
+  // body with rounded corners
+  rect(ctx, X, ty + 2, W, H - 4, OUT);
+  rect(ctx, X + 2, ty, W - 4, H, OUT);
+  rect(ctx, X + 1, ty + 2, W - 2, H - 4, "#f4f4f2");
+  rect(ctx, X + 3, ty + 1, W - 6, H - 2, "#f4f4f2");
+  rect(ctx, X + W - 3, ty + 4, 2, H - 8, "#d9d9d6"); // shading down the right side
+  rect(ctx, X + 1, ty + H - 3, W - 2, 2, "#d9d9d6"); // rear bumper
+  // hood (north) with a center crease, headlights and grille
+  rect(ctx, X + Math.floor(W / 2), ty + 3, 1, f(0.17), "#e2e2df");
+  rect(ctx, X + 2, ty + 1, 6, 2, "#fff6c8");
+  rect(ctx, X + W - 8, ty + 1, 6, 2, "#fff6c8");
+  rect(ctx, X + 10, ty, W - 20, 2, "#2a2a2e");
+  rect(ctx, X + Math.floor(W / 2) - 3, ty, 6, 1, "#c0c4c8"); // badge
+  // windshield, roof with rails, rear window, side windows
+  rect(ctx, X + 4, ty + f(0.21), W - 8, f(0.11), "#2c3a4a");
+  rect(ctx, X + 6, ty + f(0.22), 6, 2, "#5d7690"); // glare
+  rect(ctx, X + 4, ty + f(0.32), W - 8, f(0.42), "#eaeae7"); // roof
+  rect(ctx, X + 6, ty + f(0.34), 1, f(0.38), "#9a9ea3"); // roof rails
+  rect(ctx, X + W - 7, ty + f(0.34), 1, f(0.38), "#9a9ea3");
+  rect(ctx, X + 3, ty + f(0.21), 1, f(0.56), "#2c3a4a");
+  rect(ctx, X + W - 4, ty + f(0.21), 1, f(0.56), "#2c3a4a");
+  rect(ctx, X + 5, ty + f(0.74), W - 10, f(0.06), "#2c3a4a"); // rear window
+  rect(ctx, X + 3, ty + H - 5, 4, 2, "#c0392b"); // tail lights
+  rect(ctx, X + W - 7, ty + H - 5, 4, 2, "#c0392b");
+  rect(ctx, X - 2, ty + f(0.22), 2, 3, "#f4f4f2"); // side mirrors
+  rect(ctx, X + W, ty + f(0.22), 2, 3, "#f4f4f2");
+}
+
 // ------------------------------------------------------------- bedrooms
 
-/** Front-loading washer/dryer seen from above: white top, control strip, round door below. */
+/** Front-loading washer/dryer seen from above, facing east: controls and round door on that side. */
 export function washer(ctx: Ctx, s: Solid) {
   const { X, Y, W, H, L } = bounds(s);
   shadow(ctx, X, Y, W, H);
   box(ctx, X, Y, W, H, L, WHITE[1], WHITE[2]);
-  rect(ctx, X + 1, Y - L + 1, W - 2, 3, "#c9ced3"); // control strip
-  rect(ctx, X + 3, Y - L + 2, 2, 1, "#59d1ff");
-  rect(ctx, X + W - 5, Y - L + 2, 2, 1, "#2a2a2a");
-  odisc(ctx, X + Math.floor(W / 2), Y + H - Math.floor(L / 2) - 1, 3, 3, "#9fb3c2");
-  rect(ctx, X + Math.floor(W / 2) - 1, Y + H - Math.floor(L / 2) - 3, 1, 1, "#ffffff");
+  const ty = Y - L;
+  rect(ctx, X + W - 4, ty + 1, 3, H - 2, "#c9ced3"); // control strip along the front (east) edge
+  rect(ctx, X + W - 3, ty + 3, 1, 2, "#59d1ff");
+  rect(ctx, X + W - 3, ty + H - 5, 1, 2, "#2a2a2a");
+  // round porthole door bulging out of the east face
+  const cy = Y + Math.floor(H / 2) - Math.floor(L / 2);
+  rect(ctx, X + W - 1, cy - 4, 3, 8, OUT);
+  rect(ctx, X + W, cy - 3, 1, 6, "#9fb3c2");
+  rect(ctx, X + W, cy - 2, 1, 1, "#ffffff");
 }
 
 /** Built-in alcove tub: white rim, rounded basin with water, faucet at one end. */

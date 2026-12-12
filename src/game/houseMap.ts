@@ -110,7 +110,8 @@ export const solids: Solid[] = [
   wall(31, 35, T, 9.5),
   lowWall(0, 44, 31.5, T),
   // Entry nook door out to the garage
-  { x: 25, y: 24, w: 2.5, h: T, kind: "door", color: "#ecebe6", height: WALL_H, label: "Garage Door", art: "garageDoor" },
+  // garage door propped open so the dog can wander into the garage
+  { x: 25, y: 24, w: 0.4, h: T, kind: "door", color: "#ecebe6", height: WALL_H, label: "Garage Door", art: "garageDoor" },
   wall(27.5, 24, 3.5, T),
   // Front door at the south end of the hall, between the half bath and office
   lowWall(31, 34.5, 4.25, T),
@@ -148,6 +149,8 @@ export const solids: Solid[] = [
   wall(39, 33.8, T, 1),
   // office's north wall kept low so it doesn't hide the down flight behind it
   { ...wall(39, 26, 9, T), height: 0.6 },
+  // the white Kia Sorento parked nose-in in the garage
+  furniture("Kia Sorento", 7.6, 26.6, 5.1, 12.5, "#f4f4f2", 1.4, "car"),
   furniture("Pantry Shelves", 46.6, 14.5, 0.9, 3.5, "#c8b89a", 1.6),
   // Stairs: the north flight goes down to the basement, the south flight up to
   // the second floor. Both open onto the hall; a rail divides them.

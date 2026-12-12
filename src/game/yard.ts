@@ -28,6 +28,8 @@ export const YARD_TO_MAIN = { x: 61, y: 49.1, w: 7.5, h: 0.9 };
 export const YARD_TO_BASEMENT = { x: 59.4, y: 39.2, w: 4.6, h: 0.75 };
 export const ARRIVE_FROM_MAIN = { x: 64.7, y: 48.3 };
 export const ARRIVE_FROM_BASEMENT = { x: 61.7, y: 38.2 };
+/** Where the little fox darts around: the back of the yard, by the back fence. */
+export const FOX_AREA = { x1: 46, x2: 92, y1: 4.5, y2: 12 };
 /** Where the Sasquatch wanders: the open lawn. */
 export const SQUATCH_AREA = { x1: 44, x2: 90, y1: 10, y2: 34 };
 
@@ -65,6 +67,9 @@ function fenceRun(x1: number, y1: number, x2: number, y2: number): Solid[] {
 export const yardSolids: Solid[] = [
   // fences along the real property lines
   ...FENCE.slice(0, -1).flatMap(([x1, y1], i) => fenceRun(x1, y1, FENCE[i + 1][0], FENCE[i + 1][1])),
+  // close off the side yards where they run past the house toward the front
+  ...fenceRun(8.4, 63.7, HOUSE.x, 63.7),
+  ...fenceRun(HOUSE.x + HOUSE.w, 63.7, 101, 63.7),
   // the house itself, seen as its roof (the dog can't walk onto it)
   { ...HOUSE, kind: "wall", color: "#3d4048", height: 0.4, art: "houseRoof", label: "House" },
   // deck where the photo's bump-out is: boards (flat), railing on N and W, stairs on the east
@@ -76,6 +81,8 @@ export const yardSolids: Solid[] = [
     kind: "wall", color: "#f4f1ea", height: 1, art: "railing",
   },
   { ...HOT_TUB, kind: "furniture", color: "#5b4a3a", height: 1.1, art: "hotTub", label: "Hot Tub" },
+  // smoker on the deck by the hot tub, smoking chicken
+  thing("Smoker", 68.4, 46.6, 3, 2.6, "#1c1c20", 1.6, "smoker"),
   // patio set on the deck: a table with four chairs around it
   thing("Patio Table", 57.3, 43.6, 3.6, 3, "#2b2e33", 1, "patioTable"),
   thing("Patio Chair", 58.1, 41.3, 2, 1.6, "#2b2e33", 1, "patioChairS"),
@@ -411,4 +418,84 @@ export function drawPatioChair(ctx: Ctx, s: Solid, facing: "N" | "S" | "E" | "W"
   if (facing === "N") { rect(ctx, X - 1, Y + H - 8, W + 2, 6, OUT); rect(ctx, X, Y + H - 7, W, 4, "#2b2e33"); }
   if (facing === "E") { rect(ctx, X - 1, sy - 6, 3, H + 4, OUT); rect(ctx, X, sy - 5, 1, H + 2, "#2b2e33"); }
   if (facing === "W") { rect(ctx, X + W - 2, sy - 6, 3, H + 4, OUT); rect(ctx, X + W - 1, sy - 5, 1, H + 2, "#2b2e33"); }
+}
+
+/** Offset barrel smoker with the lid propped open on two golden chickens, smoke curling up. */
+export function drawSmoker(ctx: Ctx, s: Solid, t: number) {
+  const { X, Y, W, H, L } = box(s);
+  rect(ctx, X + 2, Y + H, W, 2, "rgba(40,20,10,0.25)");
+  // legs
+  rect(ctx, X + 1, Y + H - L + 6, 1, L - 6, "#111114");
+  rect(ctx, X + W - 2, Y + H - L + 6, 1, L - 6, "#111114");
+  // barrel body
+  const by = Y - L + 2;
+  rect(ctx, X - 1, by - 1, W + 2, H + 7, OUT);
+  rect(ctx, X, by, W, H + 5, "#2a2a30");
+  rect(ctx, X, by + H + 3, W, 2, "#1a1a1e");
+  // open lid tipped back, showing the grate and two chickens
+  rect(ctx, X, by - 5, W, 5, "#1f1f24");
+  rect(ctx, X + 1, by - 4, W - 2, 1, "#3a3a42");
+  rect(ctx, X + 2, by + 1, W - 4, H, "#3a2a20"); // inside
+  for (let xx = X + 2; xx < X + W - 2; xx += 2) rect(ctx, xx, by + 1, 1, H, "#555"); // grate
+  for (const cx of [X + 6, X + W - 8]) { // golden-brown chickens with drumsticks
+    rect(ctx, cx - 3, by + 3, 7, 6, OUT);
+    rect(ctx, cx - 2, by + 4, 5, 4, "#c8781e");
+    rect(ctx, cx - 1, by + 4, 2, 1, "#e9a64a"); // shine
+    rect(ctx, cx - 4, by + 7, 2, 2, "#b5651a");
+    rect(ctx, cx + 3, by + 7, 2, 2, "#b5651a");
+  }
+  // firebox on the side with a glowing vent
+  rect(ctx, X + W, by + 4, 4, 6, OUT);
+  rect(ctx, X + W, by + 5, 3, 4, "#2a2a30");
+  rect(ctx, X + W + 1, by + 7, 1, 1, Math.sin(t / 120) > 0 ? "#ff8a2a" : "#ffb347");
+  // chimney with smoke puffs drifting up and fading
+  rect(ctx, X - 2, by - 10, 2, 10, OUT);
+  rect(ctx, X - 1, by - 9, 1, 9, "#3a3a42");
+  for (let i = 0; i < 6; i++) {
+    const phase = (t / 1800 + i / 6) % 1;
+    const sx = X - 2 + Math.round(Math.sin(t / 500 + i) * 2 + phase * 4);
+    const sy = by - 11 - Math.floor(phase * 26);
+    const r = 1 + Math.floor(phase * 3);
+    ctx.fillStyle = `rgba(225,225,230,${((1 - phase) * 0.55).toFixed(3)})`;
+    ctx.fillRect(sx - r, sy - r, r * 2 + 1, r * 2);
+  }
+}
+
+/** Little orange fox, side view; facing 1 = right, -1 = left. walkFrame 0 = sitting still. */
+export function drawFox(ctx: Ctx, x: number, y: number, facing: 1 | -1, walkFrame: number, t: number) {
+  x = Math.round(x);
+  y = Math.round(y);
+  ctx.save();
+  ctx.translate(x, y);
+  if (facing === -1) ctx.scale(-1, 1);
+  const r = (rx: number, ry: number, w: number, h: number, c: string) => rect(ctx, rx, ry, w, h, c);
+  const moving = walkFrame > 0;
+  const f = Math.floor(walkFrame * 2) % 2;
+  const bob = moving && f ? -1 : 0;
+  r(-6, -1, 12, 2, "rgba(40,30,20,0.22)"); // shadow
+  // legs (black socks), scissoring when running
+  const a = moving ? (f ? 2 : -2) : 0;
+  for (const [lx, d] of [[-4, a], [3, -a]] as const) {
+    r(lx + d, -5 + bob, 1, 5 - bob, "#c7601f"); // thin leg
+    r(lx + d, -2, 1, 2, "#1a120e"); // black sock
+  }
+  // big bushy tail with a white tip, swishing
+  const sw = Math.round(Math.sin(t / 150) * 1);
+  r(-12, -9 + bob + sw, 7, 5, OUT);
+  r(-11, -8 + bob + sw, 5, 3, "#e0742a");
+  r(-12, -8 + bob + sw, 2, 3, "#f6f3ec");
+  // body
+  r(-6, -10 + bob, 12, 6, OUT);
+  r(-5, -9 + bob, 10, 4, "#e0742a");
+  r(-5, -9 + bob, 10, 1, "#f08a3c");
+  r(1, -6 + bob, 4, 1, "#f6f3ec"); // white belly
+  // head with pointy ears, white muzzle, black nose
+  r(4, -14 + bob, 6, 6, OUT);
+  r(5, -13 + bob, 4, 4, "#e0742a");
+  r(4, -16 + bob, 2, 3, OUT); r(5, -15 + bob, 1, 2, "#e0742a"); // ear
+  r(7, -16 + bob, 2, 3, OUT); r(7, -15 + bob, 1, 2, "#e0742a"); // ear
+  r(8, -11 + bob, 3, 2, "#f6f3ec"); // muzzle
+  r(10, -11 + bob, 1, 1, "#111"); // nose
+  r(7, -12 + bob, 1, 1, "#111"); // eye
+  ctx.restore();
 }

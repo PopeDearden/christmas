@@ -7,7 +7,7 @@ import {
   type Rect, type Solid,
 } from "./houseMap";
 import {
-  ARRIVE_FROM_BASEMENT, ARRIVE_FROM_MAIN, SQUATCH_AREA, YARD_DEPTH, YARD_TO_BASEMENT, YARD_TO_MAIN, YARD_WIDTH,
+  ARRIVE_FROM_BASEMENT, ARRIVE_FROM_MAIN, FOX_AREA, SQUATCH_AREA, drawFox, YARD_DEPTH, YARD_TO_BASEMENT, YARD_TO_MAIN, YARD_WIDTH,
   drawYardGround, drawYardOverlay, yardSolids,
 } from "./yard";
 import {
@@ -200,6 +200,28 @@ export default function Game() {
       squatch.y += (dy / dist) * step;
       if (Math.abs(dx) > 0.05) squatch.facing = dx > 0 ? 1 : -1;
       squatch.walk += step * 0.55 || 0.01; // long strides
+    };
+
+    // little fox: dashes quickly between spots at the back of the yard, then sits a moment
+    const fox = { x: 70, y: 8, tx: 70, ty: 8, facing: 1 as 1 | -1, walk: 0, restUntil: 0 };
+    const updateFox = (dt: number, now: number) => {
+      const dx = fox.tx - fox.x, dy = fox.ty - fox.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.1) {
+        fox.walk = 0;
+        if (!fox.restUntil) fox.restUntil = now + 400 + Math.random() * 1600;
+        if (now >= fox.restUntil) {
+          fox.tx = FOX_AREA.x1 + Math.random() * (FOX_AREA.x2 - FOX_AREA.x1);
+          fox.ty = FOX_AREA.y1 + Math.random() * (FOX_AREA.y2 - FOX_AREA.y1);
+          fox.restUntil = 0;
+        }
+        return;
+      }
+      const stepLen = Math.min(dist, 9 * dt); // quick little dashes
+      fox.x += (dx / dist) * stepLen;
+      fox.y += (dy / dist) * stepLen;
+      if (Math.abs(dx) > 0.05) fox.facing = dx > 0 ? 1 : -1;
+      fox.walk += stepLen * 1.2 || 0.01;
     };
 
     // pea / poop state
@@ -433,6 +455,7 @@ export default function Game() {
         depth: s.y + s.h, draw: () => drawSolid(ctx, s),
       }));
       if (levelId === "yard") {
+        items.push({ depth: fox.y, draw: () => drawFox(ctx, fox.x * P, fox.y * P, fox.facing, fox.walk, now) });
         items.push({
           depth: squatch.y,
           draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now, squatch.front),
@@ -540,6 +563,7 @@ export default function Game() {
       updateFade(now);
       updatePeas(now);
       updateSquatch(dt, now);
+      updateFox(dt, now);
       draw(now);
       raf = requestAnimationFrame(loop);
     };

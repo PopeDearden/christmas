@@ -6,7 +6,7 @@ import { drawTree } from "./decor";
 import * as F from "./furniture";
 import { drawStairsDown } from "../upstairs";
 import {
-  drawDeck, drawDeckStairs, drawFenceLine, drawHotTub, drawPatioChair, drawPatioTable, drawGardenBed, drawGoal, drawHouseRoof, drawRailing, drawShed,
+  drawDeck, drawDeckStairs, drawFenceLine, drawHotTub, drawSmoker, drawPatioChair, drawPatioTable, drawGardenBed, drawGoal, drawHouseRoof, drawRailing, drawShed,
 } from "../yard";
 import { drawClosets, drawDiagWall, drawFrontDoor, drawGarageDoor, drawGlassDoor, drawWall } from "./walls";
 
@@ -28,6 +28,7 @@ const SPRITES: Record<string, Drawer> = {
   deck: (c, s) => drawDeck(c, s),
   deckStairs: (c, s) => drawDeckStairs(c, s),
   hotTub: drawHotTub,
+  smoker: drawSmoker,
   patioTable: (c, s) => drawPatioTable(c, s),
   patioChairN: (c, s) => drawPatioChair(c, s, "N"),
   patioChairS: (c, s) => drawPatioChair(c, s, "S"),
@@ -45,6 +46,7 @@ const SPRITES: Record<string, Drawer> = {
   vanity2: (c, s) => F.vanity(c, s, true),
   mirror: F.mirror,
   clothesRack: F.clothesRack,
+  car: F.car,
   tubAlcove: F.tubAlcove,
   tubOval: F.tubOval,
   shower: F.shower,
