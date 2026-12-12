@@ -8,6 +8,7 @@
 import type { Floor, Solid } from "./houseMap";
 import { OUT, px, rect, type Ctx } from "./art/draw";
 import { floorTex, pine, rug, snowField } from "./art/tiles";
+import { quartzTop } from "./art/furniture";
 import { drawSnow } from "./art/decor";
 
 export const BASE_WIDTH = 78.6;
@@ -203,7 +204,7 @@ export function drawBaseStairs(ctx: Ctx, s: Solid) {
 export function drawBaseCounter(ctx: Ctx, s: Solid) {
   const { X, Y, W, H, L } = bx(s);
   rect(ctx, X - 1, Y - L - 1, W + 2, H + L + 2, OUT);
-  rect(ctx, X, Y - L, W, H, "#f4f4f2"); // white counter
+  quartzTop(ctx, X, Y - L, W, H, 7); // sparkly white quartz
   rect(ctx, X, Y + H - L, W, L, "#3a2a20"); // dark-wood fronts
   for (let x = X + 6; x < X + W; x += 12) rect(ctx, x, Y + H - L, 1, L, "#24180f");
   rect(ctx, X + 26, Y - L + 3, 12, 8, "#1c1c20"); // black sink
@@ -212,15 +213,11 @@ export function drawBaseCounter(ctx: Ctx, s: Solid) {
   for (const [cx, cy] of [[66, 6], [72, 6], [66, 10], [72, 10]]) rect(ctx, X + cx, Y - L + cy, 2, 2, "#555");
 }
 
-/** Speckled granite peninsula. */
+/** Peninsula with a sparkly white quartz top. */
 export function drawGranite(ctx: Ctx, s: Solid) {
   const { X, Y, W, H, L } = bx(s);
   rect(ctx, X - 1, Y - L - 1, W + 2, H + L + 2, OUT);
-  rect(ctx, X, Y - L, W, H, "#a2a2a8");
-  for (let i = 0; i < (W * H) / 4; i++) {
-    const n = Math.sin(i * 12.9898) * 43758.5453, f = n - Math.floor(n);
-    rect(ctx, X + Math.floor(f * W), Y - L + Math.floor(((f * 7.3) % 1) * H), 1, 1, f < 0.5 ? "#8a8a90" : "#c4c4ca");
-  }
+  quartzTop(ctx, X, Y - L, W, H, 11);
   rect(ctx, X, Y + H - L, W, L, "#3a2a20");
 }
 

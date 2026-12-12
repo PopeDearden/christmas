@@ -13,7 +13,6 @@ const DARKWOOD = ["#6e4a32", "#5b3a26", "#4a2e1d", "#3a2316"];
 const OAK = ["#d9a066", "#c98f55", "#b07842", "#8e5e31"];
 const STEEL = ["#eef1f3", "#cfd4d8", "#aab1b7", "#868d94"];
 const WHITE = ["#ffffff", "#f1f1ee", "#dcdcd7", "#bdbdb6"];
-const COUNTER = "#2f2f34";
 // Kitchen cabinets: light brown wood with brass pulls
 const KITCHEN = ["#e0b47c", "#cf9f66", "#b88850", "#94683a"];
 const BRASS = "#d4a93c";
@@ -301,11 +300,20 @@ function cabinetFront(
   rect(ctx, x, y + h - 1, w, 1, wood[3]);
 }
 
-function counterTop(ctx: Ctx, x: number, y: number, w: number, h: number, seed: number) {
-  rect(ctx, x, y, w, h, COUNTER);
+/** Sparkly white quartz: bright base, soft grey flecks and white glints. */
+export function quartzTop(ctx: Ctx, x: number, y: number, w: number, h: number, seed: number) {
+  rect(ctx, x, y, w, h, "#f3f2ee");
   const r = rng(seed);
-  for (let i = 0; i < (w * h) / 8; i++) rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, r() < 0.5 ? "#45454d" : "#26262b");
-  rect(ctx, x, y, w, 1, "#4c4c55");
+  for (let i = 0; i < (w * h) / 6; i++) {
+    const v = r();
+    rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, v < 0.45 ? "#e2e0da" : v < 0.8 ? "#ffffff" : "#cfcdc6");
+  }
+  for (let i = 0; i < (w * h) / 60; i++) rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, "#d6e4ee"); // sparkle
+  rect(ctx, x, y, w, 1, "#ffffff");
+}
+
+function counterTop(ctx: Ctx, x: number, y: number, w: number, h: number, seed: number) {
+  quartzTop(ctx, x, y, w, h, seed);
 }
 
 export function sinkCounter(ctx: Ctx, s: Solid) {
@@ -342,8 +350,7 @@ export function longCounter(ctx: Ctx, s: Solid) {
   shadow(ctx, X, Y, W, H);
   box(ctx, X, Y, W, H, L, WHITE[1], KITCHEN[1]);
   const ty = Y - L + 1;
-  rect(ctx, X + 1, ty, W - 2, 1, WHITE[0]);
-  rect(ctx, X + 1, ty + H - 2, W - 2, 1, WHITE[2]);
+  quartzTop(ctx, X + 1, ty, W - 2, H - 1, 31);
   cabinetFront(ctx, X + 1, Y + H - L, W - 2, L - 1, KITCHEN, 8, BRASS);
   // door fronts peeking along the counter's west edge
   for (let yy = ty + 6; yy < ty + H - 4; yy += 12) rect(ctx, X + 1, yy, 1, 8, KITCHEN[2]);
@@ -370,12 +377,7 @@ export function island(ctx: Ctx, s: Solid) {
   const { X, Y, W, H, L } = bounds(s);
   shadow(ctx, X, Y, W, H);
   rect(ctx, X - 1, Y - L - 1, W + 2, H + L + 1, OUT);
-  rect(ctx, X, Y - L, W, H - 1, "#f6f6f3");
-  const r = rng(3);
-  for (let i = 0; i < 10; i++) {
-    let vx = X + 2 + Math.floor(r() * (W - 4)), vy = Y - L + 1 + Math.floor(r() * (H - 4));
-    for (let k = 0; k < 5; k++) { rect(ctx, vx, vy, 1, 1, "#dcdcd8"); vx += 1; vy += r() < 0.5 ? 1 : 0; }
-  }
+  quartzTop(ctx, X, Y - L, W, H - 1, 3);
   rect(ctx, X, Y + H - L - 1, W, 1, "#d6d6d1");
   cabinetFront(ctx, X, Y + H - L, W, L, KITCHEN, 10, BRASS);
   // bowl of clementines + poinsettia
