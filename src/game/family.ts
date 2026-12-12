@@ -30,10 +30,10 @@ export function drawMom(ctx: Ctx, x: number, y: number, t: number) {
   ctx.fillRect(x - 8, y - 34, 9, 12);
 }
 
-/** Curly auburn hair, thin dark glasses, cream hoodie. */
+/** Curly auburn hair, cream hoodie. */
 export const NICK_PALETTE: CharacterPalette = {
   skin: "#f1c8ac", hair: "#9a5a32", shirt: "#e8dcc6", pants: "#3e4a5e", shoes: "#2a2a2e",
-  hairStyle: "curly", glasses: "#2a2a2e",
+  hairStyle: "curly",
 };
 /** Soaking in the full bath's tub at the back of the second floor (feet). */
 export const NICK_SPOT = { x: 23.2, y: 5.3 };
