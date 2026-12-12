@@ -555,7 +555,15 @@ export default function Game() {
           draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now, squatch.front),
         });
       }
-      if (levelId === "main") items.push({ depth: buddy.y, draw: () => drawBuddy(ctx, buddy, buddy.x * P, buddy.y * P) });
+      if (levelId === "main") {
+        // when she's up on furniture, draw her after it (same rule as the player)
+        let bd = buddy.y + 0.35;
+        const bb = footBox(buddy.x, buddy.y);
+        for (const sol of level.solids) {
+          if (sol.kind === "furniture" && sol.height <= buddy.z + 0.05 && overlaps(bb, sol)) bd = Math.max(bd, sol.y + sol.h + 0.01);
+        }
+        items.push({ depth: bd, draw: () => drawBuddy(ctx, buddy, buddy.x * P, buddy.y * P) });
+      }
       for (const b of flying) {
         if (b.level !== levelId) continue;
         // arc from the giver's hands to the dog
@@ -697,7 +705,7 @@ export default function Game() {
         playMomFart();
         momFartAt = now + 15000;
       }
-      if (levelId === "main") updateBuddy(buddy, dt, now, (bx, by) => blocked(bx, by, 0));
+      if (levelId === "main") updateBuddy(buddy, dt, now, blocked, groundAt);
       updateGarit(garit, dt, now, nearGarit());
       updateBubba(bubba, dt, near(givers[1]));
       updateBacon(now);

@@ -18,28 +18,49 @@ export const makeBuddy = (x: number, y: number): Buddy => ({
 
 /**
  * Runs around the great room on her own: dashes to random spots at different
- * speeds, pauses for a moment, and hops for joy now and then.
+ * speeds, pauses for a moment, and hops for joy now and then. She picks spots she
+ * can reach in a straight line; if low furniture is in the way she hops up onto it
+ * and over instead of running into it.
+ * `blocked(x, y, z)`: can she stand there at height z? `groundAt(x, y, z)`: what's under her.
  */
-export function updateBuddy(b: Buddy, dt: number, now: number, blocked: (x: number, y: number) => boolean) {
-  if (now > b.nextHop && b.z === 0) {
+export function updateBuddy(
+  b: Buddy, dt: number, now: number,
+  blocked: (x: number, y: number, z: number) => boolean,
+  groundAt: (x: number, y: number, z: number) => number,
+) {
+  // gravity: land on the floor or on whatever furniture she's over
+  const ground = groundAt(b.x, b.y, b.z);
+  if (b.vz !== 0 || b.z > ground) {
+    b.vz -= 30 * dt;
+    b.z += b.vz * dt;
+    if (b.z <= ground) {
+      b.z = ground;
+      b.vz = 0;
+    }
+  }
+  const onGround = b.vz === 0 && b.z <= ground + 0.01;
+  if (now > b.nextHop && onGround) { // happy hop
     b.vz = 6;
     b.nextHop = now + 1200 + Math.random() * 2500;
   }
-  if (b.z > 0 || b.vz !== 0) {
-    b.vz -= 30 * dt;
-    b.z = Math.max(0, b.z + b.vz * dt);
-    if (b.z === 0) b.vz = 0;
-  }
+  const clearLine = (x: number, y: number) => {
+    const n = Math.ceil(Math.hypot(x - b.x, y - b.y) / 0.4);
+    for (let i = 1; i <= n; i++) {
+      if (blocked(b.x + ((x - b.x) * i) / n, b.y + ((y - b.y) * i) / n, 0)) return false;
+    }
+    return true;
+  };
   const pickNew = () => {
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 30; i++) {
       const x = ROOM.x1 + Math.random() * (ROOM.x2 - ROOM.x1), y = ROOM.y1 + Math.random() * (ROOM.y2 - ROOM.y1);
-      if (!blocked(x, y)) {
+      // mostly spots she can run straight to; now and then one past furniture (she'll hop it)
+      if (!blocked(x, y, 0) && (clearLine(x, y) || (i > 20 && Math.random() < 0.3))) {
         b.tx = x;
         b.ty = y;
         break;
       }
     }
-    b.speed = 7 + Math.random() * 7;
+    b.speed = 7 + Math.random() * 6;
     b.stuckSince = now;
   };
   if (now < b.restUntil) {
@@ -47,15 +68,25 @@ export function updateBuddy(b: Buddy, dt: number, now: number, blocked: (x: numb
     return;
   }
   const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy);
-  if (d < 0.3 || now - b.stuckSince > 2500) { // arrived (or snagged on furniture): catch a breath, then off again
+  if (d < 0.3 || now - b.stuckSince > 3000) {
     b.restUntil = now + 200 + Math.random() * 900;
     pickNew();
     return;
   }
   const st = Math.min(d, b.speed * dt);
   const mx = (dx / d) * st, my = (dy / d) * st;
-  if (!blocked(b.x + mx, b.y)) b.x += mx;
-  if (!blocked(b.x, b.y + my)) b.y += my;
+  const look = 0.7; // check a little way ahead so she hops before bumping
+  const ahead = blocked(b.x + (dx / d) * look, b.y + (dy / d) * look, b.z);
+  if (ahead && onGround) {
+    // something in front: low furniture she can clear → hop; otherwise (a wall) go elsewhere
+    if (!blocked(b.x + (dx / d) * look, b.y + (dy / d) * look, 1.5)) b.vz = 8;
+    else {
+      pickNew();
+      return;
+    }
+  }
+  if (!blocked(b.x + mx, b.y, b.z)) b.x += mx;
+  if (!blocked(b.x, b.y + my, b.z)) b.y += my;
   b.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down";
   b.walk += st * 1.6;
 }
