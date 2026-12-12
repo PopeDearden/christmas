@@ -32,7 +32,7 @@ import { MOM_SPOT, NICK_SPOT, drawMom, drawNick } from "./family";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
-import { initAudio, playBark, playMomFart, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
+import { initAudio, playBark, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
 
 const SPEED = 7; // feet per second
 const STEPS_PER_FOOT = 1.3; // walk animation speed: fast little scurrying paws
@@ -695,6 +695,8 @@ export default function Game() {
       updatePeas(now);
       updateSquatch(dt, now);
       updateFox(dt, now);
+      // garage: x 0–31, y 24.5–44.5 on the main floor — Bubba's engine loops while you're in there
+      setGarageEngine(levelId === "main" && player.x < 31 && player.y > 24.5 && player.y < 44.5);
       if (!momOnScreen) {
         if (momFartAt !== null) stopMomFart(); // walked away: no fart sound off screen
         momFartAt = null;
@@ -727,6 +729,7 @@ export default function Game() {
       window.removeEventListener("pointerdown", unlockAudio);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
+      setGarageEngine(false);
     };
   }, []);
 

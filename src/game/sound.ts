@@ -4,6 +4,7 @@
 // bark.m4a: "small dog barking" by vlatkoblazek (#261020), trimmed to 6.97s–7.37s (starts right on the bark).
 // poop.m4a: "fart 3" by timtube (#61055).
 // momfart.m4a: "bad chili fart" (freesound.org #94989), plays with Mom's green cloud.
+// motorcycle.m4a: "kawasaki zx6r start" by sclolex (freesound.org #211668), loops in the garage.
 // music.m4a: "Christmas Treats", supplied by the user; loops for the whole game.
 
 let ac: AudioContext | null = null;
@@ -21,7 +22,7 @@ function load(name: string) {
 export function initAudio() {
   if (ac) return;
   ac = new AudioContext(); // starts suspended until a user gesture
-  for (const name of ["munch", "bark", "poop", "momfart"]) load(name);
+  for (const name of ["munch", "bark", "poop", "momfart", "motorcycle"]) load(name);
 }
 
 let music: HTMLAudioElement | null = null;
@@ -60,6 +61,21 @@ function play(name: string): AudioBufferSourceNode | null {
 
 export const playMunch = () => play("munch");
 export const playBark = () => play("bark");
+let engine: AudioBufferSourceNode | null = null;
+/** Bubba's bike: loop the engine while the dog is in the garage, stop when she leaves. */
+export function setGarageEngine(on: boolean) {
+  if (on && !engine && ac && buffers.motorcycle && !muted) {
+    engine = ac.createBufferSource();
+    engine.buffer = buffers.motorcycle;
+    engine.loop = true;
+    engine.connect(ac.destination);
+    engine.start();
+  } else if ((!on || muted) && engine) {
+    try { engine.stop(); } catch { /* already stopped */ }
+    engine = null;
+  }
+}
+
 let momFart: AudioBufferSourceNode | null = null;
 export const playMomFart = () => { momFart = play("momfart"); };
 /** Cut her fart off (she went out of view). */
