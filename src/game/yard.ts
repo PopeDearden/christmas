@@ -1,0 +1,285 @@
+// Backyard in winter, traced from the user's aerial photo turned 180° so it
+// matches the floor plans (house along the bottom, yard stretching north).
+// Scale: the house is 48 ft wide ≈ 322 photo px, so ≈ 6.7 px per foot.
+// Yard coordinates: the house's back wall sits at Y = 50 and its west wall at
+// X = 34 (yard x = main-floor x + 34).
+//
+// The bump-out roof in the photo is the deck (with stairs down its east side);
+// the walk-out basement door is beside it. Lawn → snow, gravel strips along the
+// angled fences, raised garden beds by the west fence, shed + goal in the far corner.
+import type { Solid } from "./houseMap";
+import { OUT, px, rect, rng, type Ctx } from "./art/draw";
+import { pine, snowField, snowman } from "./art/tiles";
+import { drawSnow } from "./art/decor";
+
+export const YARD_WIDTH = 117;
+export const YARD_DEPTH = 64;
+
+const HOUSE = { x: 34, y: 50, w: 47.8, h: 14 };
+export const DECK = { x: 52.7, y: 40.3, w: 19.4, h: 9.7 };
+const DECK_STAIRS = { x: 72.1, y: 43.8, w: 3.9, h: 4.6 };
+const GREEN = { x: 38.2, y: 44, w: 14.3, h: 6 };
+
+/** Back through the sliding doors (deck's south edge). */
+export const YARD_TO_MAIN = { x: 61, y: 49.1, w: 7.5, h: 0.9 };
+/** The walk-out basement door, just east of the deck stairs. */
+export const YARD_TO_BASEMENT = { x: 76.4, y: 49.1, w: 3.4, h: 0.9 };
+export const ARRIVE_FROM_MAIN = { x: 64.7, y: 48.3 };
+export const ARRIVE_FROM_BASEMENT = { x: 78.1, y: 48.2 };
+/** Where the Sasquatch wanders: the open lawn. */
+export const SQUATCH_AREA = { x1: 44, x2: 90, y1: 10, y2: 34 };
+
+/** Fence line, traced from the photo (clockwise from the south-west corner). */
+const FENCE: [number, number][] = [
+  [8.4, 64], [1.2, 44], [46, 1.2], [113.1, 1.2], [115.4, 35.1], [101.2, 63.4], [101, 64],
+];
+/** Edge of the lawn (now snow); between it and the fence is gravel. */
+const LAWN: [number, number][] = [
+  [34, 50], [34, 49.7], [38.2, 44.8], [28, 44], [22, 35.1], [26.5, 21.6], [40, 9.7], [57.9, 1.2],
+  [86.2, 1.2], [92.2, 12.7], [97.4, 21.6], [100.4, 33.6], [99.7, 41], [97.4, 48.5], [93.7, 53],
+  [84.8, 49.7], [81.8, 50],
+];
+
+const thing = (
+  label: string, x: number, y: number, w: number, h: number, color: string, height: number, art?: string,
+): Solid => ({ x, y, w, h, kind: "furniture", color, height, label, art });
+
+/** A fence run between two points: one drawn piece + hidden collision squares along it. */
+function fenceRun(x1: number, y1: number, x2: number, y2: number): Solid[] {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const n = Math.ceil(len / 0.25);
+  const out: Solid[] = [];
+  for (let i = 0; i <= n; i++) {
+    const cx = x1 + ((x2 - x1) * i) / n, cy = y1 + ((y2 - y1) * i) / n;
+    out.push({ x: cx - 0.25, y: cy - 0.25, w: 0.5, h: 0.5, kind: "wall", color: "#6b4a33", height: 0, art: "hidden" });
+  }
+  out.push({
+    x: Math.min(x1, x2) - 0.25, y: Math.min(y1, y2) - 0.25, w: Math.abs(x2 - x1) + 0.5, h: Math.abs(y2 - y1) + 0.5,
+    kind: "wall", color: "#6b4a33", height: 1.2, art: "fenceLine", line: { x1, y1, x2, y2 }, collide: false,
+  });
+  return out;
+}
+
+export const yardSolids: Solid[] = [
+  // fences along the real property lines
+  ...FENCE.slice(0, -1).flatMap(([x1, y1], i) => fenceRun(x1, y1, FENCE[i + 1][0], FENCE[i + 1][1])),
+  // the house itself, seen as its roof (the dog can't walk onto it)
+  { ...HOUSE, kind: "wall", color: "#3d4048", height: 0.4, art: "houseRoof", label: "House" },
+  // deck where the photo's bump-out is: boards (flat), railing on N and W, stairs on the east
+  { ...DECK, kind: "furniture", color: "#8a6a4a", height: 0, art: "deck", collide: false, flat: true },
+  { x: DECK.x, y: DECK.y, w: DECK.w, h: 0.35, kind: "wall", color: "#f4f1ea", height: 1, art: "railing" },
+  { x: DECK.x, y: DECK.y, w: 0.35, h: DECK.h, kind: "wall", color: "#f4f1ea", height: 1, art: "railing" },
+  {
+    x: DECK.x + DECK.w - 0.35, y: DECK.y, w: 0.35, h: DECK_STAIRS.y - DECK.y,
+    kind: "wall", color: "#f4f1ea", height: 1, art: "railing",
+  },
+  {
+    x: DECK.x + DECK.w - 0.35, y: DECK_STAIRS.y + DECK_STAIRS.h, w: 0.35, h: DECK.y + DECK.h - DECK_STAIRS.y - DECK_STAIRS.h,
+    kind: "wall", color: "#f4f1ea", height: 1, art: "railing",
+  },
+  { ...DECK_STAIRS, kind: "furniture", color: "#8a6a4a", height: 0, art: "deckStairs", collide: false, flat: true },
+  // raised garden beds: two staggered columns on gravel by the west fence
+  ...[0, 1, 2, 3].map((r) => thing("Garden Bed", 14.6, 36.6 + r * 5.2, 3.2, 4.2, "#8a5a34", 0.8, "gardenBed")),
+  ...[0, 1, 2, 3].map((r) => thing("Garden Bed", 8.8, 39 + r * 5.2, 3.2, 4.2, "#8a5a34", 0.8, "gardenBed")),
+  // the far corner: a shed with a soccer goal beside it, facing the lawn
+  thing("Shed", 103.5, 22, 8.5, 12, "#7a5a3c", 2.4, "shed"),
+  thing("Soccer Goal", 97.5, 24, 1.2, 9, "#ffffff", 1.6, "goal"),
+  // decorated Christmas trees out on the snowy lawn
+  thing("Christmas Tree", 49, 9, 2.6, 2.4, "#2f6b3a", 6, "tree"),
+  thing("Christmas Tree", 71, 4.5, 2.6, 2.4, "#2f6b3a", 6, "tree"),
+  thing("Christmas Tree", 87.5, 11, 2.6, 2.4, "#2f6b3a", 6, "tree"),
+  thing("Christmas Tree", 31, 31, 2.6, 2.4, "#2f6b3a", 6, "tree"),
+];
+
+let cache: HTMLCanvasElement | null = null;
+const M = 18;
+
+function poly(ctx: Ctx, pts: [number, number][]) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(px(x), px(y)) : ctx.moveTo(px(x), px(y))));
+  ctx.closePath();
+}
+
+function build() {
+  const c = document.createElement("canvas");
+  c.width = px(YARD_WIDTH + M * 2);
+  c.height = px(YARD_DEPTH + M * 2);
+  const ctx = c.getContext("2d")!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(px(M), px(M));
+  // neighbors' yards: plain snow
+  snowField(ctx, -px(M), -px(M), c.width, c.height, 88);
+  const r = rng(5);
+  const W = px(YARD_WIDTH), H = px(YARD_DEPTH);
+  // inside the fence: gravel landscaping peeking through the snow, with bushes
+  ctx.save();
+  poly(ctx, FENCE);
+  ctx.clip();
+  rect(ctx, 0, 0, W, H, "#b9bec4");
+  for (let i = 0; i < (W * H) / 3; i++) {
+    rect(ctx, Math.floor(r() * W), Math.floor(r() * H), 1, 1, r() < 0.4 ? "#8f969e" : r() < 0.7 ? "#eef3f8" : "#a5abb2");
+  }
+  for (let i = 0; i < (W * H) / 220; i++) {
+    rect(ctx, Math.floor(r() * W), Math.floor(r() * H), 4 + Math.floor(r() * 6), 2 + Math.floor(r() * 3), "#e8eff6");
+  }
+  for (let i = 0; i < 26; i++) {
+    const bx = Math.floor(r() * W), by = Math.floor(r() * H);
+    rect(ctx, bx - 3, by - 2, 7, 5, "#2f5a2c");
+    rect(ctx, bx - 2, by - 3, 5, 2, "#eef3f8");
+  }
+  ctx.restore();
+  // the big lawn, now deep snow
+  ctx.save();
+  poly(ctx, LAWN);
+  ctx.clip();
+  snowField(ctx, 0, 0, W, H, 91);
+  ctx.restore();
+  ctx.strokeStyle = "#c6d4e3"; // soft edge where snow meets gravel
+  ctx.lineWidth = 1;
+  poly(ctx, LAWN);
+  ctx.stroke();
+  // putting green: kept green, with the hole and flag
+  const gx = px(GREEN.x), gy = px(GREEN.y), gw = px(GREEN.w), gh = px(GREEN.h);
+  rect(ctx, gx - 1, gy - 1, gw + 2, gh + 2, "#2f5a24");
+  rect(ctx, gx, gy, gw, gh, "#5aa83a");
+  for (let i = 0; i < (gw * gh) / 4; i++) {
+    rect(ctx, gx + Math.floor(r() * gw), gy + Math.floor(r() * gh), 1, 1, r() < 0.5 ? "#6cbd48" : "#4a9530");
+  }
+  const hx = gx + Math.floor(gw * 0.35), hy = gy + Math.floor(gh * 0.5);
+  rect(ctx, hx - 1, hy - 1, 3, 2, "#1d2a14"); // hole
+  rect(ctx, hx, hy - 12, 1, 12, "#e8e8e8"); // flag pole
+  rect(ctx, hx + 1, hy - 12, 5, 3, "#d32f2f");
+  // doormat at the walk-out basement door
+  rect(ctx, px(76.6), px(49), px(3), px(0.9), "#4b3322");
+  rect(ctx, px(76.6) + 1, px(49) + 1, px(3) - 2, px(0.9) - 2, "#8a6a3f");
+  // shadow the house throws on the snow, pines over the fence, a snowman on the lawn
+  rect(ctx, px(HOUSE.x), px(HOUSE.y - 1), px(HOUSE.w), px(1), "rgba(110,135,175,0.25)");
+  for (const [x, y, sz] of [[-6, 30, 9], [30, -5, 8], [80, -5, 8], [121, 18, 9], [121, 50, 8]]) {
+    pine(ctx, px(x), px(y), sz);
+  }
+  snowman(ctx, px(64), px(24));
+  return c;
+}
+
+export function drawYardGround(ctx: Ctx) {
+  if (!cache) cache = build();
+  rect(ctx, -px(M) - 2000, -px(M) - 2000, cache.width + 4000, cache.height + 4000, "#dde7f1");
+  ctx.drawImage(cache, -px(M), -px(M));
+}
+
+export function drawYardOverlay(ctx: Ctx, t: number) {
+  // snow falls everywhere except on the roof
+  drawSnow(ctx, t, YARD_WIDTH, YARD_DEPTH, (x, y) =>
+    x > px(HOUSE.x) && x < px(HOUSE.x + HOUSE.w) && y > px(HOUSE.y - 1));
+}
+
+// ---------------------------------------------------------------- sprites
+
+type Box = { X: number; Y: number; W: number; H: number; L: number };
+const box = (s: Solid): Box => {
+  const X = px(s.x), Y = px(s.y);
+  return { X, Y, W: px(s.x + s.w) - X, H: px(s.y + s.h) - Y, L: px(s.height) };
+};
+
+/** The house seen from above: dark shingled roof with hip ridges and a skylight. */
+export function drawHouseRoof(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = box(s);
+  rect(ctx, X - 1, Y - L - 1, W + 2, H + L + 400, OUT);
+  rect(ctx, X, Y - L, W, H + L + 400, "#3d4048");
+  for (let yy = Y - L + 2; yy < Y + H + 400; yy += 3) rect(ctx, X, yy, W, 1, "#353841"); // shingle rows
+  for (let i = 0; i < 6; i++) { // hip ridges
+    const rx = X + Math.floor((W * (i + 1)) / 7);
+    rect(ctx, rx, Y - L, 1, H + 400, "#4b4f58");
+  }
+  rect(ctx, X, Y - L, W, 2, "#e8eff6"); // snow along the eave
+  rect(ctx, X + Math.floor(W * 0.45), Y - L + 10, 6, 9, "#9fb3c2"); // skylight
+}
+
+/** Deck boards running east–west. */
+export function drawDeck(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H } = box(s);
+  rect(ctx, X - 1, Y - 1, W + 2, H + 2, OUT);
+  for (let yy = 0; yy < H; yy += 3) {
+    rect(ctx, X, Y + yy, W, 2, yy % 6 ? "#9c7652" : "#8f6a48");
+    rect(ctx, X, Y + yy + 2, W, 1, "#6b4a33");
+  }
+  rect(ctx, X + 4, Y + 4, W - 8, 2, "rgba(255,255,255,0.35)"); // dusting of snow
+}
+
+/** Steps off the deck going down to the east. */
+export function drawDeckStairs(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H } = box(s);
+  rect(ctx, X - 1, Y - 1, W + 2, H + 2, OUT);
+  for (let k = 0; k < 4; k++) {
+    const v = 150 - k * 14;
+    rect(ctx, X + Math.floor((W * k) / 4), Y, Math.ceil(W / 4), H, `rgb(${v},${v - 30},${v - 55})`);
+    rect(ctx, X + Math.floor((W * k) / 4), Y, 1, H, "#e8eff6");
+  }
+}
+
+/** White deck railing: posts with a top rail. */
+export function drawRailing(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = box(s);
+  rect(ctx, X - 1, Y - L - 1, W + 2, H + L + 2, OUT);
+  rect(ctx, X, Y - L, W, H, "#f4f1ea");
+  if (W > H) for (let xx = X + 2; xx < X + W - 1; xx += 4) rect(ctx, xx, Y - L + H, 1, L, "#e0dbd1");
+  else rect(ctx, X, Y - L + H, W, L, "#e0dbd1");
+}
+
+/** Wood privacy fence along any line, snow on top, drawn a pixel column at a time. */
+export function drawFenceLine(ctx: Ctx, s: Solid) {
+  const l = s.line!;
+  const L = px(s.height);
+  let ax = px(l.x1), ay = px(l.y1), bx = px(l.x2), by = px(l.y2);
+  if (ax > bx) [ax, ay, bx, by] = [bx, by, ax, ay];
+  if (bx === ax) { // straight north–south run
+    const top = Math.min(ay, by), bot = Math.max(ay, by);
+    rect(ctx, ax - 2, top - L - 1, 5, bot - top + L + 2, OUT);
+    rect(ctx, ax - 1, top - L, 3, bot - top, "#eef3f8");
+    rect(ctx, ax - 1, bot - L, 3, L, "#6b4a33");
+    return;
+  }
+  for (let x = ax; x <= bx; x++) {
+    const y = Math.round(ay + ((by - ay) * (x - ax)) / (bx - ax));
+    rect(ctx, x, y - L - 2, 1, L + 4, OUT);
+    rect(ctx, x, y - L - 1, 1, 2, "#eef3f8"); // snow cap
+    rect(ctx, x, y - L + 1, 1, L, x % 4 === 0 ? "#57391f" : "#6b4a33");
+  }
+}
+
+export function drawShed(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = box(s);
+  rect(ctx, X + 2, Y + H, W, 3, "rgba(60,80,110,0.25)");
+  rect(ctx, X - 1, Y - L - 1, W + 2, H + L + 2, OUT);
+  // snowy gable roof, ridge running north–south
+  rect(ctx, X, Y - L, W, H, "#eef3f8");
+  rect(ctx, X + Math.floor(W / 2), Y - L, 1, H, "#c6d4e3");
+  // front wall with double doors
+  rect(ctx, X, Y + H - L, W, L, "#7a5a3c");
+  for (let xx = X + 2; xx < X + W; xx += 3) rect(ctx, xx, Y + H - L, 1, L, "#6a4c31");
+  const dx = X + Math.floor(W / 2) - 7;
+  rect(ctx, dx, Y + H - L + 3, 14, L - 3, "#5a3f28");
+  rect(ctx, dx + 7, Y + H - L + 3, 1, L - 3, OUT);
+  rect(ctx, dx + 5, Y + H - L + 10, 1, 2, "#c9a74a");
+  rect(ctx, dx + 9, Y + H - L + 10, 1, 2, "#c9a74a");
+}
+
+export function drawGoal(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = box(s);
+  // white frame with a net, opening to the west (toward the lawn)
+  for (let yy = Y - L; yy < Y + H - L; yy += 2) rect(ctx, X, yy, W, 1, "rgba(255,255,255,0.45)");
+  rect(ctx, X - 1, Y - L, 2, H + L, "#ffffff");
+  rect(ctx, X - 1, Y - L, W + 1, 1, "#ffffff");
+  rect(ctx, X - 1, Y + H - 1, W + 1, 1, "#ffffff");
+  rect(ctx, X - 2, Y - L, 1, H + L, OUT);
+}
+
+export function drawGardenBed(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = box(s);
+  rect(ctx, X - 1, Y - L - 1, W + 2, H + L + 2, OUT);
+  rect(ctx, X, Y + H - L, W, L, "#8a5a34");
+  for (let xx = X + 3; xx < X + W; xx += 6) rect(ctx, xx, Y + H - L, 1, L, "#6b4426");
+  rect(ctx, X, Y - L, W, H, "#7a4a2a"); // soil rim
+  rect(ctx, X + 2, Y - L + 2, W - 4, H - 4, "#eef3f8"); // snow cap
+  rect(ctx, X + 3, Y - L + 3, 3, 1, "#ffffff");
+}

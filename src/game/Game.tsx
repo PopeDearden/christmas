@@ -2,11 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  FROM_BASEMENT, FROM_UPSTAIRS, HOUSE_DEPTH, HOUSE_WIDTH, START, STAIRS_DOWN, STAIRS_UP, solids,
+  FROM_BASEMENT, FROM_UPSTAIRS, FROM_YARD, HOUSE_DEPTH, HOUSE_WIDTH, PATIO_DOORS, START, STAIRS_DOWN, STAIRS_UP,
+  solids,
   type Rect, type Solid,
 } from "./houseMap";
 import {
-  ARRIVE_BASEMENT, BASE_DEPTH, BASE_WIDTH, STAIRS_BACK_UP, baseSolids, drawBasementGround, drawBasementOverlay,
+  ARRIVE_FROM_BASEMENT, ARRIVE_FROM_MAIN, SQUATCH_AREA, YARD_DEPTH, YARD_TO_BASEMENT, YARD_TO_MAIN, YARD_WIDTH,
+  drawYardGround, drawYardOverlay, yardSolids,
+} from "./yard";
+import {
+  ARRIVE_BASEMENT, BASEMENT_TO_YARD, FROM_YARD_TO_BASEMENT, BASE_DEPTH, BASE_WIDTH, STAIRS_BACK_UP, baseSolids, drawBasementGround, drawBasementOverlay,
 } from "./basement";
 import {
   ARRIVE_UPSTAIRS, STAIRS_BACK_DOWN, UP_DEPTH, UP_WIDTH, drawUpstairsGround, drawUpstairsOverlay, upSolids,
@@ -41,7 +46,7 @@ const KEYS: Record<string, [number, number]> = {
 const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-type LevelId = "main" | "upstairs" | "basement";
+type LevelId = "main" | "upstairs" | "basement" | "yard";
 type Level = {
   width: number;
   depth: number;
@@ -52,6 +57,7 @@ type Level = {
 const LEVELS: Record<LevelId, Level> = {
   main: { width: HOUSE_WIDTH, depth: HOUSE_DEPTH, solids, ground: drawGround, overlay: drawOverlay },
   upstairs: { width: UP_WIDTH, depth: UP_DEPTH, solids: upSolids, ground: drawUpstairsGround, overlay: drawUpstairsOverlay },
+  yard: { width: YARD_WIDTH, depth: YARD_DEPTH, solids: yardSolids, ground: drawYardGround, overlay: drawYardOverlay },
   basement: { width: BASE_WIDTH, depth: BASE_DEPTH, solids: baseSolids, ground: drawBasementGround, overlay: drawBasementOverlay },
 };
 let level: Level = LEVELS.main;
@@ -99,7 +105,7 @@ export default function Game() {
     // dev only: ?floor=upstairs|basement picks the starting floor (pair with ?at=x,y)
     if (process.env.NODE_ENV !== "production") {
       const f = new URLSearchParams(window.location.search).get("floor");
-      if (f === "upstairs" || f === "basement") {
+      if (f === "upstairs" || f === "basement" || f === "yard") {
         levelId = f;
         level = LEVELS[f];
       }
@@ -137,19 +143,26 @@ export default function Game() {
       if (levelId === "main") {
         if (inRect(player.x, player.y, STAIRS_UP)) goTo("upstairs", ARRIVE_UPSTAIRS, "left");
         else if (inRect(player.x, player.y, STAIRS_DOWN)) goTo("basement", ARRIVE_BASEMENT, "left");
+        else if (inRect(player.x, player.y, PATIO_DOORS)) goTo("yard", ARRIVE_FROM_MAIN, "up");
       } else if (levelId === "upstairs" && inRect(player.x, player.y, STAIRS_BACK_DOWN)) {
         goTo("main", FROM_UPSTAIRS, "left");
       } else if (levelId === "basement" && inRect(player.x, player.y, STAIRS_BACK_UP)) {
         goTo("main", FROM_BASEMENT, "left");
+      } else if (levelId === "basement" && inRect(player.x, player.y, BASEMENT_TO_YARD)) {
+        goTo("yard", ARRIVE_FROM_BASEMENT, "up");
+      } else if (levelId === "yard" && inRect(player.x, player.y, YARD_TO_MAIN)) {
+        goTo("main", FROM_YARD, "down");
+      } else if (levelId === "yard" && inRect(player.x, player.y, YARD_TO_BASEMENT)) {
+        goTo("basement", FROM_YARD_TO_BASEMENT, "down");
       }
     };
     const held = new Set<string>();
     let zoom = 3; // screen pixels per art pixel (integer keeps pixels crisp)
     let last = performance.now();
 
-    // Sasquatch wandering the garage between random spots, pausing at each
-    const GARAGE = { x1: 3, x2: 28, y1: 27.5, y2: 31.5 }; // top part of the garage, where you can see him
-    const squatch = { x: 15, y: 29, tx: 15, ty: 29, facing: 1 as 1 | -1, walk: 0, restUntil: 0, front: false, lastFront: 0 };
+    // Sasquatch wandering the backyard between random spots, pausing at each
+    const AREA = SQUATCH_AREA;
+    const squatch = { x: 30, y: 18, tx: 30, ty: 18, facing: 1 as 1 | -1, walk: 0, restUntil: 0, front: false, lastFront: 0 };
     const updateSquatch = (dt: number, now: number) => {
       // he turns to face you at least every 3 seconds: stop where he is and pose
       if (squatch.front) squatch.lastFront = now;
@@ -169,8 +182,8 @@ export default function Game() {
           squatch.front = Math.random() < 0.4; // sometimes he turns to face you
         }
         if (now >= squatch.restUntil) {
-          squatch.tx = GARAGE.x1 + Math.random() * (GARAGE.x2 - GARAGE.x1);
-          squatch.ty = GARAGE.y1 + Math.random() * (GARAGE.y2 - GARAGE.y1);
+          squatch.tx = AREA.x1 + Math.random() * (AREA.x2 - AREA.x1);
+          squatch.ty = AREA.y1 + Math.random() * (AREA.y2 - AREA.y1);
           squatch.restUntil = 0;
           squatch.front = false;
         }
@@ -397,14 +410,17 @@ export default function Game() {
       const items: { depth: number; draw: () => void }[] = level.solids.filter((s) => !s.flat).map((s) => ({
         depth: s.y + s.h, draw: () => drawSolid(ctx, s),
       }));
-      if (levelId === "main") {
+      if (levelId === "yard") {
         items.push({
           depth: squatch.y,
           draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now, squatch.front),
         });
       }
       for (const p of poops) {
-        if (p.level === levelId) items.push({ depth: p.y, draw: () => drawPoop(ctx, p.x * P, p.y * P, now) });
+        // if something in front would hide it, draw it on top so it's always visible
+        if (p.level === levelId) {
+          items.push({ depth: covered(p.x, p.y) ? 1e6 : p.y, draw: () => drawPoop(ctx, p.x * P, p.y * P, now) });
+        }
       }
       for (const p of peas) {
         if (!p.eaten && p.level === levelId) {

@@ -20,12 +20,18 @@ const thing = (label: string, x: number, y: number, w: number, h: number, color:
 export const BASE_STAIRWELL = { x: 18, y: 1.5, w: 8, h: 3.5 };
 /** Stepping this far onto the stairs takes you up. */
 export const STAIRS_BACK_UP = { x: 20.5, y: 1.5, w: 5.5, h: 3.5 };
+/** Walking into the walk-out door goes out to the yard. */
+export const BASEMENT_TO_YARD = { x: 6.3, y: 0.5, w: 3.4, h: 0.55 };
+export const FROM_YARD_TO_BASEMENT = { x: 8, y: 2 };
 /** Where you arrive coming down: just west of the stairs. */
 export const ARRIVE_BASEMENT = { x: 16.5, y: 3.25 };
 
 export const baseSolids: Solid[] = [
   // (nudged off y=0 so it doesn't pick up the first floor's back-wall windows)
-  wall(0, 0.001, BASE_WIDTH, T),
+  wall(0, 0.001, 6, T),
+  // walk-out door to the backyard
+  { x: 6, y: 0.001, w: 4, h: T, kind: "door", color: "#a0522d", height: 2.5, label: "Walk-out Door", art: "frontDoor" },
+  wall(10, 0.001, BASE_WIDTH - 10, T),
   wall(0, 0, T, BASE_DEPTH),
   wall(BASE_WIDTH - T, 0, T, BASE_DEPTH),
   wall(0, BASE_DEPTH - T, BASE_WIDTH, T, 1.2),

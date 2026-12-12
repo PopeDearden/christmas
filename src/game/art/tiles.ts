@@ -153,7 +153,7 @@ function bush(ctx: Ctx, cx: number, cy: number) {
   rect(ctx, cx - 3, cy + 1, 1, 1, "#c0392b");
 }
 
-function snowman(ctx: Ctx, cx: number, by: number) {
+export function snowman(ctx: Ctx, cx: number, by: number) {
   disc(ctx, cx + 3, by + 1, 8, 2, "rgba(90,110,150,0.3)");
   odisc(ctx, cx, by - 6, 7, 6, "#f7fafd");
   disc(ctx, cx + 2, by - 4, 4, 3, "#dfe8f2");

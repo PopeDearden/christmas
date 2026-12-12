@@ -5,7 +5,7 @@ export const POOP_COUNTDOWN_MS = 3000;
 export const SQUAT_MS = 1200;
 export const EAT_RADIUS = 1.1; // feet from the dog's feet to a pea
 
-export type PeaLevel = "main" | "upstairs" | "basement";
+export type PeaLevel = "main" | "upstairs" | "basement" | "yard";
 
 /**
  * Six per floor, tucked into far corners so you have to explore everywhere.
@@ -33,4 +33,11 @@ export const PEA_SPOTS: { level: PeaLevel; x: number; y: number; z?: number }[] 
   { level: "basement", x: 26.5, y: 7 }, // east wall
   { level: "basement", x: 12, y: 1.5 }, // north wall
   { level: "basement", x: 21, y: 16.5 }, // by the furnace
+  // backyard
+  { level: "yard", x: 100.5, y: 36.5 }, // beside the shed in the far corner
+  { level: "yard", x: 16.2, y: 38.4, z: 0.8 }, // on a garden bed: jump up
+  { level: "yard", x: 41.5, y: 47.5 }, // on the putting green
+  { level: "yard", x: 72.3, y: 3.2 }, // behind a Christmas tree by the back fence
+  { level: "yard", x: 7, y: 47 }, // west side, past the garden beds
+  { level: "yard", x: 62, y: 45.5 }, // on the deck
 ];

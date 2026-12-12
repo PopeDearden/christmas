@@ -42,6 +42,9 @@ export const STAIRS_DOWN = { x: 42, y: 18.6, w: 5.5, h: 3.4 };
 /** Where you arrive back downstairs, in the hall facing the stairs' foot. */
 export const FROM_UPSTAIRS = { x: 37.6, y: 24.2 };
 export const FROM_BASEMENT = { x: 37.6, y: 20.3 };
+/** Walking into the sliding patio doors in the back wall goes out to the yard. */
+export const PATIO_DOORS = { x: 27.2, y: 0.5, w: 7, h: 0.55 };
+export const FROM_YARD = { x: 30.7, y: 1.8 };
 
 const T = 0.5; // wall thickness
 const WALL_H = 2.5;
