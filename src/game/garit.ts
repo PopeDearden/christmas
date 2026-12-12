@@ -7,7 +7,7 @@ import { drawCharacter } from "./art/character";
 
 export const GARIT_PALETTE: CharacterPalette = {
   skin: "#f1c6a8", hair: "#9a6b45", shirt: "#c62828", pants: "#1f6b3a", shoes: "#f4f4f2",
-  hairStyle: "short", sweaterPattern: "stripe", patternColor: "#2f8a4a",
+  hairStyle: "bald", sweaterPattern: "stripe", patternColor: "#2f8a4a", // hair drawn by drawGarit
 };
 
 /** His kicking spot, and where shots land in the net (the goal opens west). */
@@ -142,32 +142,42 @@ export function drawSpeechBubble(ctx: Ctx, cx: number, bottom: number, text: str
   ctx.textBaseline = "alphabetic";
 }
 
-/**
- * Garit: the standard character sprite plus a few loose curls piled on top
- * (the Gen Z curly-top look), and a curl or two dropping onto his forehead.
- */
+type Row = [number, number, number]; // [x, y, width] in sprite space (20×34, feet at 10,32)
+
+// Pixel-art "Gen Z" hair in one flat color: a few squared-off tufts on top, a mass
+// that puffs out wider than the head, then a jagged fringe with points on the forehead.
+// Scaled straight from the reference grid (face 27 cells wide → his 12 px):
+// hair ≈1.5× the face width and nearly as tall as the face.
+const HAIR_FRONT: Row[] = [
+  [6, -1, 2], [9, -1, 2], [13, -1, 2], // three squared-off tufts
+  [5, 0, 11], [3, 1, 14], [2, 2, 16], [1, 3, 18], [0, 4, 20], [0, 5, 20],
+  [0, 6, 7], [8, 6, 4], [13, 6, 7], // fringe with notches where the forehead peaks through
+  [1, 7, 4], [6, 7, 2], [11, 7, 2], [15, 7, 4],
+  [2, 8, 2], [16, 8, 2], // tucks in over the ears
+];
+const HAIR_SIDE: Row[] = [
+  [6, -1, 2], [9, -1, 2], [13, -1, 2],
+  [5, 0, 10], [3, 1, 13], [2, 2, 15], [1, 3, 16], [0, 4, 18], [0, 5, 18], [0, 6, 15], [1, 7, 9], [13, 7, 2],
+  [2, 8, 6], [3, 9, 4], [3, 10, 3],
+];
+const HAIR_BACK: Row[] = [
+  [6, -1, 2], [9, -1, 2], [13, -1, 2],
+  [5, 0, 11], [3, 1, 14], [2, 2, 16], [1, 3, 18], [0, 4, 20], [0, 5, 20], [0, 6, 20], [1, 7, 18],
+  [2, 8, 16], [3, 9, 14], [4, 10, 12],
+];
+
+/** Garit: the standard character sprite with his own flat, tufty Gen Z hair. */
 export function drawGarit(ctx: Ctx, x: number, y: number, dir: Direction, walk: number) {
   drawCharacter(ctx, x, y, dir, walk, GARIT_PALETTE);
   const f = ((Math.floor(walk) % 4) + 4) % 4;
   const bob = walk > 0 && f % 2 === 1 ? -1 : 0;
   const ox = Math.round(x) - 10, oy = Math.round(y) - 32 + bob;
-  const hair = GARIT_PALETTE.hair, out = "#4a2e1c", dark = "#7a5234";
   const flip = dir === "left";
-  const X = (sx: number, w = 1) => ox + (flip ? 20 - sx - w : sx);
-  // small round curls on the crown, poking just above the hairline
-  const curls: [number, number][] = dir === "down" || dir === "up"
-    ? [[5, 4], [8, 3], [11, 3], [14, 4]]
-    : [[6, 4], [9, 3], [12, 4]];
-  for (const [cx, cy] of curls) {
-    rect(ctx, X(cx, 3), oy + cy, 3, 3, out);
-    rect(ctx, X(cx + 1), oy + cy - 1, 1, 1, out);
-    rect(ctx, X(cx, 3) + (flip ? 0 : 0), oy + cy + 1, 3, 1, hair);
-    rect(ctx, X(cx + 1), oy + cy, 1, 2, hair);
-    rect(ctx, X(cx + 1), oy + cy + 1, 1, 1, dark); // curl center
+  const rows = dir === "down" ? HAIR_FRONT : dir === "up" ? HAIR_BACK : HAIR_SIDE;
+  const at = (rx: number, w: number) => ox + (flip ? 20 - rx - w : rx);
+  for (const [rx, ry, w] of rows) { // dark outline around the whole shape
+    rect(ctx, at(rx, w) - 1, oy + ry, w + 2, 1, OUT);
+    rect(ctx, at(rx, w), oy + ry - 1, w, 3, OUT);
   }
-  if (dir === "down") {
-    // a couple of curls tumbling onto the forehead
-    rect(ctx, X(7), oy + 10, 1, 2, hair); rect(ctx, X(8), oy + 11, 1, 1, out);
-    rect(ctx, X(11), oy + 10, 1, 1, hair); rect(ctx, X(12), oy + 10, 1, 2, out);
-  }
+  for (const [rx, ry, w] of rows) rect(ctx, at(rx, w), oy + ry, w, 1, GARIT_PALETTE.hair); // one flat color
 }
