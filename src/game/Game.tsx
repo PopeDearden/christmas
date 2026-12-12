@@ -553,7 +553,7 @@ export default function Game() {
         items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
       }
       if (levelId === "main") {
-        items.push({ depth: 14.4, draw: () => drawMom(ctx, MOM_SPOT.x * P, MOM_SPOT.y * P, now) });
+        items.push({ depth: 7.8, draw: () => drawMom(ctx, MOM_SPOT.x * P, MOM_SPOT.y * P, now) });
       }
       if (levelId === "upstairs") {
         items.push({ depth: NICK_SPOT.y + 0.5, draw: () => drawNick(ctx, NICK_SPOT.x * P, NICK_SPOT.y * P, now) });

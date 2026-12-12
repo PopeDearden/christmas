@@ -7,38 +7,46 @@ import { drawCharacter } from "./art/character";
 /** Dark brown bob with side-swept bangs, green top. */
 export const MOM_PALETTE: CharacterPalette = {
   skin: "#efc6a8", hair: "#4a2c20", shirt: "#2f7a45", pants: "#3e4a5e", shoes: "#2a2a2e",
-  hairStyle: "long",
+  hairStyle: "short", // her chin-length bob's sides are drawn in drawMom
 };
-/** On the side part of the sectional, facing the fireplace on the west wall (feet). */
-export const MOM_SPOT = { x: 13.3, y: 11.2 }; // feet hang off the front edge of the seat
+/** On the main (back) section of the sectional, facing forward (feet). */
+export const MOM_SPOT = { x: 9.6, y: 8.2 };
 
-/** (drawn after the couch section she sits on) Mom sitting on the couch facing the fireplace (left), laptop open on her lap. */
+/** Mom sitting on the couch facing us, laptop open on her lap below her chin. */
 export function drawMom(ctx: Ctx, x: number, y: number, t: number) {
   x = Math.round(x);
   y = Math.round(y);
   const p = (px: number, py: number, w: number, h: number, c: string) => rect(ctx, x + px, y + py, w, h, c);
-  // raised up onto the seat, facing west; only her top half from the stock sprite
-  // (seen from the side we draw her one visible leg ourselves below)
+  // raised onto the seat; the stock sprite's legs are hidden, her lap is drawn below
   ctx.save();
   ctx.beginPath();
   ctx.rect(x - 12, y - 60, 24, 46);
   ctx.clip();
-  drawCharacter(ctx, x, y - 6, "left", 0, MOM_PALETTE);
+  drawCharacter(ctx, x, y - 6, "down", 0, MOM_PALETTE);
   ctx.restore();
-  // one leg, seen from the side: thigh forward on the seat, shin down to the floor
-  p(-6, -15, 7, 4, OUT); p(-5, -14, 6, 2, MOM_PALETTE.pants);
-  p(-7, -12, 4, 6, OUT); p(-6, -12, 2, 5, MOM_PALETTE.pants);
-  p(-8, -7, 5, 3, OUT); p(-7, -7, 4, 2, MOM_PALETTE.shoes);
-  // laptop: base on her lap, lid tipped up with the screen facing her
-  p(-10, -16, 7, 2, OUT); p(-9, -15, 5, 1, "#c9ced3");
-  p(-11, -24, 2, 9, OUT); p(-10, -23, 1, 7, "#9aa1a8"); // lid seen edge-on
-  // the screen itself glows (on the inside of the lid, facing her)
+  const hx = x - 10, hy = y - 6 - 32;
+  const h = (px: number, py: number, w: number, hh: number, c: string) => rect(ctx, hx + px, hy + py, w, hh, c);
+  // thin, chin-length bob: one strand down each side of her face, and a light
+  // side-swept fringe that stays above her eyes
+  h(4, 10, 1, 7, MOM_PALETTE.hair); h(15, 10, 1, 7, MOM_PALETTE.hair);
+  h(9, 10, 5, 1, MOM_PALETTE.hair);
+  // white collar at the neck of her green top
+  h(8, 18, 1, 1, "#f4f1ea"); h(11, 18, 1, 1, "#f4f1ea"); h(9, 19, 2, 1, "#f4f1ea");
+  // lap toward us: thighs on the seat, knees, shins down to the floor
+  p(-6, -15, 12, 4, OUT); p(-5, -14, 10, 2, MOM_PALETTE.pants);
+  p(-5, -11, 4, 6, OUT); p(1, -11, 4, 6, OUT);
+  p(-4, -11, 2, 5, MOM_PALETTE.pants); p(2, -11, 2, 5, MOM_PALETTE.pants);
+  p(-5, -6, 4, 2, MOM_PALETTE.shoes); p(1, -6, 4, 2, MOM_PALETTE.shoes);
+  // laptop on her lap: we see the back of the silver lid, low enough to clear her face
+  p(-5, -21, 10, 7, OUT); p(-4, -20, 8, 5, "#c9ced3"); p(-4, -20, 8, 1, "#e6e9ec");
+  p(-1, -18, 2, 1, "#f4f6f8"); // logo
+  // the screen's glow spilling over the top edge of the lid
   const glow = Math.abs(Math.sin(t / 400)) > 0.5 ? "#bfe0ff" : "#9fd0ff";
-  p(-9, -23, 1, 7, glow);
-  // every 5 seconds: a little green fart cloud puffs out behind her (to the east)
+  p(-3, -21, 6, 1, glow);
+  // every 5 seconds: a little green fart cloud puffs out from beside her on the couch
   const k = (t % 5000) / 1300;
   if (k < 1) {
-    for (const [dx, dy, r] of [[6, -14, 2], [9, -16, 3], [12, -13, 2], [10, -11, 2]]) {
+    for (const [dx, dy, r] of [[7, -12, 2], [10, -14, 3], [13, -11, 2], [11, -9, 2]]) {
       const rr = Math.round(r + k * 2);
       ctx.fillStyle = `rgba(130,190,70,${(0.7 * (1 - k)).toFixed(2)})`;
       ctx.fillRect(x + dx + Math.round(k * 4) - rr, y + dy - Math.round(k * 3) - rr, rr * 2, rr * 2);
