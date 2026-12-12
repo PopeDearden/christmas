@@ -174,6 +174,8 @@ export default function Game() {
       }
     };
     const held = new Set<string>();
+    let running = false;
+    let lastTap = { dir: "", at: 0 };
     let zoom = 3; // screen pixels per art pixel (integer keeps pixels crisp)
     let last = performance.now();
 
@@ -419,12 +421,22 @@ export default function Game() {
         return;
       }
       if (KEYS[e.key]) {
+        // Minecraft-style sprint: tap a direction twice quickly and hold to run
+        if (!e.repeat) {
+          const dirKey = KEYS[e.key].join(",");
+          const t = performance.now();
+          if (dirKey === lastTap.dir && t - lastTap.at < 300) running = true;
+          lastTap = { dir: dirKey, at: t };
+        }
         held.add(e.key);
         e.preventDefault();
       }
     };
-    const onKeyUp = (e: KeyboardEvent) => held.delete(e.key);
-    const onBlur = () => held.clear();
+    const onKeyUp = (e: KeyboardEvent) => {
+      held.delete(e.key);
+      if (![...held].some((k) => KEYS[k])) running = false; // let go of every direction: back to walking
+    };
+    const onBlur = () => { held.clear(); running = false; };
 
     const step = (dt: number, now: number) => {
       // jumping / falling: land on the floor or on furniture she's over
@@ -478,11 +490,12 @@ export default function Game() {
       if (dx) player.dir = dx < 0 ? "left" : "right";
       else player.dir = dy < 0 ? "up" : "down";
       const len = Math.hypot(dx, dy);
-      const mx = (dx / len) * SPEED * dt, my = (dy / len) * SPEED * dt;
+      const speed = running ? SPEED * 1.8 : SPEED;
+      const mx = (dx / len) * speed * dt, my = (dy / len) * speed * dt;
       // resolve each axis separately so you slide along walls
       if (!blocked(player.x + mx, player.y, player.z)) player.x += mx;
       if (!blocked(player.x, player.y + my, player.z)) player.y += my;
-      player.walk += SPEED * dt * STEPS_PER_FOOT;
+      player.walk += speed * dt * STEPS_PER_FOOT;
     };
 
     /** "Ruh roh!" speech bubble over the dog while the poop countdown runs. */

@@ -132,7 +132,7 @@ export default function Intro({ onStart }: { onStart: () => void }) {
           <div style={{ fontSize: 16, color: "#d9b25c", marginBottom: 6 }}>Controls</div>
           <table style={{ borderSpacing: "14px 4px", marginLeft: -14 }}>
             <tbody>
-              <tr><td><b>Arrows / WASD</b></td><td>Walk</td></tr>
+              <tr><td><b>Arrows / WASD</b></td><td>Walk (double-tap and hold to run)</td></tr>
               <tr><td><b>Space</b></td><td>Jump &amp; bark (jump onto furniture to reach high peas)</td></tr>
               <tr><td><b>P</b></td><td>Poop</td></tr>
               <tr><td><b>M</b></td><td>Mute / unmute</td></tr>
