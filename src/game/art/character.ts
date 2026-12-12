@@ -298,7 +298,7 @@ function drawSprite(g: CanvasRenderingContext2D, pal: CharacterPalette, view: Vi
       p(cx + 1, cy + Y + 1, 1, 1, hl2);
       p(cx + 2, cy + Y + 2, 1, 1, hd);
     }
-    if (view === "down") { p(6, 10 + Y, 2, 1, pal.hair); p(10, 10 + Y, 2, 1, pal.hair); p(12, 11 + Y, 1, 1, hd); } // curls over the forehead
+    if (view === "down") { p(6, 10 + Y, 2, 1, pal.hair); p(10, 10 + Y, 2, 1, pal.hair); } // curls over the forehead
   }
   drawHat(pt, pal, Y, view);
 }
