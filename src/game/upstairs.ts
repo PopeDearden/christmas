@@ -143,7 +143,7 @@ export const upSolids: Solid[] = [
   // walk-in closet shelves
   thing("Shelves", 0.6, 22.6, 6.6, 1.2, "#c9a77a", 1.6),
   // full bath
-  thing("Tub", 19, 3.4, 8.1, 2, "#f4f4f4", 1),
+  thing("Tub", 19, 3.4, 8.1, 2, "#f4f4f4", 1, "tubAlcove"),
   thing("Toilet", 19.5, 6.6, 1.5, 1.7, "#ffffff", 1, "toilet"),
   thing("Vanity", 19, 9.8, 2.6, 5.8, "#f4f4f4", 1.1, "vanity2"),
   // toilet room + walk-in closet
@@ -151,8 +151,8 @@ export const upSolids: Solid[] = [
   thing("Dresser", 34, 0.5, 15.9, 1.4, "#6b4a33", 1.4),
   // master bath
   thing("Double Vanity", 41.8, 6.7, 8.2, 2, "#f4f4f4", 1.1, "vanity2"),
-  thing("Shower", 28.1, 11.2, 5.2, 4.4, "#cfe3ee", 2.2),
-  thing("Tub", 34, 12.4, 6, 3.1, "#f8f8f8", 0.9),
+  thing("Shower", 28.1, 11.2, 5.2, 4.4, "#cfe3ee", 2.2, "shower"),
+  thing("Tub", 34, 12.4, 6, 3.1, "#f8f8f8", 0.9, "tubOval"),
   // master bedroom: bed, nightstands, armoire with a standing mirror beside it
   thing("Bed", 60.2, 4.6, 7.8, 6.4, "#7a4a6b", 1.2, "bedE"),
   thing("Nightstand", 66.6, 2.6, 1.4, 1.4, "#1f1a18", 1),

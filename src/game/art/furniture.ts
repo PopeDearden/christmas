@@ -479,6 +479,70 @@ export function washer(ctx: Ctx, s: Solid) {
   rect(ctx, X + Math.floor(W / 2) - 1, Y + H - Math.floor(L / 2) - 3, 1, 1, "#ffffff");
 }
 
+/** Built-in alcove tub: white rim, rounded basin with water, faucet at one end. */
+export function tubAlcove(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = bounds(s);
+  shadow(ctx, X, Y, W, H);
+  box(ctx, X, Y, W, H, L, WHITE[1], WHITE[2]);
+  const ty = Y - L;
+  // basin inset with rounded corners
+  const bx = X + 3, by = ty + 3, bw = W - 6, bh = H - 6;
+  rect(ctx, bx + 1, by, bw - 2, bh, "#c9d3d8");
+  rect(ctx, bx, by + 1, bw, bh - 2, "#c9d3d8");
+  rect(ctx, bx + 2, by + 1, bw - 4, bh - 2, "#a9d4e8"); // water
+  rect(ctx, bx + 3, by + 2, bw - 10, 1, "#d6eef8"); // ripple
+  rect(ctx, bx + 8, by + bh - 3, bw - 16, 1, "#d6eef8");
+  // faucet + knobs at the west end
+  rect(ctx, X + 1, ty + Math.floor(H / 2) - 1, 3, 2, STEEL[2]);
+  rect(ctx, X + 1, ty + Math.floor(H / 2) - 4, 2, 2, STEEL[1]);
+  rect(ctx, X + 1, ty + Math.floor(H / 2) + 2, 2, 2, STEEL[1]);
+  // rubber duck, obviously
+  rect(ctx, bx + bw - 8, by + 3, 3, 3, "#ffd23f");
+  rect(ctx, bx + bw - 6, by + 2, 2, 2, "#ffd23f");
+  rect(ctx, bx + bw - 4, by + 3, 1, 1, "#f39c12");
+}
+
+/** Freestanding oval soaking tub. */
+export function tubOval(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = bounds(s);
+  const cx = X + Math.floor(W / 2), cy = Y - L + Math.floor(H / 2);
+  const rx = Math.floor(W / 2) - 1, ry = Math.floor(H / 2) - 1;
+  disc(ctx, cx + 1, Y + H - 1, rx, 2, "rgba(40,20,10,0.2)"); // floor shadow
+  // sides: a slightly darker oval stacked below the rim
+  for (let k = L; k > 0; k--) disc(ctx, cx, cy + k, rx, ry, k === L ? OUT : WHITE[2]);
+  odisc(ctx, cx, cy, rx, ry, WHITE[0]); // rim
+  disc(ctx, cx, cy, rx - 3, ry - 2, "#c9d3d8"); // basin edge
+  disc(ctx, cx, cy, rx - 4, ry - 3, "#a9d4e8"); // water
+  rect(ctx, cx - 6, cy - 2, 8, 1, "#d6eef8");
+  rect(ctx, cx + 2, cy + 2, 6, 1, "#d6eef8");
+  // floor-mounted filler at the end
+  rect(ctx, X + W - 2, cy - L - 6, 2, 8, STEEL[2]);
+  rect(ctx, X + W - 5, cy - L - 6, 4, 1, STEEL[1]);
+}
+
+/** Walk-in glass shower: tiled floor with a drain, glass panels on the open sides. */
+export function shower(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = bounds(s);
+  const ty = Y - L;
+  rect(ctx, X - 1, ty - 1, W + 2, H + L + 2, OUT);
+  // floor tiles
+  for (let yy = 0; yy < H; yy += 4) for (let xx = 0; xx < W; xx += 4) {
+    rect(ctx, X + xx, Y + yy - Math.floor(L / 3), 4, 4, "#9fb0ba");
+    rect(ctx, X + xx + 1, Y + yy - Math.floor(L / 3) + 1, 3, 3, "#dfe7ec");
+  }
+  odisc(ctx, X + Math.floor(W / 2), Y + Math.floor(H / 2) - Math.floor(L / 3), 1, 1, STEEL[3]); // drain
+  // glass: translucent panels on the front and the east side, with a steel frame
+  ctx.fillStyle = "rgba(190,225,240,0.35)";
+  ctx.fillRect(X, ty, W, H + L);
+  rect(ctx, X, ty, W, 1, STEEL[2]);
+  rect(ctx, X + W - 1, ty, 1, H + L, STEEL[2]);
+  rect(ctx, X, Y + H - 1, W, 1, STEEL[2]);
+  rect(ctx, X + 3, ty + 3, 1, H + L - 8, "rgba(255,255,255,0.7)"); // glare
+  rect(ctx, X + 5, ty + 3, 1, 4, "rgba(255,255,255,0.7)");
+  // rain head on the back wall
+  rect(ctx, X + Math.floor(W / 2) - 2, ty + 2, 4, 2, STEEL[1]);
+}
+
 /** Tall standing mirror on a frame. */
 export function mirror(ctx: Ctx, s: Solid) {
   const { X, Y, W, H, L } = bounds(s);
