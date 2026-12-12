@@ -162,7 +162,7 @@ export default function Game() {
 
     // Sasquatch wandering the backyard between random spots, pausing at each
     const AREA = SQUATCH_AREA;
-    const squatch = { x: 30, y: 18, tx: 30, ty: 18, facing: 1 as 1 | -1, walk: 0, restUntil: 0, front: false, lastFront: 0 };
+    const squatch = { x: 66, y: 22, tx: 66, ty: 22, facing: 1 as 1 | -1, walk: 0, restUntil: 0, front: false, lastFront: 0 };
     const updateSquatch = (dt: number, now: number) => {
       // he turns to face you at least every 3 seconds: stop where he is and pose
       if (squatch.front) squatch.lastFront = now;
