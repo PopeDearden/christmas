@@ -7,6 +7,7 @@ import { MOM_PALETTE, NICK_PALETTE } from "./family";
 import { DAD_PALETTE } from "./dad";
 import { BUBBA_PALETTE } from "./bubba";
 import { GARIT_PALETTE } from "./garit";
+import { drawSasquatch } from "./art/sasquatch";
 import { drawCharacter } from "./art/character";
 
 /** Where the gift card link goes (placeholder until codes + per-person links exist). */
@@ -67,7 +68,8 @@ const FAMILY: [number, CharacterPalette, string][] = [
   [28.8, GARIT_PALETTE, "/portraits/garit-head.png"],
   [31.2, NICK_PALETTE, "/portraits/nick-head.png"],
 ];
-export function drawFamily(ctx: Ctx, P: number) {
+export function drawFamily(ctx: Ctx, P: number, t: number) {
+  drawSasquatch(ctx, 19.0 * P, FAMILY_Y * P, 1, 0, t, true); // even the Sasquatch came in from the yard
   for (const [x, pal, head] of FAMILY) drawWithHead(ctx, x * P, FAMILY_Y * P, pal, head);
 }
 

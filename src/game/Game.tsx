@@ -682,7 +682,7 @@ export default function Game() {
       }
       if (levelId === "main" && (ending === "toDoor" || ending === "atDoor")) {
         items.push({ depth: 8.9, draw: () => drawVisitors(ctx, P) });
-        items.push({ depth: FAMILY_Y, draw: () => drawFamily(ctx, P) }); // everyone gathers in the kitchen
+        items.push({ depth: FAMILY_Y, draw: () => drawFamily(ctx, P, now) }); // everyone gathers in the kitchen
       }
       const gathered = ending === "toDoor" || ending === "atDoor";
       if (levelId === "main" && !gathered) {
