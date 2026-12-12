@@ -195,6 +195,42 @@ export default function Game() {
       bar, secondsLeft: shownSeconds, eaten: peas.filter((p) => p.eaten).length, total: peas.length,
     });
 
+    // --- pooping where everyone can see it
+    let scoot: { x: number; y: number; until: number } | null = null;
+    const doPoop = (now: number) => {
+      squatUntil = now + SQUAT_MS;
+      const back = { up: [0, 0.6], down: [0, -0.3], left: [0.9, 0], right: [-0.9, 0] }[player.dir];
+      poops.push({ x: player.x + back[0], y: player.y + back[1], level: levelId });
+      playPoop();
+      poopAt = null;
+      shownSeconds = null;
+      bar = 0;
+      scoot = null;
+      pushHud();
+    };
+    /** Would something drawn in front of her (a wall face or tall furniture) cover the dog at (x, y)? */
+    const covered = (x: number, y: number) => level.solids.some((s) =>
+      !s.flat && s.y + s.h > y + FOOT_H / 2 &&
+      x + 1.2 > s.x && x - 1.2 < s.x + s.w && // horizontal overlap with her sprite (+ poop behind)
+      s.y - s.height < y && s.y + s.h > y - 3); // its drawn height reaches up over her
+    /** Nearest open, visible spot she can walk straight to; null if she's already fine. */
+    const findVisibleSpot = (x: number, y: number) => {
+      if (!covered(x, y)) return null;
+      for (let r = 0.75; r <= 8; r += 0.5) {
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * Math.PI * 2;
+          const tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r;
+          if (blocked(tx, ty, 0) || covered(tx, ty)) continue;
+          let clear = true;
+          for (let i = 1; i <= 8 && clear; i++) {
+            if (blocked(x + ((tx - x) * i) / 8, y + ((ty - y) * i) / 8, 0)) clear = false;
+          }
+          if (clear) return { x: tx, y: ty };
+        }
+      }
+      return null;
+    };
+
     const updatePeas = (now: number) => {
       for (const p of peas) {
         if (p.eaten || bar >= PEAS_PER_POOP || p.level !== levelId) continue;
@@ -213,16 +249,11 @@ export default function Game() {
           shownSeconds = secs;
           pushHud();
         }
-        if (now >= poopAt) {
-          // squat, then leave it just behind her
-          squatUntil = now + SQUAT_MS;
-          const back = { up: [0, 0.6], down: [0, -0.3], left: [0.9, 0], right: [-0.9, 0] }[player.dir];
-          poops.push({ x: player.x + back[0], y: player.y + back[1], level: levelId });
-          playPoop();
-          poopAt = null;
-          shownSeconds = null;
-          bar = 0;
-          pushHud();
+        if (now >= poopAt && !scoot && player.z <= groundAt(player.x, player.y, player.z) + 0.01) {
+          // if a wall or furniture in front would hide her, scoot somewhere visible first
+          const spot = findVisibleSpot(player.x, player.y);
+          if (spot) scoot = { ...spot, until: now + 1500 };
+          else doPoop(now);
         }
       }
     };
@@ -270,6 +301,21 @@ export default function Game() {
       }
       if (now < squatUntil) {
         player.walk = 0;
+        return;
+      }
+      if (scoot) {
+        // walking herself to a visible spot, ignoring the keys
+        const sx = scoot.x - player.x, sy = scoot.y - player.y;
+        const d = Math.hypot(sx, sy);
+        if (d < 0.15 || now > scoot.until) {
+          doPoop(now);
+          return;
+        }
+        const stepLen = Math.min(d, SPEED * dt);
+        player.x += (sx / d) * stepLen;
+        player.y += (sy / d) * stepLen;
+        player.dir = Math.abs(sx) > Math.abs(sy) ? (sx < 0 ? "left" : "right") : sy < 0 ? "up" : "down";
+        player.walk += stepLen * STEPS_PER_FOOT;
         return;
       }
       let dx = 0, dy = 0;
