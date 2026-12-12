@@ -9,7 +9,7 @@ import {
   ARRIVE_BASEMENT, BASE_DEPTH, BASE_WIDTH, STAIRS_BACK_UP, baseSolids, drawBasementGround,
 } from "./basement";
 import {
-  ARRIVE_UPSTAIRS, STAIRS_BACK_DOWN, UP_DEPTH, UP_WIDTH, drawUpstairsGround, upSolids,
+  ARRIVE_UPSTAIRS, STAIRS_BACK_DOWN, UP_DEPTH, UP_WIDTH, drawUpstairsGround, drawUpstairsOverlay, upSolids,
 } from "./upstairs";
 import { drawGround, drawOverlay, drawSolid } from "./art/house";
 import { drawDoodle } from "./art/doodle";
@@ -51,7 +51,7 @@ type Level = {
 };
 const LEVELS: Record<LevelId, Level> = {
   main: { width: HOUSE_WIDTH, depth: HOUSE_DEPTH, solids, ground: drawGround, overlay: drawOverlay },
-  upstairs: { width: UP_WIDTH, depth: UP_DEPTH, solids: upSolids, ground: drawUpstairsGround, overlay: () => {} },
+  upstairs: { width: UP_WIDTH, depth: UP_DEPTH, solids: upSolids, ground: drawUpstairsGround, overlay: drawUpstairsOverlay },
   basement: { width: BASE_WIDTH, depth: BASE_DEPTH, solids: baseSolids, ground: drawBasementGround, overlay: () => {} },
 };
 let level: Level = LEVELS.main;

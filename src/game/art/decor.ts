@@ -186,13 +186,24 @@ export function drawOverlay(ctx: Ctx, t: number) {
   ctx.restore();
 
   // snow falling over the yard
-  const x0 = -px(18), y0 = -px(18), w = px(HOUSE_WIDTH + 36), h = px(HOUSE_DEPTH + 36);
+  drawSnow(ctx, t, HOUSE_WIDTH, HOUSE_DEPTH, insideHouse);
+}
+
+/**
+ * Snowflakes drifting down over everything outside a floor plan of `width` ×
+ * `depth` feet. `inside(x, y)` (art pixels) says where the house is, so no snow falls indoors.
+ */
+export function drawSnow(
+  ctx: Ctx, t: number, width: number, depth: number, inside: (x: number, y: number) => boolean,
+) {
+  const x0 = -px(18), y0 = -px(18), w = px(width + 36), h = px(depth + 36);
+  const count = Math.round(700 * ((width + 36) * (depth + 36)) / (84 * 80.5));
   ctx.fillStyle = "#ffffff";
-  for (let i = 0; i < 700; i++) {
+  for (let i = 0; i < count; i++) {
     const speed = 0.01 + hash(i) * 0.015;
     const x = Math.floor(x0 + ((hash(i * 2.7) * w + Math.sin(t / 1100 + i) * 4) % w));
     const y = Math.floor(y0 + ((hash(i * 5.3) * h + t * speed) % h));
-    if (insideHouse(x, y)) continue;
+    if (inside(x, y)) continue;
     ctx.fillRect(x, y, i % 9 === 0 ? 2 : 1, i % 9 === 0 ? 2 : 1);
   }
 }

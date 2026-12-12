@@ -7,6 +7,7 @@
 import type { Floor, Solid } from "./houseMap";
 import { OUT, px, rect, type Ctx } from "./art/draw";
 import { floorTex, rug } from "./art/tiles";
+import { drawSnow } from "./art/decor";
 
 export const UP_WIDTH = 69;
 export const UP_DEPTH = 37.3;
@@ -217,4 +218,12 @@ export function drawStairsDown(ctx: Ctx, s: Solid) {
     rect(ctx, x, Y, 1, H, "#ffffff");
     rect(ctx, x + w - 1, Y, 1, H, `rgb(${v - 30},${v - 32},${v - 36})`);
   }
+}
+
+/** Inside the second floor's footprint (art pixels), including the walls and their height above. */
+const insideUpstairs = (x: number, y: number) => upFloors.some((f) =>
+  x > px(f.x - 0.6) && x < px(f.x + f.w + 0.6) && y > px(f.y - 2.8) && y < px(f.y + f.h + 0.6));
+
+export function drawUpstairsOverlay(ctx: Ctx, t: number) {
+  drawSnow(ctx, t, UP_WIDTH, UP_DEPTH, insideUpstairs);
 }
