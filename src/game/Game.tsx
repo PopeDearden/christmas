@@ -417,6 +417,11 @@ export default function Game() {
         if (player.z <= g + 0.01 && performance.now() >= squatUntil) player.vz = JUMP_V;
         return;
       }
+      if ((e.key === "f" || e.key === "F") && !e.repeat) { // F toggles full screen
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else void document.documentElement.requestFullscreen().catch(() => {});
+        return;
+      }
       if ((e.key === "m" || e.key === "M") && !e.repeat) {
         setMuted(toggleMute()); // M mutes / unmutes all sound
         return;

@@ -40,6 +40,11 @@ export default function Intro({ onStart }: { onStart: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       unlockAudio();
+      if ((e.key === "f" || e.key === "F") && !e.repeat) { // F toggles full screen here too
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else void document.documentElement.requestFullscreen().catch(() => {});
+        return;
+      }
       if (e.code !== "Space" || e.repeat) return;
       e.preventDefault();
       if (page === "title") setPage("help");
@@ -136,6 +141,7 @@ export default function Intro({ onStart }: { onStart: () => void }) {
               <tr><td><b>Space</b></td><td>Jump &amp; bark (jump onto furniture to reach high peas)</td></tr>
               <tr><td><b>P</b></td><td>Poop</td></tr>
               <tr><td><b>M</b></td><td>Mute / unmute</td></tr>
+              <tr><td><b>F</b></td><td>Full screen</td></tr>
             </tbody>
           </table>
           <div style={{ marginTop: 14, opacity: 0.85 }}>Use the stairs and doors to explore every floor and the backyard.</div>
