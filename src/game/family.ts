@@ -68,17 +68,27 @@ export const NICK_PALETTE: CharacterPalette = {
 /** Soaking in the full bath's tub at the back of the second floor (feet). */
 export const NICK_SPOT = { x: 23.2, y: 5.3 };
 
+let nickHead: HTMLImageElement | null = null;
+
 /** Nick in the bath: just head and shoulders above a tub full of bubbles, with steam. */
 export function drawNick(ctx: Ctx, x: number, y: number, t: number) {
   x = Math.round(x);
   y = Math.round(y);
-  // only draw him above the waterline
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x - 12, y - 60, 24, 45); // waterline at y - 15
-  ctx.clip();
-  drawCharacter(ctx, x, y - 5, "down", 0, NICK_PALETTE); // chest and up above the water
-  ctx.restore();
+  // bare chest and shoulders above the waterline (y - 15), in his portrait's skin tone
+  const SK = "#fcb490", SKD = "#f09c78", SO = "#5a2e22";
+  const c = (px: number, py: number, w: number, h: number, col: string) => rect(ctx, x + px, y + py, w, h, col);
+  c(-9, -24, 18, 1, SO); c(-10, -23, 20, 9, SO); // outline
+  c(-8, -23, 16, 1, SK); c(-9, -22, 18, 8, SK); // shoulders and chest
+  c(-9, -22, 1, 8, SKD); c(8, -22, 1, 8, SKD); // arms' shading at the sides
+  c(-4, -21, 3, 1, SKD); c(1, -21, 3, 1, SKD); // collarbones
+  c(-5, -18, 1, 1, SKD); c(4, -18, 1, 1, SKD); // pecs
+  if (!nickHead && typeof Image !== "undefined") {
+    nickHead = new Image();
+    nickHead.src = "/portraits/nick-head.png";
+  }
+  if (nickHead && nickHead.complete && nickHead.width) { // 2x detail, drawn at half scale; chin on his shoulders
+    ctx.drawImage(nickHead, x - nickHead.width / 4, y - 22 - nickHead.height / 2, nickHead.width / 2, nickHead.height / 2);
+  }
   // bubble foam piled around him
   const foam: [number, number, number][] = [
     [-11, -16, 3], [-8, -17, 2], [8, -17, 2], [11, -16, 3],
