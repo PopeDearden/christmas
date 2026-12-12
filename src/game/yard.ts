@@ -8,7 +8,7 @@
 // the walk-out basement door is under the deck, entered from its north side. Lawn → snow, gravel strips along the
 // angled fences, raised garden beds by the west fence, shed + goal in the far corner.
 import type { Solid } from "./houseMap";
-import { OUT, px, rect, rng, type Ctx } from "./art/draw";
+import { OUT, hash, px, rect, rng, type Ctx } from "./art/draw";
 import { pine, snowField, snowman } from "./art/tiles";
 import { drawSnow } from "./art/decor";
 
@@ -17,7 +17,9 @@ export const YARD_DEPTH = 64;
 
 const HOUSE = { x: 34, y: 50, w: 47.8, h: 14 };
 export const DECK = { x: 52.7, y: 40.3, w: 19.4, h: 9.7 };
-const DECK_STAIRS = { x: 72.1, y: 43.8, w: 3.9, h: 4.6 };
+const DECK_STAIRS = { x: 72.1, y: 40.5, w: 3.9, h: 4.4 };
+/** Square hot tub on the deck, between the stairs and the house. */
+const HOT_TUB = { x: 66.4, y: 45, w: 5.3, h: 4.7 };
 const GREEN = { x: 38.2, y: 44, w: 14.3, h: 6 };
 
 /** Back through the sliding doors (deck's south edge). */
@@ -70,13 +72,10 @@ export const yardSolids: Solid[] = [
   { x: DECK.x, y: DECK.y, w: DECK.w, h: 0.35, kind: "wall", color: "#f4f1ea", height: 1, art: "railing" },
   { x: DECK.x, y: DECK.y, w: 0.35, h: DECK.h, kind: "wall", color: "#f4f1ea", height: 1, art: "railing" },
   {
-    x: DECK.x + DECK.w - 0.35, y: DECK.y, w: 0.35, h: DECK_STAIRS.y - DECK.y,
-    kind: "wall", color: "#f4f1ea", height: 1, art: "railing",
-  },
-  {
     x: DECK.x + DECK.w - 0.35, y: DECK_STAIRS.y + DECK_STAIRS.h, w: 0.35, h: DECK.y + DECK.h - DECK_STAIRS.y - DECK_STAIRS.h,
     kind: "wall", color: "#f4f1ea", height: 1, art: "railing",
   },
+  { ...HOT_TUB, kind: "furniture", color: "#5b4a3a", height: 1.1, art: "hotTub", label: "Hot Tub" },
   { ...DECK_STAIRS, kind: "furniture", color: "#8a6a4a", height: 0, art: "deckStairs", collide: false, flat: true },
   // raised garden beds: two staggered columns on gravel by the west fence
   ...[0, 1, 2, 3].map((r) => thing("Garden Bed", 14.6, 36.6 + r * 5.2, 3.2, 4.2, "#8a5a34", 0.8, "gardenBed")),
@@ -331,4 +330,42 @@ export function drawGardenBed(ctx: Ctx, s: Solid) {
   rect(ctx, X, Y - L, W, H, "#7a4a2a"); // soil rim
   rect(ctx, X + 2, Y - L + 2, W - 4, H - 4, "#eef3f8"); // snow cap
   rect(ctx, X + 3, Y - L + 3, 3, 1, "#ffffff");
+}
+
+/** Square hot tub: wood surround, glowing blue water with bubbles popping and steam drifting up. */
+export function drawHotTub(ctx: Ctx, s: Solid, t: number) {
+  const { X, Y, W, H, L } = box(s);
+  rect(ctx, X + 2, Y + H, W, 2, "rgba(40,20,10,0.25)");
+  rect(ctx, X - 1, Y - L - 1, W + 2, H + L + 2, OUT);
+  // wood cabinet sides
+  rect(ctx, X, Y + H - L, W, L, "#6b4a33");
+  for (let xx = X + 2; xx < X + W; xx += 3) rect(ctx, xx, Y + H - L, 1, L, "#57391f");
+  // rim with snow on the corners
+  rect(ctx, X, Y - L, W, H, "#8a6a4a");
+  rect(ctx, X, Y - L, 3, 2, "#eef3f8");
+  rect(ctx, X + W - 3, Y - L, 3, 2, "#eef3f8");
+  // water
+  const wx = X + 3, wy = Y - L + 3, ww = W - 6, wh = H - 6;
+  rect(ctx, wx, wy, ww, wh, "#2f8fbf");
+  rect(ctx, wx + 1, wy + 1, ww - 2, wh - 2, "#4fb6dd");
+  // little underwater light glow in the middle
+  rect(ctx, wx + Math.floor(ww / 2) - 3, wy + Math.floor(wh / 2) - 2, 6, 4, "#7fd3f0");
+  // bubbles: each pops up at its own spot on a loop
+  for (let i = 0; i < 14; i++) {
+    const phase = ((t / 500 + i * 0.37) % 1);
+    const bx = wx + 1 + Math.floor(hash(i * 3.3) * (ww - 3));
+    const by = wy + 1 + Math.floor(hash(i * 7.1) * (wh - 3));
+    if (phase < 0.6) rect(ctx, bx, by, 1, 1, "#d6f3ff");
+    else if (phase < 0.85) rect(ctx, bx - 1, by - 1, 2, 2, "#eafaff");
+  }
+  // steam: soft wisps rising and fading above the water
+  for (let i = 0; i < 8; i++) {
+    const phase = ((t / 1600 + i * 0.125) % 1);
+    const sx = wx + Math.floor(hash(i * 5.7) * ww) + Math.round(Math.sin(t / 400 + i) * 2);
+    const sy = wy + Math.floor(wh / 2) - Math.floor(phase * 22);
+    const a = (1 - phase) * 0.45;
+    ctx.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`;
+    ctx.fillRect(sx, sy, 3, 2);
+    ctx.fillRect(sx + 1, sy - 2, 2, 2);
+  }
 }
