@@ -83,7 +83,7 @@ export const yardSolids: Solid[] = [
   ...[0, 1, 2, 3].map((r) => thing("Garden Bed", 8.8, 39 + r * 5.2, 3.2, 4.2, "#8a5a34", 0.8, "gardenBed")),
   // the far corner: a shed with a soccer goal beside it, facing the lawn
   thing("Shed", 103.5, 22, 8.5, 12, "#7a5a3c", 2.4, "shed"),
-  thing("Soccer Goal", 97.5, 24, 1.2, 9, "#ffffff", 1.6, "goal"),
+  thing("Soccer Goal", 96.8, 23.5, 3.2, 10, "#ffffff", 2.2, "goal"),
   // decorated Christmas trees out on the snowy lawn
   thing("Christmas Tree", 49, 9, 2.6, 2.4, "#2f6b3a", 6, "tree"),
   thing("Christmas Tree", 71, 4.5, 2.6, 2.4, "#2f6b3a", 6, "tree"),
@@ -247,31 +247,86 @@ export function drawFenceLine(ctx: Ctx, s: Solid) {
   }
 }
 
+/** Garden shed: black shingled roof with its ridge running east–west, wood siding, double doors. */
 export function drawShed(ctx: Ctx, s: Solid) {
   const { X, Y, W, H, L } = box(s);
-  rect(ctx, X + 2, Y + H, W, 3, "rgba(60,80,110,0.25)");
-  rect(ctx, X - 1, Y - L - 1, W + 2, H + L + 2, OUT);
-  // snowy gable roof, ridge running north–south
-  rect(ctx, X, Y - L, W, H, "#eef3f8");
-  rect(ctx, X + Math.floor(W / 2), Y - L, 1, H, "#c6d4e3");
-  // front wall with double doors
-  rect(ctx, X, Y + H - L, W, L, "#7a5a3c");
-  for (let xx = X + 2; xx < X + W; xx += 3) rect(ctx, xx, Y + H - L, 1, L, "#6a4c31");
-  const dx = X + Math.floor(W / 2) - 7;
-  rect(ctx, dx, Y + H - L + 3, 14, L - 3, "#5a3f28");
-  rect(ctx, dx + 7, Y + H - L + 3, 1, L - 3, OUT);
-  rect(ctx, dx + 5, Y + H - L + 10, 1, 2, "#c9a74a");
-  rect(ctx, dx + 9, Y + H - L + 10, 1, 2, "#c9a74a");
+  rect(ctx, X + 2, Y + H, W, 3, "rgba(60,80,110,0.25)"); // shadow on the snow
+  rect(ctx, X - 2, Y - L - 2, W + 4, H + L + 3, OUT);
+  // roof: two slopes meeting at a ridge across the middle; the far (north) slope
+  // catches more light, the near one is darker. Black shingles with a dusting of snow.
+  const ry = Y - L + Math.floor(H / 2);
+  for (let yy = Y - L - 1; yy < Y + H - L; yy++) {
+    const near = yy >= ry;
+    rect(ctx, X - 1, yy, W + 2, 1, near ? "#1c1d21" : "#2c2e34");
+    if ((yy - ry) % 3 === 0) rect(ctx, X - 1, yy, W + 2, 1, near ? "#121316" : "#24262b"); // shingle rows
+  }
+  for (let yy = Y - L; yy < Y + H - L; yy += 3) { // staggered shingle tabs
+    for (let xx = X + ((yy / 3) % 2 ? 2 : 0); xx < X + W; xx += 4) rect(ctx, xx, yy, 1, 1, "#3a3d44");
+  }
+  rect(ctx, X - 1, ry - 1, W + 2, 2, "#4a4d55"); // ridge cap
+  rect(ctx, X + 2, ry - 1, W - 6, 1, "#eef3f8"); // snow along the ridge
+  rect(ctx, X + 4, Y - L + 2, 5, 1, "#e8eff6"); // snow patches
+  rect(ctx, X + W - 10, ry + 4, 6, 1, "#e8eff6");
+  rect(ctx, X - 1, Y + H - L - 1, W + 2, 1, "#eef3f8"); // snow on the front eave
+  // front wall: red-brown board-and-batten siding with white trim
+  const fy = Y + H - L;
+  rect(ctx, X, fy, W, L, "#8b3a2b");
+  for (let xx = X + 2; xx < X + W - 1; xx += 4) rect(ctx, xx, fy, 1, L, "#6e2c20");
+  rect(ctx, X, fy, 1, L, "#f4f1ea");
+  rect(ctx, X + W - 1, fy, 1, L, "#f4f1ea");
+  // double barn doors with a white X brace
+  const dw = 14, dx = X + Math.floor(W / 2) - dw / 2, dy = fy + 3, dh = L - 3;
+  rect(ctx, dx - 1, dy - 1, dw + 2, dh + 1, "#f4f1ea");
+  rect(ctx, dx, dy, dw, dh, "#7a3024");
+  for (const ox of [0, dw / 2]) {
+    for (let i = 0; i < dh; i++) {
+      const t = i / dh;
+      rect(ctx, dx + ox + Math.round(t * (dw / 2 - 1)), dy + i, 1, 1, "#f4f1ea");
+      rect(ctx, dx + ox + Math.round((1 - t) * (dw / 2 - 1)), dy + i, 1, 1, "#f4f1ea");
+    }
+  }
+  rect(ctx, dx + dw / 2, dy, 1, dh, OUT);
+  rect(ctx, dx + dw / 2 - 2, dy + Math.floor(dh / 2), 1, 2, "#2a2a2a"); // handles
+  rect(ctx, dx + dw / 2 + 2, dy + Math.floor(dh / 2), 1, 2, "#2a2a2a");
+  // little window with a wreath beside the doors
+  const wx = X + 3, wy = fy + 4;
+  rect(ctx, wx - 1, wy - 1, 7, 6, "#f4f1ea");
+  rect(ctx, wx, wy, 5, 4, "#2b4470");
+  rect(ctx, wx + 2, wy, 1, 4, "#f4f1ea");
+  rect(ctx, wx, wy + 2, 5, 1, "#f4f1ea");
 }
 
+/**
+ * Soccer goal opening west toward the lawn: two posts and a crossbar along the
+ * west edge, with the net sloping back down to the ground on the east side.
+ */
 export function drawGoal(ctx: Ctx, s: Solid) {
   const { X, Y, W, H, L } = box(s);
-  // white frame with a net, opening to the west (toward the lawn)
-  for (let yy = Y - L; yy < Y + H - L; yy += 2) rect(ctx, X, yy, W, 1, "rgba(255,255,255,0.45)");
-  rect(ctx, X - 1, Y - L, 2, H + L, "#ffffff");
-  rect(ctx, X - 1, Y - L, W + 1, 1, "#ffffff");
-  rect(ctx, X - 1, Y + H - 1, W + 1, 1, "#ffffff");
-  rect(ctx, X - 2, Y - L, 1, H + L, OUT);
+  rect(ctx, X + 2, Y + H, W, 2, "rgba(60,80,110,0.22)"); // shadow on the snow
+  // net: a mesh from the crossbar (west, raised) back to the ground (east)
+  for (let i = 0; i <= W; i++) {
+    const lift = Math.round(L * (1 - i / W)); // net drops from bar height to the ground
+    for (let yy = Y - lift; yy < Y + H - lift; yy++) {
+      if ((yy + i) % 3 === 0 || i % 3 === 0) rect(ctx, X + i, yy, 1, 1, "#7d8b99"); // grey mesh shows on snow
+    }
+    rect(ctx, X + i, Y + H - lift - 1, 1, 1, "#5f6c79"); // net's bottom edge
+  }
+  rect(ctx, X + W, Y, 1, H, "#5f6c79"); // back ground bar
+  // side nets: triangles from each post back to the ground bar
+  for (const sy of [Y, Y + H - 1]) {
+    for (let i = 0; i <= W; i++) {
+      const lift = Math.round(L * (1 - i / W));
+      for (let k = 0; k <= lift; k += 2) rect(ctx, X + i, sy - k, 1, 1, "#7d8b99");
+    }
+  }
+  // frame: crossbar along the west edge, posts at each end
+  rect(ctx, X - 2, Y - L - 1, 4, H + 2, OUT);
+  rect(ctx, X - 1, Y - L, 2, H, "#ffffff");
+  for (const py of [Y, Y + H - 1]) {
+    rect(ctx, X - 2, py - L, 4, L + 2, OUT);
+    rect(ctx, X - 1, py - L, 2, L + 1, "#ffffff");
+  }
+  rect(ctx, X - 1, Y - L, 1, H, "#eef3f8"); // highlight
 }
 
 export function drawGardenBed(ctx: Ctx, s: Solid) {

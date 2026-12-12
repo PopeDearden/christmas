@@ -399,8 +399,10 @@ export default function Game() {
       const viewW = canvas.width / zoom, viewH = canvas.height / zoom;
       // Snapped to whole art pixels, the same grid the sprites snap to, so the
       // player doesn't jitter against the house while the camera scrolls.
-      const camX = Math.round(clamp(player.x * P - viewW / 2, -PAD * P, (level.width + PAD) * P - viewW));
-      const camY = Math.round(clamp(player.y * P - viewH / 2, -PAD * P, (level.depth + PAD) * P - viewH));
+      // Built from the dog's own rounded pixel so she never shifts against the camera,
+      // even moving diagonally when x and y cross pixel boundaries on different frames.
+      const camX = clamp(Math.round(player.x * P) - Math.round(viewW / 2), -PAD * P, Math.round((level.width + PAD) * P - viewW));
+      const camY = clamp(Math.round((player.y - player.z) * P) - Math.round(viewH / 2), -PAD * P, Math.round((level.depth + PAD) * P - viewH));
       ctx.setTransform(zoom, 0, 0, zoom, -camX * zoom, -camY * zoom);
       ctx.imageSmoothingEnabled = false;
 
