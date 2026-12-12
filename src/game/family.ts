@@ -12,7 +12,7 @@ export const MOM_PALETTE: CharacterPalette = {
 /** On the main (back) section of the sectional, facing forward (feet). */
 export const MOM_SPOT = { x: 9.6, y: 8.2 };
 
-let momHead: HTMLImageElement | null = null;
+let momHead: HTMLImageElement | null = null, momShocked: HTMLImageElement | null = null;
 
 /** Mom sitting on the couch facing us, laptop open on her lap below her chin. */
 export function drawMom(ctx: Ctx, x: number, y: number, t: number, fartStart = -1e9) {
@@ -34,9 +34,14 @@ export function drawMom(ctx: Ctx, x: number, y: number, t: number, fartStart = -
   if (!momHead && typeof Image !== "undefined") {
     momHead = new Image();
     momHead.src = "/portraits/mom-head.png";
+    momShocked = new Image();
+    momShocked.src = "/portraits/mom-shocked.png";
   }
-  if (momHead && momHead.complete && momHead.width) {
-    ctx.drawImage(momHead, hx + 10 - momHead.width / 4, hy + 21 - momHead.height / 2, momHead.width / 2, momHead.height / 2);
+  // shocked face while her fart cloud is out (and a beat after)
+  const shocked = t - fartStart >= 0 && t - fartStart < 1700 && momShocked?.complete && momShocked.width;
+  const face = shocked ? momShocked : momHead;
+  if (face && face.complete && face.width) {
+    ctx.drawImage(face, hx + 10 - face.width / 4, hy + 21 - face.height / 2, face.width / 2, face.height / 2);
   }
   // lap toward us: thighs on the seat, knees, shins down to the floor
   p(-6, -15, 12, 4, OUT); p(-5, -14, 10, 2, MOM_PALETTE.pants);
