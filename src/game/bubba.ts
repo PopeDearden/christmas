@@ -11,7 +11,7 @@ export const BUBBA_PALETTE: CharacterPalette = {
 };
 
 /** His head (from a pixel-art portrait), drawn at half scale for 2x detail when he faces us. */
-let head: HTMLImageElement | null = null;
+let head: HTMLImageElement | null = null, sideHead: HTMLImageElement | null = null;
 
 /** The open part of the garage, beside the Kia. */
 const CENTER = { x: 21.5, y: 33.5 };
@@ -69,19 +69,32 @@ export function drawBubba(ctx: Ctx, b: Bubba, x: number, y: number, t: number, m
     sp(8, -16 + bob, 1, 5, "#2a2a2e"); // fork
     sp(6, -17 + bob, 5, 1, "#2a2a2e"); // handlebar
   }
-  // the rider, sitting up on the seat
-  drawCharacter(ctx, x, y - 6 + bob, b.dir, 0, BUBBA_PALETTE);
+  // the rider, sitting up on the seat, with his pixel-art portrait head (2x detail,
+  // drawn at half scale) facing us or in profile; from behind he keeps the stock head
   if (!head && typeof Image !== "undefined") {
     head = new Image();
     head.src = "/portraits/bubba-head.png";
+    sideHead = new Image();
+    sideHead.src = "/portraits/bubba-side.png";
   }
-  const useHead = b.dir === "down" && head && head.complete && head.width;
-  // short trimmed beard: a line along the jaw and chin plus a thin mustache, face left clear
+  const img = b.dir === "down" ? head : side ? sideHead : null;
   const hx = x - 10, hy = y - 6 + bob - 32;
-  if (useHead) {
-    // neck sits on the shirt collar; the image covers the stock head
-    ctx.drawImage(head!, hx + 10 - head!.width / 4, hy + 20 - head!.height / 2, head!.width / 2, head!.height / 2);
-  }
+  if (img && img.complete && img.width) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(hx - 4, hy + 18, 28, 20); // body only
+    ctx.clip();
+    drawCharacter(ctx, x, y - 6 + bob, b.dir, 0, BUBBA_PALETTE);
+    ctx.restore();
+    const w = img.width / 2, h = img.height / 2, top = hy + 19 - h;
+    if (b.dir === "left") {
+      ctx.save();
+      ctx.translate(hx + 10, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, -w / 2 - 1, top, w, h);
+      ctx.restore();
+    } else ctx.drawImage(img, hx + 10 - w / 2 + (side ? 1 : 0), top, w, h);
+  } else drawCharacter(ctx, x, y - 6 + bob, b.dir, 0, BUBBA_PALETTE);
   if (side) {
     sp(-6, -11 + bob, 7, 2, SEAT); // seat covers his hips
     sp(2, -7 + bob, 3, 3, "#3e4a5e"); sp(3, -4 + bob, 3, 1, "#2a2a2e"); // leg on the footpeg
