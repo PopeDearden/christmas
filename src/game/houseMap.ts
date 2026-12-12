@@ -143,7 +143,8 @@ export const solids: Solid[] = [
   wall(46.25, 14, 1.5, T),
   wall(39, 18, 9, T),
   // Stairs are open to the hall on the west; the hall wall resumes at the office.
-  wall(39, 26, T, 2),
+  // corner stub kept low so it doesn't cover the entrance to the stairs up
+  { ...wall(39, 26, T, 2), height: 0.6 },
   wall(39, 33.8, T, 1),
   // office's north wall kept low so it doesn't hide the down flight behind it
   { ...wall(39, 26, 9, T), height: 0.6 },
@@ -187,7 +188,7 @@ export const solids: Solid[] = [
   furniture("Wall Oven", 42.4, 16, 2.6, 2, "#4a2e1d", 3, "ovenTower"),
 
   // Office
-  furniture("Bookshelf", 41.5, 26.5, 4.5, 1.2, "#c98f55", 2.4, "bookshelf"),
+  furniture("Bookshelf", 41.5, 26.5, 4.5, 1.2, "#c98f55", 1.4, "bookshelf"), // short, so it doesn't cover the stairs
   furniture("Desk", 41.8, 28.6, 2.4, 4.4, "#5c4330", 0.9, "desk"),
   furniture("Office Chair", 44.7, 30.1, 1.3, 1.3, "#222222", 1.1, "officeChair"),
 ];
