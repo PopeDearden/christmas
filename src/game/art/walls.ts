@@ -84,6 +84,15 @@ export function drawWall(ctx: Ctx, s: Solid) {
   rect(ctx, X + 1, Y - L + 1, W - 2, 1, CAP_HI);
   wallFace(ctx, X + 1, Y + H - L, W - 2, L - 1, isExterior(s), s.finish);
   if (s.y === 0 && s.w > s.h) backWallDetails(ctx, X, Y + H - L, L);
+  if (s.windows) {
+    const t = now(), faceY = Y + H - L;
+    for (const win of s.windows) {
+      const wx = px(win.x), ww = px(win.x + win.w) - wx;
+      // low cut-away walls get a short pane; full-height walls a proper window
+      const top = faceY + 2, bottom = L < 14 ? faceY + L - 3 : faceY + L - 7;
+      windowGlass(ctx, wx, top, ww, bottom - top, t, false);
+    }
+  }
 }
 
 /** Windows, patio door and garland along the back (top) wall face. */

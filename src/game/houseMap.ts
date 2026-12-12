@@ -21,6 +21,8 @@ export type Solid = Rect & {
   exterior?: boolean;
   /** Indoor wall finish: striped wallpaper (default) or plain textured white. */
   finish?: "wallpaper" | "textured";
+  /** Windows set into this (horizontal) wall, x and width in feet. */
+  windows?: { x: number; w: number }[];
 };
 
 export type Floor = Rect & {
