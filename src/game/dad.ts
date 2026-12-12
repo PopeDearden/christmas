@@ -35,7 +35,7 @@ export function drawDad(ctx: Ctx, x: number, y: number, t = 0) {
   ctx.clip();
   drawCharacter(ctx, x, y, "down", 0, DAD_PALETTE);
   ctx.restore();
-  // head sits on the shoulders, centered, its neck tucked into the collar
+  // head sits on the shoulders, centered, chin resting on the collar
   if (head && head.complete && head.width) ctx.drawImage(head, ox + 10 - head.width / 4, oy + 19 - head.height / 2, head.width / 2, head.height / 2); // 2x detail
   const p = (px: number, py: number, w: number, h: number, c: string) => rect(ctx, ox + px, oy + py, w, h, c);
   // white shirt collar points and a black lanyard down the front
