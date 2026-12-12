@@ -8,20 +8,20 @@ import { drawCharacter } from "./art/character";
 /** Where the gift card link goes (placeholder until codes + per-person links exist). */
 export const GIFT_URL = "https://www.google.com";
 
-/** Just inside the front door (main floor feet); the door is at x 35.25–38.25, y 34.5. */
-export const DOOR_SPOT = { x: 36.75, y: 33.3 };
+/** Where the dogs meet Taylor & Michael: just right of the kitchen table, in front of them (main floor feet). */
+export const DOOR_SPOT = { x: 34.4, y: 11.2 };
 /** Taylor and Michael come in and stand either side of the dog, facing us like a group photo. */
-export const TAYLOR_SPOT = { x: 35.1, y: 33.5 };
-export const MICHAEL_SPOT = { x: 38.4, y: 33.5 };
+export const TAYLOR_SPOT = { x: 35.6, y: 8.9 };
+export const MICHAEL_SPOT = { x: 33.2, y: 8.9 };
 
-/** Short dark-brown hair, black shirt. */
+/** Christmas sweaters: Taylor in red with a white stripe, Michael in green with a red one. */
 const TAYLOR: CharacterPalette = {
-  skin: "#efc2a4", hair: "#4a3020", shirt: "#1e1e22", pants: "#3e4a5e", shoes: "#2a2a2e", hairStyle: "short",
+  skin: "#efc2a4", hair: "#4a3020", shirt: "#c62828", pants: "#3e4a5e", shoes: "#2a2a2e",
+  hairStyle: "short", sweaterPattern: "stripe", patternColor: "#f4f1ea",
 };
-/** Swept brown hair, round tortoiseshell glasses, navy striped shirt. */
 const MICHAEL: CharacterPalette = {
-  skin: "#f1c8ac", hair: "#6b4a2e", shirt: "#3e4a66", pants: "#2a2e38", shoes: "#2a2a2e",
-  hairStyle: "short", glasses: "#6a4a30", sweaterPattern: "stripe", patternColor: "#9aa6c0",
+  skin: "#f1c8ac", hair: "#6b4a2e", shirt: "#2f7a45", pants: "#2a2e38", shoes: "#2a2a2e",
+  hairStyle: "short", sweaterPattern: "stripe", patternColor: "#c62828",
 };
 
 const heads = new Map<string, HTMLImageElement>();
@@ -48,12 +48,12 @@ function drawWithHead(ctx: Ctx, x: number, y: number, pal: CharacterPalette, src
   ctx.drawImage(head, ox + 10 - head.width / 4, oy + 19 - head.height / 2, head.width / 2, head.height / 2);
 }
 
-/** Taylor and Michael inside the front door, facing us, Taylor holding up a sparkly gift card. */
+/** Taylor and Michael just right of the kitchen table, facing us, Taylor holding up a sparkly gift card. */
 export function drawVisitors(ctx: Ctx, P: number, t: number) {
   drawWithHead(ctx, TAYLOR_SPOT.x * P, TAYLOR_SPOT.y * P, TAYLOR, "/portraits/taylor-head.png");
   drawWithHead(ctx, MICHAEL_SPOT.x * P, MICHAEL_SPOT.y * P, MICHAEL, "/portraits/michael-head.png");
-  // gift card held up beside Taylor
-  const x = Math.round(TAYLOR_SPOT.x * P) - 15, y = Math.round(TAYLOR_SPOT.y * P) - 24;
+  // gift card held up beside Taylor, on his right
+  const x = Math.round(TAYLOR_SPOT.x * P) + 5, y = Math.round(TAYLOR_SPOT.y * P) - 24;
   rect(ctx, x - 1, y - 1, 12, 9, OUT);
   rect(ctx, x, y, 10, 7, "#c62828");
   rect(ctx, x + 4, y, 2, 7, "#ffd23f"); rect(ctx, x, y + 3, 10, 1, "#ffd23f"); // ribbon
