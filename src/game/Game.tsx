@@ -32,7 +32,7 @@ import { MOM_SPOT, NICK_SPOT, drawMom, drawNick } from "./family";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
-import { initAudio, playBark, playMomFart, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
+import { initAudio, playBark, playMomFart, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
 
 const SPEED = 7; // feet per second
 const STEPS_PER_FOOT = 1.3; // walk animation speed: fast little scurrying paws
@@ -530,7 +530,10 @@ export default function Game() {
       const camX = clamp(Math.round(player.x * P) - Math.round(viewW / 2), -PAD * P, Math.round((level.width + PAD) * P - viewW));
       const camY = clamp(Math.round(player.y * P) - Math.round(viewH / 2), -PAD * P, Math.round((level.depth + PAD) * P - viewH));
       const mx = MOM_SPOT.x * P, my = MOM_SPOT.y * P;
-      momOnScreen = levelId === "main" && mx > camX && mx < camX + viewW && my - 30 > camY && my < camY + viewH;
+      // she counts as in view only when her whole sprite is well inside the screen
+      const m = 12;
+      momOnScreen = levelId === "main" && mx - 12 > camX + m && mx + 12 < camX + viewW - m &&
+        my - 36 > camY + m && my < camY + viewH - m;
       ctx.setTransform(zoom, 0, 0, zoom, -camX * zoom, -camY * zoom);
       ctx.imageSmoothingEnabled = false;
 
@@ -684,7 +687,10 @@ export default function Game() {
       updatePeas(now);
       updateSquatch(dt, now);
       updateFox(dt, now);
-      if (!momOnScreen) momFartAt = null;
+      if (!momOnScreen) {
+        if (momFartAt !== null) stopMomFart(); // walked away: no fart sound off screen
+        momFartAt = null;
+      }
       else if (momFartAt === null) momFartAt = now + 4000;
       else if (now >= momFartAt) {
         momFartStart = now;

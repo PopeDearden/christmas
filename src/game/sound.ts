@@ -48,16 +48,23 @@ export function unlockAudio() {
   if (music.paused) void music.play().catch(() => {});
 }
 
-function play(name: string) {
+function play(name: string): AudioBufferSourceNode | null {
   const buf = buffers[name];
-  if (!ac || !buf || muted) return;
+  if (!ac || !buf || muted) return null;
   const src = ac.createBufferSource();
   src.buffer = buf;
   src.connect(ac.destination);
   src.start();
+  return src;
 }
 
 export const playMunch = () => play("munch");
 export const playBark = () => play("bark");
-export const playMomFart = () => play("momfart");
+let momFart: AudioBufferSourceNode | null = null;
+export const playMomFart = () => { momFart = play("momfart"); };
+/** Cut her fart off (she went out of view). */
+export const stopMomFart = () => {
+  try { momFart?.stop(); } catch { /* already finished */ }
+  momFart = null;
+};
 export const playPoop = () => play("poop");
