@@ -548,12 +548,14 @@ export default function Game() {
     raf = requestAnimationFrame(loop);
     window.addEventListener("resize", resize);
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", unlockAudio);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", unlockAudio);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };

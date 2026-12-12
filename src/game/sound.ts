@@ -3,6 +3,7 @@
 // munch.m4a: "munching on a cucumber" by leafs67 (#379345), trimmed to 5.0s–5.8s.
 // bark.m4a: "small dog barking" by vlatkoblazek (#261020), trimmed to 6.97s–7.37s (starts right on the bark).
 // poop.m4a: "fart 3" by timtube (#61055).
+// music.m4a: "Christmas Treats", supplied by the user; loops for the whole game.
 
 let ac: AudioContext | null = null;
 const buffers: Record<string, AudioBuffer> = {};
@@ -22,10 +23,19 @@ export function initAudio() {
   for (const name of ["munch", "bark", "poop"]) load(name);
 }
 
+let music: HTMLAudioElement | null = null;
+
 /** Browsers only allow audio after a user gesture; call this from a key/click handler. */
 export function unlockAudio() {
   initAudio();
   if (ac!.state === "suspended") void ac!.resume();
+  // background song, on repeat, a little quieter than the sound effects
+  if (!music) {
+    music = new Audio("/sounds/music.m4a");
+    music.loop = true;
+    music.volume = 0.35;
+  }
+  if (music.paused) void music.play().catch(() => {});
 }
 
 function play(name: string) {
