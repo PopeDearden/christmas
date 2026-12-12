@@ -196,17 +196,26 @@ export default function Game() {
     });
 
     // --- pooping where everyone can see it
-    let scoot: { x: number; y: number; until: number } | null = null;
-    const doPoop = (now: number) => {
+    let scoot: { x: number; y: number; until: number; manual: boolean } | null = null;
+    /** manual = pressed P: poop without touching the pea tummy. */
+    const doPoop = (now: number, manual: boolean) => {
       squatUntil = now + SQUAT_MS;
       const back = { up: [0, 0.6], down: [0, -0.3], left: [0.9, 0], right: [-0.9, 0] }[player.dir];
       poops.push({ x: player.x + back[0], y: player.y + back[1], level: levelId });
       playPoop();
-      poopAt = null;
-      shownSeconds = null;
-      bar = 0;
       scoot = null;
-      pushHud();
+      if (!manual) {
+        poopAt = null;
+        shownSeconds = null;
+        bar = 0;
+        pushHud();
+      }
+    };
+    /** Scoot somewhere visible if walls or furniture would hide her, then poop. */
+    const startPoop = (now: number, manual: boolean) => {
+      const spot = findVisibleSpot(player.x, player.y);
+      if (spot) scoot = { ...spot, until: now + 1500, manual };
+      else doPoop(now, manual);
     };
     /** Would something drawn in front of her (a wall face or tall furniture) cover the dog at (x, y)? */
     const covered = (x: number, y: number) => level.solids.some((s) =>
@@ -250,10 +259,7 @@ export default function Game() {
           pushHud();
         }
         if (now >= poopAt && !scoot && player.z <= groundAt(player.x, player.y, player.z) + 0.01) {
-          // if a wall or furniture in front would hide her, scoot somewhere visible first
-          const spot = findVisibleSpot(player.x, player.y);
-          if (spot) scoot = { ...spot, until: now + 1500 };
-          else doPoop(now);
+          startPoop(now, false);
         }
       }
     };
@@ -278,6 +284,12 @@ export default function Game() {
         if (e.repeat) return;
         playBark(); // every press barks, even mid-air
         if (player.z <= g + 0.01 && performance.now() >= squatUntil) player.vz = JUMP_V;
+        return;
+      }
+      if ((e.key === "p" || e.key === "P") && !e.repeat) {
+        const now = performance.now();
+        const onGround = player.z <= groundAt(player.x, player.y, player.z) + 0.01;
+        if (onGround && !scoot && now >= squatUntil) startPoop(now, true);
         return;
       }
       if (KEYS[e.key]) {
@@ -308,7 +320,7 @@ export default function Game() {
         const sx = scoot.x - player.x, sy = scoot.y - player.y;
         const d = Math.hypot(sx, sy);
         if (d < 0.15 || now > scoot.until) {
-          doPoop(now);
+          doPoop(now, scoot.manual);
           return;
         }
         const stepLen = Math.min(d, SPEED * dt);

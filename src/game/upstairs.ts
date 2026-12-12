@@ -189,7 +189,7 @@ function build() {
   // rugs
   rug(ctx, 2.5, 5.5, 8, 7, "#3f5f7a", "#2b3f52", "#d8c9a3", "#d8c9a3"); // NW bedroom
   rug(ctx, 54, 23.5, 9, 6, "#9e2b2b", "#e9dcc0", "#2f5a3c", "#d9b25c"); // loft
-  rug(ctx, 55.5, 4, 4, 7.5, "#e9dcc0", "#7a5a3c", "#c7b590", "#cdb98e"); // master
+  rug(ctx, 57.4, 2.3, 10.6, 8.6, "#e9dcc0", "#7a5a3c", "#c7b590", "#cdb98e"); // master, centered under the bed
   // soft shading under walls
   for (const s of upSolids) {
     if (s.kind !== "wall") continue;
