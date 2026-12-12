@@ -96,6 +96,14 @@ export default function Game() {
     }
     let levelId: LevelId = "main";
     level = LEVELS.main;
+    // dev only: ?floor=upstairs|basement picks the starting floor (pair with ?at=x,y)
+    if (process.env.NODE_ENV !== "production") {
+      const f = new URLSearchParams(window.location.search).get("floor");
+      if (f === "upstairs" || f === "basement") {
+        levelId = f;
+        level = LEVELS[f];
+      }
+    }
     // fade to black, swap floors at the darkest point, fade back in
     const FADE_MS = 400;
     let fade: { start: number; swap: () => void; swapped: boolean } | null = null;
@@ -226,6 +234,9 @@ export default function Game() {
       canvas.style.width = `${window.innerWidth}px`;
       canvas.style.height = `${window.innerHeight}px`;
       zoom = Math.max(2, Math.round(canvas.width / (VIEW_FEET * P)));
+      // dev only: ?zoom=N forces the zoom (e.g. 1 or 2 to see a whole floor)
+      const forced = process.env.NODE_ENV !== "production" && Number(new URLSearchParams(window.location.search).get("zoom"));
+      if (forced) zoom = forced;
     };
 
     const onKeyDown = (e: KeyboardEvent) => {

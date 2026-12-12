@@ -460,6 +460,48 @@ export function stairs(ctx: Ctx, s: Solid, t: number) {
   bow(ctx, X + 1, ry - 5);
 }
 
+// ------------------------------------------------------------- bedrooms
+
+/**
+ * Bed seen from above with its headboard against the west or east wall:
+ * pillows at the head, a folded-back sheet, then a blanket in `s.color`.
+ */
+export function bed(ctx: Ctx, s: Solid, head: "W" | "E") {
+  const { X, Y, W, H, L } = bounds(s);
+  shadow(ctx, X, Y, W, H);
+  const ty = Y - L;
+  rect(ctx, X - 1, ty - 1, W + 2, H + L + 2, OUT);
+  rect(ctx, X, Y + H - L, W, L, WALNUT[2]); // frame front
+  rect(ctx, X, ty, W, H, WHITE[1]); // mattress top
+  // blanket covers the foot two-thirds, with a folded sheet edge
+  const hb = 4, pillowW = Math.max(6, Math.round(W * 0.2));
+  const bx = head === "W" ? X + hb + pillowW + 3 : X;
+  const bw = W - hb - pillowW - 3;
+  rect(ctx, bx, ty, bw, H, s.color);
+  rect(ctx, bx, ty + H - 2, bw, 2, shadeOf(s.color));
+  rect(ctx, head === "W" ? bx : bx + bw - 2, ty, 2, H, WHITE[0]); // sheet fold
+  for (let yy = ty + 3; yy < ty + H - 3; yy += 4) rect(ctx, bx + 3, yy, bw - 6, 1, "rgba(255,255,255,0.12)");
+  // pillows
+  const px0 = head === "W" ? X + hb + 1 : X + W - hb - pillowW - 1;
+  const ph = Math.floor((H - 4) / 2);
+  for (const py of [ty + 2, ty + 2 + ph + 1]) {
+    rect(ctx, px0 - 1, py - 1, pillowW + 2, ph + 1, OUT);
+    rect(ctx, px0, py, pillowW, ph - 1, WHITE[0]);
+    rect(ctx, px0, py + ph - 2, pillowW, 1, WHITE[2]);
+  }
+  // tall headboard
+  const hx = head === "W" ? X : X + W - hb;
+  rect(ctx, hx - 1, ty - 8, hb + 2, H + 9, OUT);
+  rect(ctx, hx, ty - 7, hb, H + 7, WALNUT[1]);
+  rect(ctx, hx, ty - 7, hb, 1, WALNUT[0]);
+}
+
+function shadeOf(c: string) {
+  const n = parseInt(c.slice(1), 16);
+  const d = (v: number) => Math.max(0, Math.round(v * 0.75));
+  return `rgb(${d(n >> 16)},${d((n >> 8) & 255)},${d(n & 255)})`;
+}
+
 // ------------------------------------------------------- office and bath
 
 export function bookshelf(ctx: Ctx, s: Solid) {

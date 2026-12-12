@@ -17,13 +17,15 @@ export type Solid = Rect & {
   collide?: boolean;
   /** Lies on the floor (like stairs): drawn with the ground, never over the player. */
   flat?: boolean;
+  /** Override whether a wall shows outside siding (true) or indoor wallpaper (false). */
+  exterior?: boolean;
 };
 
 export type Floor = Rect & {
   color: string;
   label?: string;
   /** Floor texture used by the ground layer. */
-  tex: "wood" | "darkwood" | "tile" | "smalltile" | "slate" | "concrete";
+  tex: "wood" | "darkwood" | "tile" | "smalltile" | "slate" | "concrete" | "carpet";
 };
 
 export const HOUSE_WIDTH = 48;

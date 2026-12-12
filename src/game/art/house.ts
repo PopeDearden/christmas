@@ -4,6 +4,7 @@ import type { Solid } from "../houseMap";
 import { box, now, px, type Ctx } from "./draw";
 import { drawTree } from "./decor";
 import * as F from "./furniture";
+import { drawStairsDown } from "../upstairs";
 import { drawClosets, drawDiagWall, drawFrontDoor, drawGarageDoor, drawGlassDoor, drawWall } from "./walls";
 
 export { drawGround } from "./tiles";
@@ -19,6 +20,9 @@ const SPRITES: Record<string, Drawer> = {
   diagWall: (c, s) => drawDiagWall(c, s, false),
   pantryDoor: (c, s) => drawDiagWall(c, s, true),
   hidden: () => {},
+  stairsDown: (c, s) => drawStairsDown(c, s),
+  bedW: (c, s) => F.bed(c, s, "W"),
+  bedE: (c, s) => F.bed(c, s, "E"),
   tree: drawTree,
   fireplace: F.fireplace,
   sideboard: F.sideboard,

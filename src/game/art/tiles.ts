@@ -47,7 +47,7 @@ function tiles(ctx: Ctx, x: number, y: number, w: number, h: number, size: numbe
   }
 }
 
-function floorTex(ctx: Ctx, f: Floor, i: number) {
+export function floorTex(ctx: Ctx, f: Floor, i: number) {
   const x = px(f.x), y = px(f.y), w = px(f.x + f.w) - x, h = px(f.y + f.h) - y;
   ctx.save();
   ctx.beginPath();
@@ -58,6 +58,7 @@ function floorTex(ctx: Ctx, f: Floor, i: number) {
   else if (t === "tile") tiles(ctx, x, y, w, h, 12, ["#ece6d8", "#e8e1d2", "#efe9dc"], "#c6bba6", 7 + i);
   else if (t === "smalltile") tiles(ctx, x, y, w, h, 6, ["#e9f0f4", "#e3ebf0", "#f0f5f8"], "#b9c7cf", 9 + i);
   else if (t === "concrete") concrete(ctx, x, y, w, h, 13 + i);
+  else if (t === "carpet") carpet(ctx, x, y, w, h, f.color, 17 + i);
   else tiles(ctx, x, y, w, h, 10, ["#7c7f84", "#74777c", "#83868a", "#6d7075"], "#55585c", 3 + i);
   ctx.restore();
 }
@@ -74,8 +75,16 @@ function concrete(ctx: Ctx, x: number, y: number, w: number, h: number, seed: nu
   disc(ctx, x + Math.floor(w * 0.7), y + Math.floor(h * 0.55), 10, 4, "rgba(60,60,60,0.12)");
 }
 
+function carpet(ctx: Ctx, x: number, y: number, w: number, h: number, base: string, seed: number) {
+  const r = rng(seed);
+  rect(ctx, x, y, w, h, base);
+  for (let i = 0; i < (w * h) / 5; i++) {
+    rect(ctx, x + Math.floor(r() * w), y + Math.floor(r() * h), 1, 1, r() < 0.5 ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)");
+  }
+}
+
 /** Rectangular rug with a border pattern. */
-function rug(
+export function rug(
   ctx: Ctx, fx: number, fy: number, fw: number, fh: number,
   field: string, border: string, inner: string, accent: string,
 ) {

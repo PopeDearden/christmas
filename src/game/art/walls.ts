@@ -22,7 +22,7 @@ export const bounds = (s: Solid): Box => {
 
 /** Outer south walls are seen from outside, so they get siding. */
 const isExterior = (s: Solid) =>
-  s.w > s.h && (s.y >= 34 || (s.y >= 23.9 && s.x + s.w <= 31.1));
+  s.exterior ?? (s.w > s.h && (s.y >= 34 || (s.y >= 23.9 && s.x + s.w <= 31.1)));
 
 /** A plain wall face: wallpaper with baseboard, or siding outside. */
 export function wallFace(ctx: Ctx, x: number, y: number, w: number, h: number, exterior: boolean) {

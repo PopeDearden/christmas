@@ -20,12 +20,12 @@ export const PEA_SPOTS: { level: PeaLevel; x: number; y: number; z?: number }[] 
   { level: "main", x: 32.7, y: 30.5 }, // half bath
   { level: "main", x: 43, y: 30.8, z: 0.9 }, // on top of the office desk: jump up to get it
   // upstairs
-  { level: "upstairs", x: 5, y: 4.5, z: 1.2 }, // on the bed: jump up
-  { level: "upstairs", x: 1.5, y: 14.5 }, // south-west corner
-  { level: "upstairs", x: 22.5, y: 2 }, // north-east corner
-  { level: "upstairs", x: 15, y: 2.6 }, // beside the dresser
-  { level: "upstairs", x: 9, y: 14.6 }, // along the south wall
-  { level: "upstairs", x: 21, y: 14.8 }, // tucked below the stairwell
+  { level: "upstairs", x: 3.7, y: 8.9, z: 1.2 }, // on the NW bedroom's bed: jump up
+  { level: "upstairs", x: 45, y: 3.6 }, // deep in the walk-in closet
+  { level: "upstairs", x: 37, y: 10 }, // master bath, between the tub and vanity
+  { level: "upstairs", x: 56, y: 13.5 }, // master bedroom, by the bath door
+  { level: "upstairs", x: 4, y: 19 }, // laundry room
+  { level: "upstairs", x: 44, y: 34.5 }, // SE bedroom, by the window
   // basement
   { level: "basement", x: 2.5, y: 16.5 }, // south-west corner
   { level: "basement", x: 6.5, y: 9.2, z: 1 }, // on the couch: jump up
