@@ -18,8 +18,8 @@ export const YARD_DEPTH = 64;
 const HOUSE = { x: 34, y: 50, w: 47.8, h: 14 };
 export const DECK = { x: 52.7, y: 40.3, w: 19.4, h: 9.7 };
 const DECK_STAIRS = { x: 72.1, y: 40.5, w: 3.9, h: 4.4 };
-/** Square hot tub on the deck, between the stairs and the house. */
-const HOT_TUB = { x: 66.4, y: 45, w: 5.3, h: 4.7 };
+/** Square hot tub on the ground beside the deck, between the deck stairs and the house. */
+const HOT_TUB = { x: 72.6, y: 45.3, w: 5, h: 4.5 };
 const GREEN = { x: 38.2, y: 44, w: 14.3, h: 6 };
 
 /** Back through the sliding doors (deck's south edge). */
@@ -76,6 +76,12 @@ export const yardSolids: Solid[] = [
     kind: "wall", color: "#f4f1ea", height: 1, art: "railing",
   },
   { ...HOT_TUB, kind: "furniture", color: "#5b4a3a", height: 1.1, art: "hotTub", label: "Hot Tub" },
+  // patio set on the deck: a table with four chairs around it
+  thing("Patio Table", 57.3, 43.6, 3.6, 3, "#2b2e33", 1, "patioTable"),
+  thing("Patio Chair", 58.1, 41.3, 2, 1.6, "#2b2e33", 1, "patioChairS"),
+  thing("Patio Chair", 58.1, 47, 2, 1.6, "#2b2e33", 1, "patioChairN"),
+  thing("Patio Chair", 55, 44.2, 1.6, 1.9, "#2b2e33", 1, "patioChairE"),
+  thing("Patio Chair", 61.6, 44.2, 1.6, 1.9, "#2b2e33", 1, "patioChairW"),
   { ...DECK_STAIRS, kind: "furniture", color: "#8a6a4a", height: 0, art: "deckStairs", collide: false, flat: true },
   // raised garden beds: two staggered columns on gravel by the west fence
   ...[0, 1, 2, 3].map((r) => thing("Garden Bed", 14.6, 36.6 + r * 5.2, 3.2, 4.2, "#8a5a34", 0.8, "gardenBed")),
@@ -368,4 +374,41 @@ export function drawHotTub(ctx: Ctx, s: Solid, t: number) {
     ctx.fillRect(sx, sy, 3, 2);
     ctx.fillRect(sx + 1, sy - 2, 2, 2);
   }
+}
+
+/** Round black metal patio table with a dusting of snow. */
+export function drawPatioTable(ctx: Ctx, s: Solid) {
+  const { X, Y, W, H, L } = box(s);
+  const cx = X + Math.floor(W / 2), cy = Y - L + Math.floor(H / 2);
+  rect(ctx, cx - 4, Y + H - 2, 10, 2, "rgba(40,20,10,0.25)"); // shadow
+  rect(ctx, cx - 1, cy, 2, L + Math.floor(H / 2), "#1c1e22"); // pedestal
+  rect(ctx, cx - 4, Y + H - 2, 8, 1, "#1c1e22"); // foot
+  const rx = Math.floor(W / 2), ry = Math.floor(H / 2);
+  for (let dy = -ry - 1; dy <= ry + 1; dy++) { // outlined round top
+    const half = Math.round((rx + 1) * Math.sqrt(Math.max(0, 1 - (dy * dy) / ((ry + 1) * (ry + 1)))));
+    rect(ctx, cx - half, cy + dy, half * 2, 1, OUT);
+  }
+  for (let dy = -ry; dy <= ry; dy++) {
+    const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry))));
+    rect(ctx, cx - half, cy + dy, half * 2, 1, dy < -ry / 2 ? "#3d4148" : "#2b2e33");
+    for (let xx = cx - half + 1; xx < cx + half; xx += 3) rect(ctx, xx, cy + dy, 1, 1, "#1f2125"); // mesh
+  }
+  rect(ctx, cx - 5, cy - 2, 6, 1, "#eef3f8"); // snow dusting
+  rect(ctx, cx + 1, cy + 2, 4, 1, "#eef3f8");
+}
+
+/** Black metal patio chair; `facing` is the side its seat faces (toward the table). */
+export function drawPatioChair(ctx: Ctx, s: Solid, facing: "N" | "S" | "E" | "W") {
+  const { X, Y, W, H, L } = box(s);
+  rect(ctx, X + 1, Y + H, W, 1, "rgba(40,20,10,0.22)");
+  const sy = Y - L + 2; // seat top
+  rect(ctx, X - 1, sy - 1, W + 2, H + L - 1, OUT);
+  rect(ctx, X, Y + H - L + 1, W, L - 2, "#1c1e22"); // legs/front
+  rect(ctx, X, sy, W, H - 2, "#3d4148"); // seat
+  rect(ctx, X + 2, sy + 2, W - 4, 1, "#eef3f8"); // snow on the seat
+  // backrest on the side away from the table, drawn taller
+  if (facing === "S") { rect(ctx, X - 1, sy - 7, W + 2, 6, OUT); rect(ctx, X, sy - 6, W, 4, "#2b2e33"); }
+  if (facing === "N") { rect(ctx, X - 1, Y + H - 8, W + 2, 6, OUT); rect(ctx, X, Y + H - 7, W, 4, "#2b2e33"); }
+  if (facing === "E") { rect(ctx, X - 1, sy - 6, 3, H + 4, OUT); rect(ctx, X, sy - 5, 1, H + 2, "#2b2e33"); }
+  if (facing === "W") { rect(ctx, X + W - 2, sy - 6, 3, H + 4, OUT); rect(ctx, X + W - 1, sy - 5, 1, H + 2, "#2b2e33"); }
 }

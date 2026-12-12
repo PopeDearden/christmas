@@ -39,5 +39,5 @@ export const PEA_SPOTS: { level: PeaLevel; x: number; y: number; z?: number }[] 
   { level: "yard", x: 41.5, y: 47.5 }, // on the putting green
   { level: "yard", x: 72.3, y: 3.2 }, // behind a Christmas tree by the back fence
   { level: "yard", x: 7, y: 47 }, // west side, past the garden beds
-  { level: "yard", x: 62, y: 45.5 }, // on the deck
+  { level: "yard", x: 67, y: 47.5 }, // on the deck
 ];
