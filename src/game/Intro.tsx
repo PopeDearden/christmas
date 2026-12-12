@@ -125,7 +125,6 @@ export default function Intro({ onStart }: { onStart: () => void }) {
           <div style={{ fontSize: 24, color: "#d9b25c", fontWeight: "bold", marginBottom: 12 }}>How to play</div>
           <p style={{ margin: "0 0 10px" }}>
             🫛 Find all <b>12 pea pods</b> hidden around the house: <b>3 on each floor</b> and <b>3 out in the backyard</b>.
-            Peas fill your tummy, and when it&apos;s full… ruh roh.
           </p>
           <p style={{ margin: "0 0 14px" }}>
             🥓 Visit <b>Mom, Dad, Bubba, Nic and Garit</b>. Walk up to each of them and bark to get a bacon treat.

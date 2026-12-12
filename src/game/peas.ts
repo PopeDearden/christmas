@@ -1,6 +1,6 @@
 // Pea pods the doodle eats, and the poops that follow. Positions in feet.
 
-export const PEAS_PER_POOP = 6;
+export const PEAS_PER_POOP = 3;
 export const POOP_COUNTDOWN_MS = 3000;
 export const SQUAT_MS = 1200;
 export const EAT_RADIUS = 1.1; // feet from the dog's feet to a pea
