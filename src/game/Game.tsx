@@ -239,7 +239,10 @@ export default function Game() {
     const onBark = () => {
       if (nearGarit() && !garit.gaveBacon) {
         garit.gaveBacon = true;
-        bacon = { x: (player.x + garit.x) / 2, y: (player.y + garit.y) / 2 + 0.8 };
+        // drop it just beside the dog, not on her: a step off to her side, toward him
+        const dx = player.x - garit.x, dy = player.y - garit.y, d = Math.hypot(dx, dy) || 1;
+        const side = player.x <= garit.x ? 1 : -1; // whichever side has room toward him
+        bacon = { x: player.x - (dx / d) * 1 + (-dy / d) * 1.8 * side, y: player.y - (dy / d) * 1 + (dx / d) * 1.8 * side };
         treatThanksUntil = performance.now() + 1800;
       }
     };

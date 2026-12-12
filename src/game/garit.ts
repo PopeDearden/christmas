@@ -7,7 +7,7 @@ import { drawCharacter } from "./art/character";
 
 export const GARIT_PALETTE: CharacterPalette = {
   skin: "#f1c6a8", hair: "#9a6b45", shirt: "#c62828", pants: "#1f6b3a", shoes: "#f4f4f2",
-  hairStyle: "bald", sweaterPattern: "stripe", patternColor: "#2f8a4a", // head drawn custom below
+  hairStyle: "short", sweaterPattern: "stripe", patternColor: "#2f8a4a",
 };
 
 /** His kicking spot, and where shots land in the net (the goal opens west). */
@@ -142,93 +142,32 @@ export function drawSpeechBubble(ctx: Ctx, cx: number, bottom: number, text: str
   ctx.textBaseline = "alphabetic";
 }
 
-// ------------------------------------------------------------ Garit's own head
-
-const SKIN = "#f3c4a8", SKIN_SH = "#e2a88a", SKIN_OUT = "#9a5a44";
-const HAIR = ["#d8a868", "#b98650", "#946238", "#6e4526"]; // golden tips -> dark roots
-const CHEEK = "#ee9a8e", FRECKLE = "#c47a5c", BROW = "#7a5030", EYE_C = "#2a1a22";
-
-/** One row of pixels, [x, y, width] in sprite space (20×34, feet at (10, 32)). */
-type Row = [number, number, number];
-
-/** Big fluffy mop: lumpy curls along the top, golden on top and darker toward the roots. */
-const MOP_FRONT: Row[] = [
-  [6, 2, 3], [10, 2, 3], [4, 3, 12], [3, 4, 14], [3, 5, 14], [3, 6, 14],
-  [3, 7, 3], [14, 7, 3], [3, 8, 1], [16, 8, 1],
-];
-const MOP_SIDE: Row[] = [
-  [5, 2, 3], [9, 2, 3], [4, 3, 10], [3, 4, 12], [3, 5, 13], [3, 6, 12], [3, 7, 7], [3, 8, 5],
-  [3, 9, 4], [3, 10, 3], [3, 11, 2],
-];
-const MOP_BACK: Row[] = [
-  [5, 1, 3], [9, 1, 3], [12, 2, 2], [4, 2, 12], [3, 3, 14],
-  ...[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((y): Row => [2, y, 16]),
-  [3, 16, 14],
-];
-/** Fuller, rounder face than the stock sprite. */
-const FACE: Row[] = [
-  [5, 7, 10], [4, 8, 12], [3, 9, 14], [3, 10, 14], [3, 11, 14], [3, 12, 14], [3, 13, 14], [3, 14, 14],
-  [3, 15, 14], [4, 16, 12], [5, 17, 10], [7, 18, 6],
-];
-
-function fill(ctx: Ctx, ox: number, oy: number, rows: Row[], col: string, flip: boolean) {
-  for (const [x, y, w] of rows) rect(ctx, ox + (flip ? 20 - x - w : x), oy + y, w, 1, col);
-}
-function outline(ctx: Ctx, ox: number, oy: number, rows: Row[], col: string, flip: boolean) {
-  for (const [x, y, w] of rows) {
-    const xx = flip ? 20 - x - w : x;
-    rect(ctx, ox + xx - 1, oy + y, w + 2, 1, col);
-    rect(ctx, ox + xx, oy + y - 1, w, 3, col);
-  }
-}
-/** Shade a mop: golden highlights near the top, darker roots below, a few curl spirals. */
-function shadeMop(ctx: Ctx, ox: number, oy: number, rows: Row[], flip: boolean) {
-  for (const [x, y, w] of rows) {
-    const xx = flip ? 20 - x - w : x;
-    const c = y <= 3 ? HAIR[0] : y <= 5 ? HAIR[1] : y <= 8 ? HAIR[2] : HAIR[3];
-    rect(ctx, ox + xx, oy + y, w, 1, c);
-    for (let i = (y * 3) % 4; i < w; i += 4) rect(ctx, ox + xx + i, oy + y, 1, 1, y <= 4 ? "#ecc488" : HAIR[3]); // curls
-  }
-}
-
-/** Garit: stock body with his own head (round face, squinty smile, freckles, big curly mop). */
+/**
+ * Garit: the standard character sprite plus a few loose curls piled on top
+ * (the Gen Z curly-top look), and a curl or two dropping onto his forehead.
+ */
 export function drawGarit(ctx: Ctx, x: number, y: number, dir: Direction, walk: number) {
   drawCharacter(ctx, x, y, dir, walk, GARIT_PALETTE);
   const f = ((Math.floor(walk) % 4) + 4) % 4;
   const bob = walk > 0 && f % 2 === 1 ? -1 : 0;
   const ox = Math.round(x) - 10, oy = Math.round(y) - 32 + bob;
+  const hair = GARIT_PALETTE.hair, out = "#4a2e1c", dark = "#7a5234";
+  const flip = dir === "left";
+  const X = (sx: number, w = 1) => ox + (flip ? 20 - sx - w : sx);
+  // small round curls on the crown, poking just above the hairline
+  const curls: [number, number][] = dir === "down" || dir === "up"
+    ? [[5, 4], [8, 3], [11, 3], [14, 4]]
+    : [[6, 4], [9, 3], [12, 4]];
+  for (const [cx, cy] of curls) {
+    rect(ctx, X(cx, 3), oy + cy, 3, 3, out);
+    rect(ctx, X(cx + 1), oy + cy - 1, 1, 1, out);
+    rect(ctx, X(cx, 3) + (flip ? 0 : 0), oy + cy + 1, 3, 1, hair);
+    rect(ctx, X(cx + 1), oy + cy, 1, 2, hair);
+    rect(ctx, X(cx + 1), oy + cy + 1, 1, 1, dark); // curl center
+  }
   if (dir === "down") {
-    outline(ctx, ox, oy, FACE, SKIN_OUT, false);
-    rect(ctx, ox + 1, oy + 11, 2, 4, SKIN_OUT); rect(ctx, ox + 17, oy + 11, 2, 4, SKIN_OUT); // ears
-    rect(ctx, ox + 2, oy + 12, 1, 2, SKIN); rect(ctx, ox + 17, oy + 12, 1, 2, SKIN);
-    fill(ctx, ox, oy, FACE, SKIN, false);
-    fill(ctx, ox, oy, [[4, 16, 12], [5, 17, 10]], SKIN_SH, false); // jaw shading
-    // squinty smiling eyes under soft brows
-    rect(ctx, ox + 5, oy + 11, 3, 1, BROW); rect(ctx, ox + 12, oy + 11, 3, 1, BROW);
-    rect(ctx, ox + 5, oy + 13, 3, 1, EYE_C); rect(ctx, ox + 12, oy + 13, 3, 1, EYE_C);
-    rect(ctx, ox + 6, oy + 12, 1, 1, EYE_C); rect(ctx, ox + 13, oy + 12, 1, 1, EYE_C);
-    // nose, pink cheeks, freckles
-    rect(ctx, ox + 9, oy + 14, 2, 1, SKIN_SH); rect(ctx, ox + 10, oy + 13, 1, 1, SKIN_SH);
-    rect(ctx, ox + 4, oy + 14, 3, 2, CHEEK); rect(ctx, ox + 13, oy + 14, 3, 2, CHEEK);
-    for (const [fx, fy] of [[5, 14], [7, 14], [6, 15], [8, 13], [12, 13], [13, 15], [14, 14], [12, 15]]) {
-      rect(ctx, ox + fx, oy + fy, 1, 1, FRECKLE);
-    }
-    // closed-mouth smirk, higher on his right
-    rect(ctx, ox + 7, oy + 16, 5, 1, "#a8564a"); rect(ctx, ox + 12, oy + 15, 1, 1, "#a8564a");
-    // the mop, with a few curls tumbling over the forehead
-    outline(ctx, ox, oy, MOP_FRONT, OUT, false);
-    shadeMop(ctx, ox, oy, MOP_FRONT, false);
-    rect(ctx, ox + 7, oy + 7, 2, 1, HAIR[1]); rect(ctx, ox + 11, oy + 7, 2, 1, HAIR[1]); rect(ctx, ox + 12, oy + 8, 1, 1, HAIR[2]);
-  } else if (dir === "up") {
-    outline(ctx, ox, oy, MOP_BACK, OUT, false);
-    shadeMop(ctx, ox, oy, MOP_BACK, false);
-  } else {
-    // side view (sprite faces right; mirror for left): mop over the top and back of the head
-    const flip = dir === "left";
-    outline(ctx, ox, oy, MOP_SIDE, OUT, flip);
-    shadeMop(ctx, ox, oy, MOP_SIDE, flip);
-    const fx = (x0: number) => ox + (flip ? 19 - x0 : x0);
-    rect(ctx, fx(13), oy + 13, 1, 1, CHEEK); rect(ctx, fx(14), oy + 14, 1, 1, CHEEK);
-    rect(ctx, fx(12), oy + 13, 1, 1, FRECKLE); rect(ctx, fx(14), oy + 13, 1, 1, FRECKLE);
+    // a couple of curls tumbling onto the forehead
+    rect(ctx, X(7), oy + 10, 1, 2, hair); rect(ctx, X(8), oy + 11, 1, 1, out);
+    rect(ctx, X(11), oy + 10, 1, 1, hair); rect(ctx, X(12), oy + 10, 1, 2, out);
   }
 }
