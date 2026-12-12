@@ -190,7 +190,6 @@ export default function Game() {
       }
     };
     const held = new Set<string>();
-    let running = false;
     // ---- the ending: doorbell → dogs go nuts → run to the front door → gift card
     let ending: "none" | "bell" | "toDoor" | "atDoor" = "none";
     let endAt = 0;
@@ -202,7 +201,6 @@ export default function Game() {
           ending = "bell";
           endAt = now;
           held.clear();
-          running = false;
           playDoorbell();
           setDialog({ name: "", portrait: "", text: "🔔 Ding-dong! Someone's at the door!" });
         }
@@ -248,7 +246,6 @@ export default function Game() {
       }
     };
     let shownSign: string | null = null;
-    let lastTap = { dir: "", at: 0 };
     let zoom = 3; // screen pixels per art pixel (integer keeps pixels crisp)
     let last = performance.now();
 
@@ -516,22 +513,14 @@ export default function Game() {
         return;
       }
       if (KEYS[e.key]) {
-        // Minecraft-style sprint: tap a direction twice quickly and hold to run
-        if (!e.repeat) {
-          const dirKey = KEYS[e.key].join(",");
-          const t = performance.now();
-          if (dirKey === lastTap.dir && t - lastTap.at < 300) running = true;
-          lastTap = { dir: dirKey, at: t };
-        }
         held.add(e.key);
         e.preventDefault();
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       held.delete(e.key);
-      if (![...held].some((k) => KEYS[k])) running = false; // let go of every direction: back to walking
     };
-    const onBlur = () => { held.clear(); running = false; };
+    const onBlur = () => { held.clear(); };
 
     const step = (dt: number, now: number) => {
       // jumping / falling: land on the floor or on furniture she's over
@@ -585,7 +574,7 @@ export default function Game() {
       if (dx) player.dir = dx < 0 ? "left" : "right";
       else player.dir = dy < 0 ? "up" : "down";
       const len = Math.hypot(dx, dy);
-      const speed = running ? SPEED * 1.8 : SPEED;
+      const speed = SPEED * 1.8; // always running
       const mx = (dx / len) * speed * dt, my = (dy / len) * speed * dt;
       // resolve each axis separately so you slide along walls
       if (!blocked(player.x + mx, player.y, player.z)) player.x += mx;
