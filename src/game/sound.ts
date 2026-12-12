@@ -84,3 +84,23 @@ export const stopMomFart = () => {
   momFart = null;
 };
 export const playPoop = () => play("poop");
+
+/** "Ding-dong": a two-note doorbell chime, synthesized (no file). */
+export function playDoorbell() {
+  if (!ac || muted) return;
+  const now = ac.currentTime;
+  for (const [freq, at] of [[659.3, 0], [523.3, 0.45]] as const) {
+    for (const [mult, vol] of [[1, 0.35], [2, 0.08], [3, 0.04]] as const) { // bell-ish overtones
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = "sine";
+      o.frequency.value = freq * mult;
+      g.gain.setValueAtTime(0, now + at);
+      g.gain.linearRampToValueAtTime(vol, now + at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, now + at + 1.4);
+      o.connect(g).connect(ac.destination);
+      o.start(now + at);
+      o.stop(now + at + 1.5);
+    }
+  }
+}

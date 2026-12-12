@@ -1,0 +1,73 @@
+// The ending: once every pea and every bacon treat is found, the doorbell rings,
+// the dogs go nuts, and the dog runs to the front door, where Taylor and Michael
+// are waiting outside with a gift card.
+import type { CharacterPalette } from "./art/types";
+import { OUT, rect, type Ctx } from "./art/draw";
+import { drawCharacter } from "./art/character";
+
+/** Where the gift card link goes (placeholder until codes + per-person links exist). */
+export const GIFT_URL = "https://www.google.com";
+
+/** Just inside the front door (main floor feet); the door is at x 35.25–38.25, y 34.5. */
+export const DOOR_SPOT = { x: 36.75, y: 33.4 };
+/** Taylor and Michael stand outside on the front step. */
+export const TAYLOR_SPOT = { x: 35.6, y: 36.4 };
+export const MICHAEL_SPOT = { x: 38, y: 36.4 };
+
+/** Short dark-brown hair, black shirt. */
+const TAYLOR: CharacterPalette = {
+  skin: "#efc2a4", hair: "#4a3020", shirt: "#1e1e22", pants: "#3e4a5e", shoes: "#2a2a2e", hairStyle: "short",
+};
+/** Swept brown hair, round tortoiseshell glasses, navy striped shirt. */
+const MICHAEL: CharacterPalette = {
+  skin: "#f1c8ac", hair: "#6b4a2e", shirt: "#3e4a66", pants: "#2a2e38", shoes: "#2a2a2e",
+  hairStyle: "short", glasses: "#6a4a30", sweaterPattern: "stripe", patternColor: "#9aa6c0",
+};
+
+/** Taylor and Michael on the step, Taylor holding up a sparkly gift card. */
+export function drawVisitors(ctx: Ctx, P: number, t: number) {
+  drawCharacter(ctx, TAYLOR_SPOT.x * P, TAYLOR_SPOT.y * P, "up", 0, TAYLOR);
+  drawCharacter(ctx, MICHAEL_SPOT.x * P, MICHAEL_SPOT.y * P, "up", 0, MICHAEL);
+  // gift card held up over Taylor's shoulder
+  const x = Math.round(TAYLOR_SPOT.x * P) + 5, y = Math.round(TAYLOR_SPOT.y * P) - 34;
+  rect(ctx, x - 1, y - 1, 12, 9, OUT);
+  rect(ctx, x, y, 10, 7, "#c62828");
+  rect(ctx, x + 4, y, 2, 7, "#ffd23f"); rect(ctx, x, y + 3, 10, 1, "#ffd23f"); // ribbon
+  if (Math.floor(t / 250) % 2) { rect(ctx, x + 11, y - 3, 1, 3, "#ffffff"); rect(ctx, x + 10, y - 2, 3, 1, "#ffffff"); }
+}
+
+/** Grid path (0.5 ft cells) from (sx, sy) to (tx, ty) avoiding `blocked`; returns waypoints. */
+export function findPath(
+  sx: number, sy: number, tx: number, ty: number, w: number, h: number, blocked: (x: number, y: number) => boolean,
+): { x: number; y: number }[] {
+  const C = 0.5, cols = Math.ceil(w / C), rows = Math.ceil(h / C);
+  const idx = (cx: number, cy: number) => cy * cols + cx;
+  const start = [Math.floor(sx / C), Math.floor(sy / C)], goal = [Math.floor(tx / C), Math.floor(ty / C)];
+  const prev = new Int32Array(cols * rows).fill(-2);
+  const q: number[] = [idx(start[0], start[1])];
+  prev[q[0]] = -1;
+  for (let head = 0; head < q.length; head++) {
+    const cur = q[head], cx = cur % cols, cy = Math.floor(cur / cols);
+    if (cx === goal[0] && cy === goal[1]) break;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+      const ni = idx(nx, ny);
+      if (prev[ni] !== -2) continue;
+      if (blocked(nx * C + C / 2, ny * C + C / 2)) continue;
+      if (dx && dy && (blocked(cx * C + C / 2 + dx * C, cy * C + C / 2) || blocked(cx * C + C / 2, cy * C + C / 2 + dy * C))) continue;
+      prev[ni] = cur;
+      q.push(ni);
+    }
+  }
+  const out: { x: number; y: number }[] = [];
+  let cur = idx(goal[0], goal[1]);
+  if (prev[cur] === -2) return [{ x: tx, y: ty }]; // unreachable: just head straight there
+  while (cur !== -1) {
+    out.push({ x: (cur % cols) * C + C / 2, y: Math.floor(cur / cols) * C + C / 2 });
+    cur = prev[cur];
+  }
+  out.reverse();
+  out[out.length - 1] = { x: tx, y: ty };
+  return out.filter((_, i) => i % 2 === 0 || i === out.length - 1); // thin the waypoints
+}

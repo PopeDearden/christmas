@@ -32,7 +32,8 @@ import { MOM_SPOT, NICK_SPOT, drawMom, drawNick } from "./family";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
-import { initAudio, playBark, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
+import { DOOR_SPOT, GIFT_URL, drawVisitors, findPath } from "./ending";
+import { initAudio, playBark, playDoorbell, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
 
 const SPEED = 7; // feet per second
 const STEPS_PER_FOOT = 1.3; // walk animation speed: fast little scurrying paws
@@ -190,6 +191,62 @@ export default function Game() {
     };
     const held = new Set<string>();
     let running = false;
+    // ---- the ending: doorbell → dogs go nuts → run to the front door → gift card
+    let ending: "none" | "bell" | "toDoor" | "atDoor" = "none";
+    let endAt = 0;
+    let doorPath: { x: number; y: number }[] = [];
+    const allFound = () => peas.every((p) => p.eaten) && baconCount >= givers.length;
+    const updateEnding = (dt: number, now: number) => {
+      if (ending === "none") {
+        if (allFound() && !fade && poopAt === null && now >= squatUntil) {
+          ending = "bell";
+          endAt = now;
+          held.clear();
+          running = false;
+          playDoorbell();
+          setDialog({ name: "", portrait: "", text: "🔔 Ding-dong! Someone's at the door!" });
+        }
+        return;
+      }
+      if (ending === "bell") {
+        // the dogs lose it: bark and hop for a moment
+        if (player.z <= 0.01 && player.vz === 0) player.vz = 7;
+        if (Math.floor((now - endAt) / 350) !== Math.floor((now - endAt - dt * 1000) / 350)) playBark();
+        if (now - endAt > 1600 && !fade) {
+          ending = "toDoor";
+          if (levelId !== "main") {
+            // run back down/up to the main floor first
+            goTo("main", levelId === "upstairs" ? FROM_UPSTAIRS : levelId === "basement" ? FROM_BASEMENT : FROM_YARD, "down");
+          }
+          doorPath = [];
+        }
+        return;
+      }
+      if (ending === "toDoor") {
+        if (fade || levelId !== "main") return;
+        if (!doorPath.length) {
+          doorPath = findPath(player.x, player.y, DOOR_SPOT.x, DOOR_SPOT.y, HOUSE_WIDTH, HOUSE_DEPTH, (x, y) => blocked(x, y, 0));
+          if (Math.random() < 0.5) playBark();
+        }
+        const wp = doorPath[0];
+        const dx = wp.x - player.x, dy = wp.y - player.y, d = Math.hypot(dx, dy);
+        const st = Math.min(d, SPEED * 1.8 * dt); // sprinting!
+        if (d < 0.2) {
+          doorPath.shift();
+          if (!doorPath.length) {
+            ending = "atDoor";
+            player.dir = "down";
+            player.walk = 0;
+            setDialog({ name: "Taylor & Michael", portrait: "/portraits/taylor.png", text: "Merry Christmas! We have a gift card for you!" });
+          }
+          return;
+        }
+        player.x += (dx / d) * st;
+        player.y += (dy / d) * st;
+        player.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down";
+        player.walk += st * STEPS_PER_FOOT;
+      }
+    };
     let shownSign: string | null = null;
     let lastTap = { dir: "", at: 0 };
     let zoom = 3; // screen pixels per art pixel (integer keeps pixels crisp)
@@ -302,6 +359,7 @@ export default function Game() {
         }
       }
       // dialog box with the speaker's portrait while she's near someone
+      if (ending !== "none") return; // the ending owns the dialog box now
       const g = givers.find((gv) => near(gv) || (gv.level === levelId && now < gv.thanksUntil));
       const text = !g ? "" : now < g.thanksUntil ? "Here you go!" : g.gave ? "No more treats" : "Want a treat?";
       const key = g ? `${g.name}|${text}` : "";
@@ -408,6 +466,22 @@ export default function Game() {
 
     const onKeyDown = (e: KeyboardEvent) => {
       unlockAudio();
+      if (ending === "atDoor" && e.code === "Space" && !e.repeat) {
+        e.preventDefault();
+        window.open(GIFT_URL, "_blank");
+        return;
+      }
+      if (ending !== "none") { e.preventDefault(); return; } // the dogs are busy now
+      if (e.key === "\\" && !e.repeat) { // secret test shortcut: find every pea and treat at once
+        for (const p of peas) p.eaten = true;
+        for (const g of givers) g.gave = true;
+        baconCount = givers.length;
+        bar = 0;
+        poopAt = null;
+        shownSeconds = null;
+        pushHud();
+        return;
+      }
       if (e.code === "Space") {
         e.preventDefault();
         const g = groundAt(player.x, player.y, player.z);
@@ -606,6 +680,9 @@ export default function Game() {
         const lift = 2.2 + Math.sin(k * Math.PI) * 2;
         items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
       }
+      if (levelId === "main" && (ending === "toDoor" || ending === "atDoor")) {
+        items.push({ depth: 36.4, draw: () => drawVisitors(ctx, P, now) });
+      }
       if (levelId === "main") {
         items.push({ depth: 7.8, draw: () => drawMom(ctx, MOM_SPOT.x * P, MOM_SPOT.y * P, now, momFartStart) });
       }
@@ -732,7 +809,16 @@ export default function Game() {
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!fade) step(dt, now);
+      if (!fade && ending === "none") step(dt, now);
+      else if (ending !== "none") { // keep gravity going for the excited hops
+        const g = groundAt(player.x, player.y, player.z);
+        if (player.vz !== 0 || player.z > g) {
+          player.vz -= GRAVITY * dt;
+          player.z = Math.max(g, player.z + player.vz * dt);
+          if (player.z <= g) player.vz = 0;
+        }
+      }
+      updateEnding(dt, now);
       checkStairs();
       const sign = flightAt(levelId, player.x, player.y)?.label ?? null;
       if (sign !== shownSign) {
@@ -755,7 +841,10 @@ export default function Game() {
         playMomFart();
         momFartAt = now + 15000;
       }
-      if (levelId === "main") updateBuddy(buddy, dt, now, blocked, groundAt);
+      if (levelId === "main") {
+        if (ending === "toDoor" || ending === "atDoor") { buddy.tx = DOOR_SPOT.x + 1.6; buddy.ty = DOOR_SPOT.y - 0.6; buddy.speed = 14; buddy.restUntil = 0; buddy.stuckSince = now; }
+        updateBuddy(buddy, dt, now, blocked, groundAt);
+      }
       updateGarit(garit, dt, now, nearGarit());
       updateBubba(bubba, dt, near(givers[1]));
       updateBacon(now);
@@ -794,17 +883,25 @@ export default function Game() {
             borderRadius: 6, color: "#f6ecd6", fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace",
           }}
         >
-          {/* plain <img>: next/image would smooth the tiny pixel-art portrait */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={dialog.portrait} alt={dialog.name} width={120} height={120}
-            style={{ imageRendering: "pixelated", border: "3px solid #6b4a2e", background: "#1a120e" }}
-          />
+          {/* plain <img>: next/image would smooth the tiny pixel-art portraits */}
+          {(dialog.name === "Taylor & Michael" ? ["/portraits/taylor.png", "/portraits/michael.png"] : dialog.portrait ? [dialog.portrait] : []).map((src) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={src} src={src} alt="" width={120} height={120}
+              style={{ imageRendering: "pixelated", border: "3px solid #6b4a2e", background: "#1a120e" }}
+            />
+          ))}
           <div>
             <div style={{ fontSize: 14, color: "#d9b25c", marginBottom: 6, fontWeight: "bold" }}>{dialog.name}</div>
             <div style={{ fontSize: 22 }}>{dialog.text}</div>
             {dialog.text === "Want a treat?" && (
               <div style={{ fontSize: 12, opacity: 0.7, marginTop: 6 }}>Bark (Space) to say yes!</div>
+            )}
+            {dialog.name === "Taylor & Michael" && (
+              <div style={{ fontSize: 16, color: "#d9b25c", marginTop: 10, animation: "blink 1.2s steps(2) infinite" }}>
+                🎁 Press SPACE to redeem
+                <style>{"@keyframes blink { 50% { opacity: 0.3; } }"}</style>
+              </div>
             )}
           </div>
         </div>
