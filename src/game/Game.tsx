@@ -27,6 +27,7 @@ import {
 import PeaHud, { type HudState } from "./PeaHud";
 import { DAD_SPOT, drawDad, drawGolfBall } from "./dad";
 import { drawBubba, makeBubba, updateBubba } from "./bubba";
+import { MOM_SPOT, NICK_SPOT, drawMom, drawNick } from "./family";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
@@ -102,7 +103,7 @@ export default function Game() {
   const [muted, setMuted] = useState(false);
   const [dialog, setDialog] = useState<{ name: string; portrait: string; text: string } | null>(null);
   const [hud, setHud] = useState<HudState>({
-    bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length, bacon: 0, baconTotal: 3,
+    bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length, bacon: 0, baconTotal: 5,
   });
 
   useEffect(() => {
@@ -244,6 +245,8 @@ export default function Game() {
     const givers: Giver[] = [
       { name: "Garit", portrait: "/portraits/garit.png", level: "yard", pos: () => garit, gave: false, thanksUntil: 0, saying: () => garit.saying },
       { name: "Bubba", portrait: "/portraits/bubba.png", level: "main", pos: () => bubba, gave: false, thanksUntil: 0, saying: () => null },
+      { name: "Mom", portrait: "/portraits/mom.png", level: "main", pos: () => MOM_SPOT, gave: false, thanksUntil: 0, saying: () => null },
+      { name: "Nick", portrait: "/portraits/nick.png", level: "upstairs", pos: () => NICK_SPOT, gave: false, thanksUntil: 0, saying: () => null },
       { name: "Dad", portrait: "/portraits/dad.png", level: "yard", pos: () => DAD_SPOT, gave: false, thanksUntil: 0, saying: () => null },
     ];
     /** Bacon flying from whoever gave it straight to the dog. */
@@ -548,6 +551,12 @@ export default function Game() {
         const fx = b.x + (player.x - b.x) * k, fy = b.y + (player.y - b.y) * k;
         const lift = 2.2 + Math.sin(k * Math.PI) * 2;
         items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
+      }
+      if (levelId === "main") {
+        items.push({ depth: 14.4, draw: () => drawMom(ctx, MOM_SPOT.x * P, MOM_SPOT.y * P, now) });
+      }
+      if (levelId === "upstairs") {
+        items.push({ depth: NICK_SPOT.y + 0.5, draw: () => drawNick(ctx, NICK_SPOT.x * P, NICK_SPOT.y * P, now) });
       }
       if (levelId === "main") {
         const riding = !near(givers[1]);
