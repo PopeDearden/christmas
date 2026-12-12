@@ -1,4 +1,4 @@
-// Bubba: rides a red dirt bike in circles in the garage (main-floor feet), and
+// Bubba: rides a red dirt bike zig-zagging, always facing us, in the garage (main-floor feet), and
 // gives the dog bacon. When she comes over he stops and faces her.
 import type { CharacterPalette, Direction } from "./art/types";
 import { OUT, rect, type Ctx } from "./art/draw";
@@ -11,7 +11,7 @@ export const BUBBA_PALETTE: CharacterPalette = {
 };
 
 /** His head (from a pixel-art portrait), drawn at half scale for 2x detail when he faces us. */
-let head: HTMLImageElement | null = null, sideHead: HTMLImageElement | null = null;
+let head: HTMLImageElement | null = null;
 
 /** The open part of the garage, beside the Kia. */
 const CENTER = { x: 21.5, y: 33.5 };
@@ -22,19 +22,18 @@ export type Bubba = { x: number; y: number; angle: number; dir: Direction; wheel
 
 export const makeBubba = (): Bubba => ({ x: CENTER.x + RADIUS, y: CENTER.y, angle: 0, dir: "down", wheel: 0 });
 
-/** Ride around the circle; `stopped` (the dog is close) holds him still, facing her. */
+/** Zig-zag around the garage; `stopped` (the dog is close) holds him still, facing her. */
 export function updateBubba(b: Bubba, dt: number, stopped: boolean) {
   if (stopped) {
     b.dir = "down";
     return;
   }
   b.angle += SPEED * dt;
-  b.x = CENTER.x + Math.cos(b.angle) * RADIUS;
-  b.y = CENTER.y + Math.sin(b.angle) * RADIUS * 0.8;
+  // zig-zag back and forth across the garage, always facing us so we see his face
+  b.x = CENTER.x + Math.sin(b.angle) * RADIUS;
+  b.y = CENTER.y + Math.sin(b.angle * 3) * 1.2;
   b.wheel += dt * 14;
-  // face the way he's riding: velocity is the circle's tangent
-  const vx = -Math.sin(b.angle), vy = Math.cos(b.angle);
-  b.dir = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? "left" : "right") : vy < 0 ? "up" : "down";
+  b.dir = "down";
 }
 
 const RED = ["#e84a3c", "#c62828", "#8e1b1f"];
@@ -70,14 +69,12 @@ export function drawBubba(ctx: Ctx, b: Bubba, x: number, y: number, t: number, m
     sp(6, -17 + bob, 5, 1, "#2a2a2e"); // handlebar
   }
   // the rider, sitting up on the seat, with his pixel-art portrait head (2x detail,
-  // drawn at half scale) facing us or in profile; from behind he keeps the stock head
+  // drawn at half scale) drawn at half scale)
   if (!head && typeof Image !== "undefined") {
     head = new Image();
     head.src = "/portraits/bubba-head.png";
-    sideHead = new Image();
-    sideHead.src = "/portraits/bubba-side.png";
   }
-  const img = b.dir === "down" ? head : side ? sideHead : null;
+  const img = b.dir === "down" ? head : null;
   const hx = x - 10, hy = y - 6 + bob - 32;
   if (img && img.complete && img.width) {
     ctx.save();
