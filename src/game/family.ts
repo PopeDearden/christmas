@@ -13,7 +13,7 @@ export const MOM_PALETTE: CharacterPalette = {
 export const MOM_SPOT = { x: 9.6, y: 8.2 };
 
 /** Mom sitting on the couch facing us, laptop open on her lap below her chin. */
-export function drawMom(ctx: Ctx, x: number, y: number, t: number) {
+export function drawMom(ctx: Ctx, x: number, y: number, t: number, fartStart = -1e9) {
   x = Math.round(x);
   y = Math.round(y);
   const p = (px: number, py: number, w: number, h: number, c: string) => rect(ctx, x + px, y + py, w, h, c);
@@ -52,9 +52,9 @@ export function drawMom(ctx: Ctx, x: number, y: number, t: number) {
   // the screen's glow spilling over the top edge of the lid
   const glow = Math.abs(Math.sin(t / 400)) > 0.5 ? "#bfe0ff" : "#9fd0ff";
   p(-3, -21, 6, 1, glow);
-  // every 15 seconds: a little green fart cloud puffs out from beside her on the couch
-  const k = (t % 15000) / 1300;
-  if (k < 1) {
+  // a little green fart cloud puffs out from beside her on the couch (timed by the game)
+  const k = (t - fartStart) / 1300;
+  if (k >= 0 && k < 1) {
     for (const [dx, dy, r] of [[7, -12, 2], [10, -14, 3], [13, -11, 2], [11, -9, 2]]) {
       const rr = Math.round(r + k * 2);
       ctx.fillStyle = `rgba(130,190,70,${(0.7 * (1 - k)).toFixed(2)})`;

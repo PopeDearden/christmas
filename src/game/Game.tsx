@@ -238,7 +238,10 @@ export default function Game() {
     // Characters who give the dog bacon: walk up, they offer a treat, bark, they drop one.
     const garit = makeGarit();
     const buddy = makeBuddy(20, 14); // runs around the great room on the main floor
-    let lastMomFart = Math.floor(performance.now() / 15000);
+    // Mom farts ~4 s after she comes into view (then every 15 s while you stay)
+    let momOnScreen = false;
+    let momFartAt: number | null = null;
+    let momFartStart = -1e9;
     const bubba = makeBubba();
     type Giver = {
       name: string; portrait: string;
@@ -526,6 +529,8 @@ export default function Game() {
       // even moving diagonally when x and y cross pixel boundaries on different frames.
       const camX = clamp(Math.round(player.x * P) - Math.round(viewW / 2), -PAD * P, Math.round((level.width + PAD) * P - viewW));
       const camY = clamp(Math.round(player.y * P) - Math.round(viewH / 2), -PAD * P, Math.round((level.depth + PAD) * P - viewH));
+      const mx = MOM_SPOT.x * P, my = MOM_SPOT.y * P;
+      momOnScreen = levelId === "main" && mx > camX && mx < camX + viewW && my - 30 > camY && my < camY + viewH;
       ctx.setTransform(zoom, 0, 0, zoom, -camX * zoom, -camY * zoom);
       ctx.imageSmoothingEnabled = false;
 
@@ -557,7 +562,7 @@ export default function Game() {
         items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
       }
       if (levelId === "main") {
-        items.push({ depth: 7.8, draw: () => drawMom(ctx, MOM_SPOT.x * P, MOM_SPOT.y * P, now) });
+        items.push({ depth: 7.8, draw: () => drawMom(ctx, MOM_SPOT.x * P, MOM_SPOT.y * P, now, momFartStart) });
       }
       if (levelId === "upstairs") {
         items.push({ depth: NICK_SPOT.y + 0.5, draw: () => drawNick(ctx, NICK_SPOT.x * P, NICK_SPOT.y * P, now) });
@@ -679,11 +684,12 @@ export default function Game() {
       updatePeas(now);
       updateSquatch(dt, now);
       updateFox(dt, now);
-      // Mom's green cloud starts every 15 s (see drawMom); play her fart with it on her floor
-      const fartCycle = Math.floor(now / 15000);
-      if (fartCycle !== lastMomFart) {
-        lastMomFart = fartCycle;
-        if (levelId === "main") playMomFart();
+      if (!momOnScreen) momFartAt = null;
+      else if (momFartAt === null) momFartAt = now + 4000;
+      else if (now >= momFartAt) {
+        momFartStart = now;
+        playMomFart();
+        momFartAt = now + 15000;
       }
       if (levelId === "main") updateBuddy(buddy, dt, now, (bx, by) => blocked(bx, by, 0));
       updateGarit(garit, dt, now, nearGarit());
