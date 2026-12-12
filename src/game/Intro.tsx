@@ -139,7 +139,6 @@ export default function Intro({ onStart }: { onStart: () => void }) {
             <tbody>
               <tr><td><b>Arrows / WASD</b></td><td>Walk (double-tap and hold to run)</td></tr>
               <tr><td><b>Space</b></td><td>Jump &amp; bark (jump onto furniture to reach high peas)</td></tr>
-              <tr><td><b>P</b></td><td>Poop</td></tr>
               <tr><td><b>M</b></td><td>Mute / unmute</td></tr>
               <tr><td><b>F</b></td><td>Full screen</td></tr>
             </tbody>
