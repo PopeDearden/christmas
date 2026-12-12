@@ -69,7 +69,7 @@ export function drawBubba(ctx: Ctx, b: Bubba, x: number, y: number, t: number, m
     sp(6, -17 + bob, 5, 1, "#2a2a2e"); // handlebar
   }
   // the rider, sitting up on the seat, with his pixel-art portrait head (2x detail,
-  // drawn at half scale) drawn at half scale)
+  // drawn at half scale)
   if (!head && typeof Image !== "undefined") {
     head = new Image();
     head.src = "/portraits/bubba-head.png";
