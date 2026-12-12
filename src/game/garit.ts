@@ -171,12 +171,29 @@ const BACK: Clump[] = [
 const inClump = ([cx, cy, rx, ry]: Clump, x: number, y: number) =>
   ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1;
 
+let head: HTMLImageElement | null = null;
+
 /** Garit: the standard character sprite with clumpy, curly hair. */
 export function drawGarit(ctx: Ctx, x: number, y: number, dir: Direction, walk: number) {
-  drawCharacter(ctx, x, y, dir, walk, GARIT_PALETTE);
   const f = ((Math.floor(walk) % 4) + 4) % 4;
   const bob = walk > 0 && f % 2 === 1 ? -1 : 0;
   const ox = Math.round(x) - 10, oy = Math.round(y) - 32 + bob;
+  if (!head && typeof Image !== "undefined") {
+    head = new Image();
+    head.src = "/portraits/garit-head.png";
+  }
+  if (dir === "down" && head && head.complete && head.width) {
+    // facing us: body only, with his pixel-art portrait head at half scale (2x detail)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ox - 4, oy + 18, 28, 20);
+    ctx.clip();
+    drawCharacter(ctx, x, y, dir, walk, GARIT_PALETTE);
+    ctx.restore();
+    ctx.drawImage(head, ox + 10 - head.width / 4, oy + 19 - head.height / 2, head.width / 2, head.height / 2);
+    return;
+  }
+  drawCharacter(ctx, x, y, dir, walk, GARIT_PALETTE);
   const flip = dir === "left";
   const clumps = dir === "down" ? FRONT : dir === "up" ? BACK : SIDE;
   const put = (sx: number, sy: number, c: string) => rect(ctx, ox + (flip ? 19 - sx : sx), oy + sy, 1, 1, c);
