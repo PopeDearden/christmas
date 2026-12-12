@@ -83,6 +83,12 @@ const groundAt = (x: number, y: number, z: number) => {
   return g;
 };
 
+/** The hot tub she's sitting in (standing on its top), if any. */
+const tubUnder = (x: number, y: number, z: number) => {
+  const box = footBox(x, y);
+  return level.solids.find((s) => s.art === "hotTub" && Math.abs(z - s.height) < 0.05 && overlaps(box, s));
+};
+
 const clamp = (v: number, lo: number, hi: number) =>
   lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
 
@@ -200,6 +206,7 @@ export default function Game() {
     const peas = PEA_SPOTS.map((p, i) => ({ ...p, z: p.z ?? 0, eaten: false, phase: i * 1.7 }));
     const poops: { x: number; y: number; level: LevelId }[] = [];
     const pops: { x: number; y: number; at: number }[] = [];
+    const splashes: { x: number; y: number; z: number; vx: number; vy: number; vz: number; born: number }[] = [];
     let bar = 0;
     let poopAt: number | null = null; // when the countdown runs out
     let squatUntil = 0;
@@ -322,8 +329,21 @@ export default function Game() {
         if (player.z <= ground) {
           player.z = ground;
           player.vz = 0;
+          // plopped into the hot tub: slide to the middle, sit, and splash
+          const tub = tubUnder(player.x, player.y, player.z);
+          if (tub) {
+            player.x = tub.x + tub.w / 2;
+            player.y = tub.y + tub.h / 2;
+            player.dir = "down";
+            for (let i = 0; i < 18; i++) {
+              const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 4;
+              splashes.push({ x: player.x, y: player.y, z: tub.height, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: 4 + Math.random() * 5, born: now });
+            }
+          }
         }
       }
+      // in the hot tub: pressing any direction hops her out that way
+      if (tubUnder(player.x, player.y, player.z) && player.vz === 0 && held.size > 0) player.vz = JUMP_V * 0.8;
       if (now < squatUntil) {
         player.walk = 0;
         return;
@@ -450,7 +470,34 @@ export default function Game() {
             ctx.fillRect(sx - 5, sy - 1, 10, 2);
           }
           const airborne = player.z > groundZ + 0.05;
-          drawDoodle(ctx, player.x * P, (player.y - player.z) * P, player.dir, airborne ? 1 : player.walk);
+          const tub = !airborne && tubUnder(player.x, player.y, player.z);
+          if (tub) {
+            // sitting in the hot tub: sunk down, with the water covering her below the waterline
+            const fx = Math.round(player.x * P), fy = Math.round((player.y - player.z) * P);
+            drawDoodle(ctx, fx, fy + 7, "down", 0);
+            const wl = fy - 4; // waterline
+            ctx.fillStyle = "#4fb6dd";
+            ctx.fillRect(fx - 10, wl, 20, fy + 9 - wl);
+            ctx.fillStyle = "#7fd3f0";
+            ctx.fillRect(fx - 9, wl, 18, 1);
+            const r = Math.round((now / 120) % 6); // ripple ring around her
+            ctx.fillStyle = "rgba(220,245,255,0.8)";
+            ctx.fillRect(fx - 8 - r, wl + 2, 2, 1);
+            ctx.fillRect(fx + 6 + r, wl + 2, 2, 1);
+          } else {
+            drawDoodle(ctx, player.x * P, (player.y - player.z) * P, player.dir, airborne ? 1 : player.walk);
+          }
+          // splash droplets flying out of the tub
+          for (let i = splashes.length - 1; i >= 0; i--) {
+            const d = splashes[i], age = (now - d.born) / 1000;
+            const z = d.z + d.vz * age - (GRAVITY / 2) * age * age;
+            if (z < d.z - 1 || age > 1.2) {
+              splashes.splice(i, 1);
+              continue;
+            }
+            ctx.fillStyle = i % 3 ? "#bfe9fb" : "#ffffff";
+            ctx.fillRect(Math.round((d.x + d.vx * age) * P), Math.round((d.y + d.vy * age - z) * P), 1, 2);
+          }
         },
       });
       items.sort((a, b) => a.depth - b.depth);
