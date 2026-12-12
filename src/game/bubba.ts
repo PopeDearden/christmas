@@ -6,7 +6,7 @@ import { drawCharacter } from "./art/character";
 
 /** Short dark-brown hair, short brown beard, grey hoodie, jeans. */
 export const BUBBA_PALETTE: CharacterPalette = {
-  skin: "#ecc0a0", hair: "#3e2c20", shirt: "#6e6a66", pants: "#3e4a5e", shoes: "#2a2a2e",
+  skin: "#ecc0a0", hair: "#5e3c24", shirt: "#6e6a66", pants: "#3e4a5e", shoes: "#2a2a2e",
   hairStyle: "short", // his short beard is drawn in drawBubba
 };
 
