@@ -103,7 +103,7 @@ export const floors: Floor[] = [
 
 export const solids: Solid[] = [
   // Outer walls
-  wall(0, 0, 48, T),
+  { ...wall(0, 0, 48, T), height: 4 }, // tall back wall: room for proper windows
   wall(0, 0, T, 44.5),
   lowWall(0, 24, 25, T),
   // Garage: below the great room, sharing its east wall with the half bath

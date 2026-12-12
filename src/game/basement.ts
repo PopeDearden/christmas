@@ -67,11 +67,11 @@ export const baseFloors: Floor[] = [
 
 export const baseSolids: Solid[] = [
   // ---- outer walls (top walls nudged off y=0 so they skip the first floor's window art)
-  { ...wall(0, 1.8, 33, T), windows: [{ x: 5.2, w: 5.6 }, { x: 22.4, w: 5.6 }] },
-  wall(33, 0.001, 12, T),
+  { ...wall(0, 1.8, 33, T), height: 4, windows: [{ x: 5.2, w: 5.6 }, { x: 22.4, w: 5.6 }] }, // tall back walls
+  { ...wall(33, 0.001, 12, T), height: 4 },
   // walk-out sliding door (45–52.5) to the backyard
-  { x: 45, y: 0.001, w: 7.5, h: T, kind: "door", color: "#cfe3ee", height: WALL_H, label: "Walk-out Door", art: "glassDoor" },
-  { ...wall(52.5, 0.001, 26.1, T), windows: [{ x: 61.6, w: 5.6 }] },
+  { x: 45, y: 0.001, w: 7.5, h: T, kind: "door", color: "#cfe3ee", height: 4, label: "Walk-out Door", art: "glassDoor" },
+  { ...wall(52.5, 0.001, 26.1, T), height: 4, windows: [{ x: 61.6, w: 5.6 }] },
   wall(33, 0, T, 2.3),
   wall(0, 1.8, T, 22.9),
   wall(78.1, 0, T, 45.2),

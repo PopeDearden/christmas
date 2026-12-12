@@ -56,8 +56,8 @@ export const upFloors: Floor[] = [
 
 export const upSolids: Solid[] = [
   // ---- outer walls (top wall nudged off y=0 so it skips the first floor's window art)
-  { ...wall(0, 2.9, 27.6, T), windows: [{ x: 3.4, w: 8 }] },
-  { ...wall(27.6, 0.001, 41.4, T), windows: [{ x: 53.6, w: 4.7 }, { x: 61.2, w: 5.9 }] },
+  { ...wall(0, 2.9, 27.6, T), height: 4, windows: [{ x: 3.4, w: 8 }] }, // tall back walls
+  { ...wall(27.6, 0.001, 41.4, T), height: 4, windows: [{ x: 53.6, w: 4.7 }, { x: 61.2, w: 5.9 }] },
   wall(0, 2.9, T, 30.3),
   wall(68.5, 0, T, 33.2),
   // south side steps in and out around the window bays
