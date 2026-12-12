@@ -555,8 +555,11 @@ export default function Game() {
           draw: () => {
             const dx = Math.round(DAD_SPOT.x * P), dy = Math.round(DAD_SPOT.y * P);
             drawCharacter(ctx, dx, dy, "down", 0, DAD_PALETTE);
-            // bobblehead: his face from the photo, pixelated to 20 px, on the small body
-            if (dadHead.complete) ctx.drawImage(dadHead, dx - 10, dy - 33);
+            // bobblehead: his head from the photo, cut out and pixelated to ~20 px, on the small body
+            // head cut out along his real outline; its bottom sits on the neck
+            if (dadHead.complete && dadHead.width) {
+              ctx.drawImage(dadHead, dx - Math.floor(dadHead.width / 2), dy - 13 - dadHead.height + 2); // chin rests on the shoulders
+            }
           },
         });
       }
