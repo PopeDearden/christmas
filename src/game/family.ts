@@ -34,7 +34,7 @@ export function drawMom(ctx: Ctx, x: number, y: number, t: number) {
   h(2, 8, 1, 10, HO); h(17, 8, 1, 10, HO); // outline down the sides
   h(3, 10, 2, 7, HR); h(15, 10, 2, 7, HR); h(3, 10, 1, 4, HL); // sides
   h(4, 17, 2, 1, HR); h(14, 17, 2, 1, HR); h(3, 18, 3, 1, HO); h(14, 18, 3, 1, HO); // ends curling in
-  h(9, 10, 6, 1, HR); h(12, 11, 3, 1, HR); h(8, 9, 1, 2, HO); // fringe swept to one side, above the eyes
+  h(9, 10, 6, 1, HR); h(8, 9, 1, 2, HO); // fringe swept to one side, a row clear of her eyes
   // eyelashes, pink lips, rosy cheeks
   h(6, 11, 1, 1, "#2a1a22"); h(13, 11, 1, 1, "#2a1a22");
   h(9, 15, 2, 1, "#d4707a");
