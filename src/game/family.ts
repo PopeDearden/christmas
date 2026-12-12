@@ -10,7 +10,7 @@ export const MOM_PALETTE: CharacterPalette = {
   hairStyle: "long",
 };
 /** On the side part of the sectional, facing the fireplace on the west wall (feet). */
-export const MOM_SPOT = { x: 13.9, y: 11.2 };
+export const MOM_SPOT = { x: 13.3, y: 11.2 }; // feet hang off the front edge of the seat
 
 /** (drawn after the couch section she sits on) Mom sitting on the couch facing the fireplace (left), laptop open on her lap. */
 export function drawMom(ctx: Ctx, x: number, y: number, t: number) {
@@ -24,10 +24,9 @@ export function drawMom(ctx: Ctx, x: number, y: number, t: number) {
   // laptop: base on her lap, lid tipped up with the screen facing her
   p(-8, -16, 7, 2, OUT); p(-7, -15, 5, 1, "#c9ced3");
   p(-9, -24, 2, 9, OUT); p(-8, -23, 1, 7, "#9aa1a8"); // lid seen edge-on
-  // soft screen glow flickering on her face as she types
-  const glow = 0.14 + Math.abs(Math.sin(t / 400)) * 0.1;
-  ctx.fillStyle = `rgba(170,210,255,${glow.toFixed(2)})`;
-  ctx.fillRect(x - 8, y - 34, 9, 12);
+  // the screen itself glows (on the inside of the lid, facing her)
+  const glow = Math.abs(Math.sin(t / 400)) > 0.5 ? "#bfe0ff" : "#9fd0ff";
+  p(-7, -23, 1, 7, glow);
 }
 
 /** Curly auburn hair, cream hoodie. */
