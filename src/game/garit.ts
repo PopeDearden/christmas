@@ -142,42 +142,69 @@ export function drawSpeechBubble(ctx: Ctx, cx: number, bottom: number, text: str
   ctx.textBaseline = "alphabetic";
 }
 
-type Row = [number, number, number]; // [x, y, width] in sprite space (20×34, feet at 10,32)
+// Hair, done the way small-sprite pixel art does curly hair: a clear silhouette
+// built from a few chunky clumps, each with a lit upper-left side and a shadowed
+// underside, in just three browns. Curls are implied, never drawn strand by strand.
+const HAIR_LIGHT = "#b07a4a", HAIR_MID = "#8a5a34", HAIR_DARK = "#5e3a20";
 
-// Pixel-art "Gen Z" hair in one flat color: a few squared-off tufts on top, a mass
-// that puffs out wider than the head, then a jagged fringe with points on the forehead.
-// Scaled straight from the reference grid (face 27 cells wide → his 12 px):
-// hair ≈1.5× the face width and nearly as tall as the face.
-const HAIR_FRONT: Row[] = [
-  [6, -1, 2], [9, -1, 2], [13, -1, 2], // three squared-off tufts
-  [5, 0, 11], [3, 1, 14], [2, 2, 16], [1, 3, 18], [0, 4, 20], [0, 5, 20],
-  [0, 6, 7], [8, 6, 4], [13, 6, 7], // fringe with notches where the forehead peaks through
-  [1, 7, 4], [6, 7, 2], [11, 7, 2], [15, 7, 4],
-  [2, 8, 2], [16, 8, 2], // tucks in over the ears
+/** A clump: an ellipse in sprite space (20×34, feet at 10,32), listed back to front. */
+type Clump = [cx: number, cy: number, rx: number, ry: number];
+
+const FRONT: Clump[] = [
+  [9.5, 5.5, 6.2, 2.2], // base under the curls
+  [2.8, 6, 2.1, 2.2], [16.2, 6, 2.1, 2.2], // puffy sides, stopping above the ears
+  [4.6, 3.6, 2.5, 2.2], [14.4, 3.6, 2.5, 2.2], // outer top curls
+  [8, 2.4, 2.4, 2.2], [11.4, 2.6, 2.4, 2.2], // middle top curls
+  [6.4, 7.1, 1.8, 1.4], [11.6, 6.9, 1.9, 1.3], // fringe curls falling on the forehead
 ];
-const HAIR_SIDE: Row[] = [
-  [6, -1, 2], [9, -1, 2], [13, -1, 2],
-  [5, 0, 10], [3, 1, 13], [2, 2, 15], [1, 3, 16], [0, 4, 18], [0, 5, 18], [0, 6, 15], [1, 7, 9], [13, 7, 2],
-  [2, 8, 6], [3, 9, 4], [3, 10, 3],
+const SIDE: Clump[] = [
+  [8.5, 5.5, 5.6, 2.2], [4, 7.5, 2.3, 2.6], // base + back of the head
+  [4.2, 4, 2.4, 2.2], [7.8, 2.6, 2.4, 2.2], [11.4, 2.8, 2.3, 2.1], [14, 4.4, 1.9, 1.8],
+  [14.6, 6.6, 1.5, 1.3], // fringe at the front
 ];
-const HAIR_BACK: Row[] = [
-  [6, -1, 2], [9, -1, 2], [13, -1, 2],
-  [5, 0, 11], [3, 1, 14], [2, 2, 16], [1, 3, 18], [0, 4, 20], [0, 5, 20], [0, 6, 20], [1, 7, 18],
-  [2, 8, 16], [3, 9, 14], [4, 10, 12],
+const BACK: Clump[] = [
+  [9.5, 6.5, 6.2, 3], [9.5, 9.5, 5.4, 2],
+  [2.8, 6.2, 2.1, 2.4], [16.2, 6.2, 2.1, 2.4],
+  [4.6, 3.6, 2.5, 2.2], [14.4, 3.6, 2.5, 2.2], [8, 2.4, 2.4, 2.2], [11.4, 2.6, 2.4, 2.2],
 ];
 
-/** Garit: the standard character sprite with his own flat, tufty Gen Z hair. */
+const inClump = ([cx, cy, rx, ry]: Clump, x: number, y: number) =>
+  ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1;
+
+/** Garit: the standard character sprite with clumpy, curly hair. */
 export function drawGarit(ctx: Ctx, x: number, y: number, dir: Direction, walk: number) {
   drawCharacter(ctx, x, y, dir, walk, GARIT_PALETTE);
   const f = ((Math.floor(walk) % 4) + 4) % 4;
   const bob = walk > 0 && f % 2 === 1 ? -1 : 0;
   const ox = Math.round(x) - 10, oy = Math.round(y) - 32 + bob;
   const flip = dir === "left";
-  const rows = dir === "down" ? HAIR_FRONT : dir === "up" ? HAIR_BACK : HAIR_SIDE;
-  const at = (rx: number, w: number) => ox + (flip ? 20 - rx - w : rx);
-  for (const [rx, ry, w] of rows) { // dark outline around the whole shape
-    rect(ctx, at(rx, w) - 1, oy + ry, w + 2, 1, OUT);
-    rect(ctx, at(rx, w), oy + ry - 1, w, 3, OUT);
+  const clumps = dir === "down" ? FRONT : dir === "up" ? BACK : SIDE;
+  const put = (sx: number, sy: number, c: string) => rect(ctx, ox + (flip ? 19 - sx : sx), oy + sy, 1, 1, c);
+  // which clump (topmost) covers each pixel
+  const owner = new Map<string, number>();
+  for (let sy = -3; sy < 14; sy++) {
+    for (let sx = -1; sx < 21; sx++) {
+      clumps.forEach((cl, i) => { if (inClump(cl, sx, sy)) owner.set(`${sx},${sy}`, i); });
+    }
   }
-  for (const [rx, ry, w] of rows) rect(ctx, at(rx, w), oy + ry, w, 1, GARIT_PALETTE.hair); // one flat color
+  const has = (sx: number, sy: number) => owner.has(`${sx},${sy}`);
+  // 1. dark outline around the whole silhouette
+  for (const key of owner.keys()) {
+    const [sx, sy] = key.split(",").map(Number);
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      if (!has(sx + dx, sy + dy)) put(sx + dx, sy + dy, OUT);
+    }
+  }
+  // 2. each clump: mid brown, lit on its upper-left, shadowed underneath and where it
+  // tucks under the clump in front of it — that edge is what makes the curls read
+  for (const [key, i] of owner) {
+    const [sx, sy] = key.split(",").map(Number);
+    const [cx, cy, rx, ry] = clumps[i];
+    const nx = (sx + 0.5 - cx) / rx, ny = (sy + 0.5 - cy) / ry;
+    const below = owner.get(`${sx},${sy + 1}`);
+    let c = HAIR_MID;
+    if (ny > 0.45 || (below !== undefined && below !== i && below > i)) c = HAIR_DARK;
+    else if (nx < -0.05 && ny < -0.2) c = HAIR_LIGHT;
+    put(sx, sy, c);
+  }
 }
