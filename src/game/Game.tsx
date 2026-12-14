@@ -122,6 +122,30 @@ const blockedOn = (lv: LevelId, x: number, y: number) => {
   return LEVELS[lv].solids.some((s) => s.collide !== false && overlaps(box, s) && (s.kind !== "furniture" || s.height > 0.05));
 };
 
+/** A chunky gold pixel arrow (up or down) with a dark outline, centered on (x, y). */
+function drawDoorArrow(ctx: CanvasRenderingContext2D, x: number, y: number, up: boolean) {
+  const rows = ["...#...", "..###..", ".#####.", "#######", "..###..", "..###..", "..###.."];
+  const shape = up ? rows : [...rows].reverse();
+  const H = shape.length, W = shape[0].length;
+  const at = (c: number, r: number) => r >= 0 && r < H && c >= 0 && c < W && shape[r][c] === "#";
+  for (let r = -1; r <= H; r++) {
+    for (let c = -1; c <= W; c++) {
+      if (at(c, r)) continue;
+      if (at(c + 1, r) || at(c - 1, r) || at(c, r + 1) || at(c, r - 1)) {
+        ctx.fillStyle = "#2a1c1c";
+        ctx.fillRect(x - 3 + c, y - 3 + r, 1, 1);
+      }
+    }
+  }
+  for (let r = 0; r < H; r++) {
+    for (let c = 0; c < W; c++) {
+      if (!at(c, r)) continue;
+      ctx.fillStyle = (up ? r : H - 1 - r) < 3 ? "#ffe27a" : "#d9a520";
+      ctx.fillRect(x - 3 + c, y - 3 + r, 1, 1);
+    }
+  }
+}
+
 export type GameMode = "peas" | "snacks";
 const PORTRAIT: Record<string, string> = {
   Mom: "mom", Dad: "dad", Bubba: "bubba", Garit: "garit", Nic: "nick", Taylor: "taylor", Michael: "michael",
@@ -202,6 +226,21 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
         fade.swapped = true;
       }
       if (k >= 2) fade = null;
+    };
+    // doors between areas: a bobbing arrow shows where they are; a sign pops up when you're close
+    const DOORS: { level: LevelId; r: { x: number; y: number; w: number; h: number }; up: boolean; label: string }[] = [
+      { level: "main", r: PATIO_DOORS, up: true, label: "🌲 Backyard" },
+      { level: "basement", r: BASEMENT_TO_YARD, up: true, label: "🌲 Backyard" },
+      { level: "yard", r: YARD_TO_MAIN, up: false, label: "🏠 Inside (main floor)" },
+      { level: "yard", r: YARD_TO_BASEMENT, up: false, label: "🏠 Basement" },
+    ];
+    const doorSign = () => {
+      for (const d of DOORS) {
+        if (d.level !== levelId) continue;
+        const cx = d.r.x + d.r.w / 2, cy = d.r.y + d.r.h / 2;
+        if (Math.abs(player.x - cx) < d.r.w / 2 + 1.5 && Math.abs(player.y - cy) < 4) return d.label;
+      }
+      return null;
     };
     const checkStairs = () => {
       if (fade) return;
@@ -833,6 +872,14 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
         items.push({ depth: DAD_SPOT.y, draw: () => drawDad(ctx, DAD_SPOT.x * P, DAD_SPOT.y * P, now) });
         items.push({ depth: DAD_SPOT.y - 0.5, draw: () => drawGolfBall(ctx, P, now) });
       }
+      for (const d of DOORS) {
+        if (d.level !== levelId) continue;
+        const bob = Math.round(Math.sin(now / 250) * 2);
+        const ax = Math.round((d.r.x + d.r.w / 2) * P);
+        // inside: the arrow floats just in front of the door, pointing out; outside: just above it, pointing in
+        const ay = Math.round((d.up ? d.r.y + 1.4 : d.r.y - 1.2) * P) + (d.up ? bob : -bob);
+        items.push({ depth: 1e6, draw: () => drawDoorArrow(ctx, ax, ay, d.up) });
+      }
       for (const p of poops) {
         // if something in front would hide it, draw it on top so it's always visible
         if (p.level === levelId) {
@@ -964,7 +1011,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
       }
       updateEnding(dt, now);
       checkStairs();
-      const sign = flightAt(levelId, player.x, player.y)?.label ?? null;
+      const sign = flightAt(levelId, player.x, player.y)?.label ?? doorSign();
       if (sign !== shownSign) {
         shownSign = sign;
         setStairSign(sign);
