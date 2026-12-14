@@ -8,11 +8,11 @@ export const SNACK_LIVES = 3;
 
 /** Snack Thief levels 1–5: names for the picker, and lives (fewer on the hardest two). */
 export const SNACK_LEVELS = [
-  { name: "Easy", lives: 3 },
-  { name: "Normal", lives: 3 },
-  { name: "Tricky", lives: 3 },
-  { name: "Hard", lives: 2 },
-  { name: "Santa's Nightmare", lives: 2 },
+  { name: "Easy", lives: 3, warn: "" },
+  { name: "Normal", lives: 3, warn: "" },
+  { name: "Tricky", lives: 3, warn: "They can grab you on the furniture!" },
+  { name: "Hard", lives: 2, warn: "They grab you on furniture AND follow you up and down the stairs!" },
+  { name: "Santa's Nightmare", lives: 2, warn: "Furniture grabs, stair chases, and a burst of speed when they spot you!" },
 ];
 
 /**
