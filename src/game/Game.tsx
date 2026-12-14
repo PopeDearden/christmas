@@ -33,8 +33,8 @@ import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
 import { DOOR_SPOT, FAMILY_Y, GIFT_URL, drawFamily, drawVisitors, findPath } from "./ending";
-import { SNACK_LIVES, SNACK_SPOTS, drawSnack } from "./snacks";
-import { guardDrawItems, guardsArrive, makeGuards, resetGuards, startleGuards, updateGuards, type Guard, type GuardWorld } from "./guards";
+import { SNACK_LEVELS, SNACK_SPOTS, drawSnack } from "./snacks";
+import { guardDrawItems, guardsArrive, makeGuards, setGuardLevel, resetGuards, startleGuards, updateGuards, type Guard, type GuardWorld } from "./guards";
 import { initAudio, playBark, playDoorbell, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio, setMusic } from "./sound";
 
 const SPEED = 7; // feet per second
@@ -129,7 +129,12 @@ const PORTRAIT: Record<string, string> = {
 const CAUGHT_MS = 1200;
 const INVULN_MS = 2000;
 
-export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMenu?: () => void }) {
+export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onNextLevel }: {
+  mode?: GameMode; level?: number; onMenu?: () => void; onNextLevel?: () => void;
+}) {
+  const maxLives = SNACK_LEVELS[snackLevel - 1]?.lives ?? 3;
+  const onNextRef = useRef(onNextLevel);
+  useEffect(() => { onNextRef.current = onNextLevel; }, [onNextLevel]);
   const snackMode = mode === "snacks";
   const onMenuRef = useRef(onMenu);
   useEffect(() => { onMenuRef.current = onMenu; }, [onMenu]);
@@ -137,7 +142,7 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
   const [muted, setMuted] = useState(false);
   const [stairSign, setStairSign] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ name: string; portrait: string; text: string } | null>(null);
-  const [snackHud, setSnackHud] = useState({ eaten: 0, total: SNACK_SPOTS.length, lives: SNACK_LIVES });
+  const [snackHud, setSnackHud] = useState({ eaten: 0, total: SNACK_SPOTS.length, lives: maxLives });
   const [snackEnd, setSnackEnd] = useState<"won" | "lost" | null>(null);
   const [hud, setHud] = useState<HudState>({
     bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length, bacon: 0, baconTotal: 5,
@@ -485,7 +490,8 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
     };
     const guards: Guard[] = snackMode ? makeGuards() : [];
     if (snackMode) guardsArrive(guards, levelId, player.x, player.y, performance.now()); // a safe start, too
-    let lives = SNACK_LIVES;
+    let lives = maxLives;
+    if (snackMode) setGuardLevel(snackLevel);
     let caught: { until: number } | null = null; // frozen with the dialog up, then respawn
     let invulnUntil = 0;
     let snackOver: "won" | "lost" | null = null;
@@ -536,7 +542,7 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
     };
     const retrySnacks = () => {
       for (const s of snacks) s.eaten = false;
-      lives = SNACK_LIVES;
+      lives = maxLives;
       snackOver = null;
       invulnUntil = 0;
       setSnackEnd(null);
@@ -563,7 +569,10 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
         if (e.code === "Space" && !e.repeat) {
           e.preventDefault();
           if (snackOver === "lost") retrySnacks();
+          else if (snackLevel < 5) onNextRef.current?.(); // on to the next level
           else onMenuRef.current?.();
+        } else if (e.key === "Escape") {
+          onMenuRef.current?.();
         }
         return;
       }
@@ -988,12 +997,12 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
       window.removeEventListener("blur", onBlur);
       setGarageEngine(false);
     };
-  }, [snackMode, mode]);
+  }, [snackMode, mode, maxLives, snackLevel]);
 
   return (
     <>
       <canvas ref={canvasRef} style={{ display: "block" }} />
-      {snackMode ? <SnackHud {...snackHud} /> : <PeaHud {...hud} />}
+      {snackMode ? <SnackHud {...snackHud} level={snackLevel} maxLives={maxLives} /> : <PeaHud {...hud} />}
       {snackEnd && (
         <div
           style={{
@@ -1003,11 +1012,13 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
           }}
         >
           <div style={{ fontSize: 26, color: "#d9b25c", fontWeight: "bold", marginBottom: 14 }}>
-            {snackEnd === "won" ? "Phoebe ate every snack! 🎄" : "Caught! Back to bed, Phoebe."}
+            {snackEnd === "lost" ? "Caught! Back to bed, Phoebe."
+              : snackLevel < 5 ? `Level ${snackLevel} complete! 🎄` : "Phoebe beat every level! 🏆🎄"}
           </div>
           <div style={{ fontSize: 16, animation: "blink 1.2s steps(2) infinite" }}>
-            Press SPACE {snackEnd === "won" ? "for the menu" : "to try again"}
+            Press SPACE {snackEnd === "lost" ? "to try again" : snackLevel < 5 ? `for Level ${snackLevel + 1}: ${SNACK_LEVELS[snackLevel].name}` : "for the menu"}
           </div>
+          <div style={{ fontSize: 12, opacity: 0.6, marginTop: 8 }}>Esc for the menu</div>
           <style>{"@keyframes blink { 50% { opacity: 0.3; } }"}</style>
         </div>
       )}
@@ -1070,7 +1081,9 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
 }
 
 /** Snack Thief HUD: snacks eaten and lives left. */
-function SnackHud({ eaten, total, lives }: { eaten: number; total: number; lives: number }) {
+function SnackHud({ eaten, total, lives, level, maxLives }: {
+  eaten: number; total: number; lives: number; level: number; maxLives: number;
+}) {
   return (
     <div
       style={{
@@ -1079,9 +1092,10 @@ function SnackHud({ eaten, total, lives }: { eaten: number; total: number; lives
         fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontSize: 14, userSelect: "none",
       }}
     >
+      <div style={{ marginBottom: 4, color: "#d9b25c" }}>Level {level}</div>
       <div style={{ marginBottom: 6 }}>🍪 Snacks {eaten}/{total}</div>
       <div style={{ fontSize: 16, letterSpacing: 2 }}>
-        {Array.from({ length: SNACK_LIVES }, (_, i) => (
+        {Array.from({ length: maxLives }, (_, i) => (
           <span key={i} style={{ opacity: i < lives ? 1 : 0.25 }}>❤️</span>
         ))}
       </div>

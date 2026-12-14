@@ -95,6 +95,25 @@ const ROSTER: [string, LevelId, CharacterPalette | null, string, Pt[]][] = [
   ["Sasquatch", "yard", null, "", [{ x: 60, y: 35 }, { x: 90, y: 35 }, { x: 80, y: 15 }, { x: 50, y: 20 }]],
 ];
 
+// Difficulty per Snack Thief level (1–5). Level 2 is the original tuning; Phoebe runs ~12.6 ft/s, so even
+// level 5 chasers can be outrun, just barely.
+const LEVEL_TUNING: Partial<typeof GUARD_TUNING>[] = [
+  { patrolSpeed: 4, chaseSpeed: 8, returnSpeed: 4.5, pauseMs: 1000, sightRange: 7, sightConeDeg: 100, noticeRadius: 2,
+    alertMs: 400, loseInterestMs: 2500, catchRadius: 0.9, stunMs: 1500, barkCooldownMs: 3000 },
+  { patrolSpeed: 5, chaseSpeed: 10.5, returnSpeed: 5.5, pauseMs: 700, sightRange: 10, sightConeDeg: 120, noticeRadius: 3,
+    alertMs: 250, loseInterestMs: 4000, catchRadius: 1.1, stunMs: 1000, barkCooldownMs: 5000 },
+  { patrolSpeed: 5.5, chaseSpeed: 11.2, returnSpeed: 6, pauseMs: 600, sightRange: 11, sightConeDeg: 130, noticeRadius: 3,
+    alertMs: 200, loseInterestMs: 5000, catchRadius: 1.15, stunMs: 900, barkCooldownMs: 6000 },
+  { patrolSpeed: 6, chaseSpeed: 11.8, returnSpeed: 6.5, pauseMs: 500, sightRange: 12, sightConeDeg: 140, noticeRadius: 3.5,
+    alertMs: 150, loseInterestMs: 6000, catchRadius: 1.2, stunMs: 800, barkCooldownMs: 7000 },
+  { patrolSpeed: 6.5, chaseSpeed: 12.2, returnSpeed: 7, pauseMs: 400, sightRange: 13, sightConeDeg: 150, noticeRadius: 4,
+    alertMs: 120, loseInterestMs: 7000, catchRadius: 1.25, stunMs: 700, barkCooldownMs: 8000 },
+];
+/** Set how tough the family is for this Snack Thief level (1–5). */
+export function setGuardLevel(level: number) {
+  Object.assign(GUARD_TUNING, LEVEL_TUNING[Math.max(1, Math.min(5, level)) - 1]);
+}
+
 let lastBark = -Infinity;
 let graceUntil = -Infinity;
 

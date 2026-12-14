@@ -6,6 +6,15 @@ export type SnackKind = "cookies" | "candyCane" | "gingerbread" | "ham" | "fudge
 
 export const SNACK_LIVES = 3;
 
+/** Snack Thief levels 1–5: names for the picker, and lives (fewer on the hardest two). */
+export const SNACK_LEVELS = [
+  { name: "Easy", lives: 3 },
+  { name: "Normal", lives: 3 },
+  { name: "Tricky", lives: 3 },
+  { name: "Hard", lives: 2 },
+  { name: "Santa's Nightmare", lives: 2 },
+];
+
 /**
  * Fifteen in all: six on the main floor, three on each other level. z is how
  * high it sits (feet); above 0 = jump up onto the furniture to reach it.
@@ -13,11 +22,8 @@ export const SNACK_LIVES = 3;
 export const SNACK_SPOTS: { level: PeaLevel; x: number; y: number; z?: number; kind: SnackKind }[] = [
   // main floor: kitchen island, sink counter, dining table, couch, by the tree, garage
   { level: "main", x: 40.2, y: 7.2, z: 1, kind: "cookies" },
-  { level: "main", x: 41.5, y: 1.4, z: 1, kind: "ham" },
   { level: "main", x: 25, y: 7.4, z: 0.9, kind: "gingerbread" },
-  { level: "main", x: 10, y: 6.2, z: 1, kind: "fudge" },
   { level: "main", x: 7.2, y: 3.4, kind: "candyCane" },
-  { level: "main", x: 20, y: 34, kind: "milkCookies" },
   // upstairs: master bed, loft coffee table, middle bedroom floor
   { level: "upstairs", x: 64, y: 7.8, z: 1.2, kind: "gingerbread" },
   { level: "upstairs", x: 54.8, y: 31.1, z: 0.7, kind: "milkCookies" },

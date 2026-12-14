@@ -6,6 +6,7 @@ import Intro from "@/game/Intro";
 
 export default function Home() {
   const [mode, setMode] = useState<GameMode | null>(null);
+  const [level, setLevel] = useState(1);
   const [mobile, setMobile] = useState(false);
   useEffect(() => {
     // phones and tablets: no mouse/keyboard (touch is the main pointer, or a mobile browser)
@@ -37,5 +38,14 @@ export default function Home() {
       </main>
     );
   }
-  return <main>{mode ? <Game key={mode} mode={mode} onMenu={() => setMode(null)} /> : <Intro onStart={setMode} />}</main>;
+  return <main>
+      {mode ? (
+        <Game
+          key={`${mode}-${level}`} mode={mode} level={level}
+          onMenu={() => setMode(null)} onNextLevel={() => setLevel((l) => Math.min(5, l + 1))}
+        />
+      ) : (
+        <Intro onStart={(m, l) => { setMode(m); setLevel(l); }} />
+      )}
+    </main>;
 }

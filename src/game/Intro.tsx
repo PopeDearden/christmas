@@ -6,6 +6,7 @@ import { drawDoodle } from "./art/doodle";
 import { drawBuddy, makeBuddy } from "./buddy";
 import type { Direction } from "./art/types";
 import { setMusic, unlockAudio } from "./sound";
+import { SNACK_LEVELS } from "./snacks";
 import type { GameMode } from "./Game";
 
 const MODES: { id: GameMode; label: string; blurb: string }[] = [
@@ -44,9 +45,10 @@ function stepRomp(d: Romp, dt: number, now: number) {
 }
 
 /** Title screen (front of the house, dogs playing) → game select → instructions → onStart. */
-export default function Intro({ onStart }: { onStart: (mode: GameMode) => void }) {
+export default function Intro({ onStart }: { onStart: (mode: GameMode, level: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [page, setPage] = useState<"title" | "select" | "help">("title");
+  const [page, setPage] = useState<"title" | "select" | "level" | "help">("title");
+  const [level, setLevel] = useState(1); // Snack Thief level 1–5
   const [pick, setPick] = useState(0);
   const mode = MODES[pick].id;
 
@@ -65,11 +67,18 @@ export default function Intro({ onStart }: { onStart: (mode: GameMode) => void }
         setPick((p) => (p + 1) % MODES.length); // only two choices: up and down both toggle
         return;
       }
+      if (page === "level" && ["ArrowUp", "ArrowDown", "w", "W", "s", "S"].includes(e.key)) {
+        e.preventDefault();
+        const up = e.key === "ArrowUp" || e.key === "w" || e.key === "W";
+        setLevel((l) => Math.max(1, Math.min(SNACK_LEVELS.length, l + (up ? -1 : 1))));
+        return;
+      }
       if (e.code !== "Space" || e.repeat) return;
       e.preventDefault();
       if (page === "title") setPage("select");
-      else if (page === "select") setPage("help");
-      else onStart(mode);
+      else if (page === "select") setPage(mode === "snacks" ? "level" : "help");
+      else if (page === "level") setPage("help");
+      else onStart(mode, level);
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", unlockAudio);
@@ -77,7 +86,7 @@ export default function Intro({ onStart }: { onStart: (mode: GameMode) => void }
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", unlockAudio);
     };
-  }, [page, onStart, mode]);
+  }, [page, onStart, mode, level]);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -161,11 +170,32 @@ export default function Intro({ onStart }: { onStart: (mode: GameMode) => void }
           </div>
           <style>{"@keyframes blink { 50% { opacity: 0.2; } }"}</style>
         </div>
+      ) : page === "level" ? (
+        <div style={box}>
+          <div style={{ fontSize: 24, color: "#d9b25c", fontWeight: "bold", marginBottom: 14 }}>🍪 Snack Thief: pick a level</div>
+          {SNACK_LEVELS.map((l, i) => (
+            <div
+              key={l.name}
+              style={{
+                padding: "6px 14px", marginBottom: 4, border: `3px solid ${i + 1 === level ? "#d9b25c" : "transparent"}`,
+                borderRadius: 4, background: i + 1 === level ? "rgba(217, 178, 92, 0.12)" : "transparent", fontSize: 18,
+              }}
+            >
+              {i + 1 === level ? "▶ " : "  "}<b>Level {i + 1}</b>: {l.name}
+              <span style={{ opacity: 0.7, fontSize: 14 }}>{"  "}{"❤️".repeat(l.lives)}</span>
+            </div>
+          ))}
+          <div style={{ marginTop: 10, opacity: 0.85, fontSize: 14 }}>Up / Down to choose. The family gets faster and sharper-eyed each level.</div>
+          <div style={{ marginTop: 10, textAlign: "center", fontSize: 18, animation: "blink 1.2s steps(2) infinite" }}>
+            Press SPACE to pick
+          </div>
+          <style>{"@keyframes blink { 50% { opacity: 0.2; } }"}</style>
+        </div>
       ) : mode === "snacks" ? (
         <div style={box}>
           <div style={{ fontSize: 24, color: "#d9b25c", fontWeight: "bold", marginBottom: 12 }}>How to play</div>
           <p style={{ margin: "0 0 10px" }}>
-            🍪 The family is guarding the Christmas snacks! Sneak all <b>15</b> without getting caught. <b>3 lives</b>.
+            🍪 The family is guarding the Christmas snacks! Sneak all <b>12</b> without getting caught. <b>Level {level}</b>, <b>{SNACK_LEVELS[level - 1].lives} lives</b>.
           </p>
           <p style={{ margin: "0 0 14px" }}>
             🐶 Bark to make someone jump. They won&apos;t follow you up or down the stairs.
