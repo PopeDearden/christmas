@@ -121,9 +121,9 @@ const LEVEL_TUNING: Partial<typeof GUARD_TUNING>[] = [
   { patrolSpeed: 6, chaseSpeed: 11.8, returnSpeed: 6.5, pauseMs: 500, sightRange: 12, sightConeDeg: 140, noticeRadius: 3.5,
     alertMs: 150, loseInterestMs: 9000, catchRadius: 1.2, stunMs: 800, barkCooldownMs: 7000, grabOnFurniture: true, followStairs: false, sprintMs: 0 },
   { patrolSpeed: 6.5, chaseSpeed: 12.2, returnSpeed: 7, pauseMs: 400, sightRange: 13, sightConeDeg: 150, noticeRadius: 4,
-    alertMs: 120, loseInterestMs: 10000, catchRadius: 1.25, stunMs: 700, barkCooldownMs: 8000, grabOnFurniture: true, followStairs: true, sprintMs: 0 },
+    alertMs: 120, loseInterestMs: 10000, catchRadius: 1.25, stunMs: 700, barkCooldownMs: 8000, grabOnFurniture: true, followStairs: false, sprintMs: 0 },
   { patrolSpeed: 7, chaseSpeed: 12.4, returnSpeed: 7.5, pauseMs: 300, sightRange: 14, sightConeDeg: 160, noticeRadius: 4.5,
-    alertMs: 100, loseInterestMs: 11000, catchRadius: 1.3, stunMs: 600, barkCooldownMs: 9000, grabOnFurniture: true, followStairs: true, sprintMs: 1000 },
+    alertMs: 100, loseInterestMs: 11000, catchRadius: 1.3, stunMs: 600, barkCooldownMs: 9000, grabOnFurniture: true, followStairs: false, sprintMs: 1000 },
 ];
 /** Set how tough the family is for this Snack Thief level (1–5). */
 export function setGuardLevel(level: number) {

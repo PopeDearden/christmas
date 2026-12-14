@@ -11,8 +11,8 @@ export const SNACK_LEVELS = [
   { name: "Easy", lives: 3, warn: "" },
   { name: "Normal", lives: 3, warn: "" },
   { name: "Tricky", lives: 3, warn: "They can grab you on the furniture!" },
-  { name: "Hard", lives: 2, warn: "They grab you on furniture AND follow you up and down the stairs!" },
-  { name: "Santa's Nightmare", lives: 2, warn: "Furniture grabs, stair chases, and a burst of speed when they spot you!" },
+  { name: "Hard", lives: 2, warn: "They can grab you on the furniture, and they're faster!" },
+  { name: "Santa's Nightmare", lives: 2, warn: "Furniture grabs, plus a burst of speed when they spot you!" },
 ];
 
 /**

@@ -200,7 +200,7 @@ export default function Intro({ onStart }: { onStart: (mode: GameMode, level: nu
           </p>
           <p style={{ margin: "0 0 14px" }}>
             🐶 Bark to make someone jump.{" "}
-            {level >= 4 ? "They WILL follow you up and down the stairs." : "They won't follow you up or down the stairs."}{" "}
+            They won&apos;t follow you up or down the stairs.{" "}
             {level >= 3 ? "Furniture isn't safe: they can grab you up there!" : "Hop up on furniture: they can't reach you there."}
           </p>
           <div style={{ fontSize: 16, color: "#d9b25c", marginBottom: 6 }}>Controls</div>
