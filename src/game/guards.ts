@@ -37,6 +37,7 @@ export const GUARD_TUNING = {
   confusedMs: 1200, // how long "?" shows when they head back to their route
   stepsPerFoot: 1.3, // walk animation rate
   arrivalClearRadius: 12, // on entering a floor, anyone this close to Tess is moved to the far end of their route
+  helpRadius: 20, // spotting her, they shout: anyone on the floor this close joins the chase
   perchGiveUpMs: 4000, // chasing her while she sits up on furniture: they give up after this long
   perchIgnoreMs: 3000, // ...and leave her be for this long before they can spot her again
   arrivalGraceMs: 1500, // ...and nobody can spot her for this long, so she has a chance to run
@@ -105,15 +106,15 @@ const ROSTER: [string, LevelId, CharacterPalette | null, string, Pt[]][] = [
 // level 5 chasers can be outrun, just barely.
 const LEVEL_TUNING: Partial<typeof GUARD_TUNING>[] = [
   { patrolSpeed: 5, chaseSpeed: 10.5, returnSpeed: 5.5, pauseMs: 700, sightRange: 10, sightConeDeg: 120, noticeRadius: 3,
-    alertMs: 250, loseInterestMs: 4000, catchRadius: 1.1, stunMs: 1000, barkCooldownMs: 5000 },
+    alertMs: 250, loseInterestMs: 7000, catchRadius: 1.1, stunMs: 1000, barkCooldownMs: 5000 },
   { patrolSpeed: 5.5, chaseSpeed: 11.2, returnSpeed: 6, pauseMs: 600, sightRange: 11, sightConeDeg: 130, noticeRadius: 3,
-    alertMs: 200, loseInterestMs: 5000, catchRadius: 1.15, stunMs: 900, barkCooldownMs: 6000 },
+    alertMs: 200, loseInterestMs: 8000, catchRadius: 1.15, stunMs: 900, barkCooldownMs: 6000 },
   { patrolSpeed: 6, chaseSpeed: 11.8, returnSpeed: 6.5, pauseMs: 500, sightRange: 12, sightConeDeg: 140, noticeRadius: 3.5,
-    alertMs: 150, loseInterestMs: 6000, catchRadius: 1.2, stunMs: 800, barkCooldownMs: 7000 },
+    alertMs: 150, loseInterestMs: 9000, catchRadius: 1.2, stunMs: 800, barkCooldownMs: 7000 },
   { patrolSpeed: 6.5, chaseSpeed: 12.2, returnSpeed: 7, pauseMs: 400, sightRange: 13, sightConeDeg: 150, noticeRadius: 4,
-    alertMs: 120, loseInterestMs: 7000, catchRadius: 1.25, stunMs: 700, barkCooldownMs: 8000 },
+    alertMs: 120, loseInterestMs: 10000, catchRadius: 1.25, stunMs: 700, barkCooldownMs: 8000 },
   { patrolSpeed: 7, chaseSpeed: 12.4, returnSpeed: 7.5, pauseMs: 300, sightRange: 14, sightConeDeg: 160, noticeRadius: 4.5,
-    alertMs: 100, loseInterestMs: 8000, catchRadius: 1.3, stunMs: 600, barkCooldownMs: 9000 },
+    alertMs: 100, loseInterestMs: 11000, catchRadius: 1.3, stunMs: 600, barkCooldownMs: 9000 },
 ];
 /** Set how tough the family is for this Snack Thief level (1–5). */
 export function setGuardLevel(level: number) {
@@ -282,6 +283,7 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
   const T = GUARD_TUNING;
   let caught: Guard | null = null;
   const before = (guards as GuardState[]).map((g) => ({ x: g.x, y: g.y }));
+  let spotted = false;
   for (const g of guards as GuardState[]) {
     unstick(g, w);
     if (g.state === "stunned") {
@@ -290,7 +292,9 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
     }
     const sees = w.now >= graceUntil && w.now >= (g.ignoreUntil ?? 0) && canSee(g, w);
     if (sees) { g.lastSeen = w.now; g.target = { x: w.px, y: w.py }; }
+    if (sees) spotted = true;
     if ((g.state === "patrol" || g.state === "return") && sees) {
+      callForHelp(guards as GuardState[], g, w);
       g.state = "alert";
       g.alertUntil = w.now + T.alertMs;
       g.walk = 0;
@@ -338,8 +342,30 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
         break;
     }
   }
+  // they shout to each other: while anyone on her floor can see her, every chaser there knows where she is
+  if (spotted) {
+    for (const g of guards as GuardState[]) {
+      if (g.level === w.level && (g.state === "chase" || g.state === "alert")) {
+        g.lastSeen = w.now;
+        g.target = { x: w.px, y: w.py };
+      }
+    }
+  }
   separate(guards as GuardState[], before, w);
   return caught;
+}
+
+/** The one who spotted her shouts: everyone else on the floor within earshot comes running too. */
+function callForHelp(gs: GuardState[], by: GuardState, w: GuardWorld) {
+  for (const o of gs) {
+    if (o === by || o.level !== by.level || (o.state !== "patrol" && o.state !== "return")) continue;
+    if (Math.hypot(o.x - by.x, o.y - by.y) > GUARD_TUNING.helpRadius || w.now < (o.ignoreUntil ?? 0)) continue;
+    o.state = "alert";
+    o.alertUntil = w.now + GUARD_TUNING.alertMs + 150;
+    o.lastSeen = w.now;
+    o.target = { x: w.px, y: w.py };
+    o.walk = 0;
+  }
 }
 
 /** Guards never stand on top of each other: whoever is farther from Phoebe waits a step behind. */
@@ -396,10 +422,16 @@ export function guardDrawItems(
         }
       } else g.fartSpot = undefined;
       if (g.pal) drawWithHead(ctx, x, y - hop, g.pal, g.head, g.dir, g.walk);
-      else drawSasquatch(ctx, x, y - hop, g.dir === "left" ? -1 : 1, g.walk, now, g.dir === "down" && g.walk === 0);
+      else { // Sasquatches at half size in Snack Thief
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y - hop));
+        ctx.scale(0.5, 0.5);
+        drawSasquatch(ctx, 0, 0, g.dir === "left" ? -1 : 1, g.walk, now, g.dir === "down" && g.walk === 0);
+        ctx.restore();
+      }
       const text = g.state === "alert" ? "!" : g.state === "stunned" ? "?!"
         : g.state === "return" && now < g.confusedUntil ? "?" : "";
-      if (text) drawSpeechBubble(ctx, x, y - hop - (g.pal ? 36 : 62), text);
+      if (text) drawSpeechBubble(ctx, x, y - hop - (g.pal ? 36 : 34), text);
     },
   }));
 }
