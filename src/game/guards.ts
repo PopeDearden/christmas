@@ -331,10 +331,7 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
       g.state = "alert";
       g.alertUntil = w.now + T.alertMs;
       g.walk = 0;
-      if (g.name === "Mom") { // she's so startled she farts, once, then gives chase
-        g.fartAt = w.now;
-        playMomFart();
-      }
+      momFarts(g, w);
     }
     switch (g.state) {
       case "alert":
@@ -413,7 +410,15 @@ function callForHelp(gs: GuardState[], by: GuardState, w: GuardWorld) {
     o.lastSeen = w.now;
     o.target = { x: w.px, y: w.py };
     o.walk = 0;
+    momFarts(o, w);
   }
+}
+
+/** Whenever Mom goes "!", whether she spotted Phoebe herself or heard someone shout, she farts once. */
+function momFarts(g: GuardState, w: GuardWorld) {
+  if (g.name !== "Mom" || w.now - (g.fartAt ?? -1e9) < 1500) return;
+  g.fartAt = w.now;
+  playMomFart();
 }
 
 /** Guards never stand on top of each other: whoever is farther from Phoebe is pushed back out to arm's length. */
