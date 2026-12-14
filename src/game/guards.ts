@@ -27,7 +27,7 @@ export const GUARD_TUNING = {
   sightConeDeg: 120, // full cone width
   noticeRadius: 3, // she's noticed this close in any direction
   alertMs: 250, // "!" before the chase starts
-  repathMs: 200, // chase re-pathing interval
+  repathMs: 300, // chase re-pathing interval
   loseInterestMs: 4000, // give up after this long without seeing her
   catchRadius: 1.1,
   catchMaxZ: 0.6, // jumping higher than this dodges the grab
@@ -143,6 +143,32 @@ const dirTo = (dx: number, dy: number): Direction =>
 const FACING: Record<Direction, Pt> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 const LOOK_ORDER: Direction[] = ["down", "left", "up", "right"];
 
+// Collision is sampled once per level onto a 0.25 ft grid. Asking Game's blockedOn (a scan over every
+// solid) thousands of times per pathfind was what made the game lag with several guards chasing.
+const CELL = 0.25;
+const grids = new Map<LevelId, Uint8Array>(); // 0 = unknown, 1 = open, 2 = blocked
+function blockedFast(level: LevelId, x: number, y: number, w: GuardWorld): boolean {
+  const [W, H] = SIZES[level], cols = Math.ceil(W / CELL), rows = Math.ceil(H / CELL);
+  const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+  if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) return true;
+  let grid = grids.get(level);
+  if (!grid) grids.set(level, (grid = new Uint8Array(cols * rows)));
+  const i = cy * cols + cx;
+  if (!grid[i]) grid[i] = w.blockedOn(level, cx * CELL + CELL / 2, cy * CELL + CELL / 2) ? 2 : 1;
+  return grid[i] === 2;
+}
+/** Nearest open spot to p (Tess may be up on furniture, which would make the path search flood the whole floor). */
+function openNear(level: LevelId, p: Pt, w: GuardWorld): Pt {
+  if (!blockedFast(level, p.x, p.y, w)) return p;
+  for (let r = 0.5; r <= 3; r += 0.5) {
+    for (let a = 0; a < 16; a++) {
+      const q = { x: p.x + Math.cos((a / 16) * Math.PI * 2) * r, y: p.y + Math.sin((a / 16) * Math.PI * 2) * r };
+      if (!blockedFast(level, q.x, q.y, w)) return q;
+    }
+  }
+  return p;
+}
+
 function canSee(g: GuardState, w: GuardWorld): boolean {
   if (w.level !== g.level) return false;
   const dx = w.px - g.x, dy = w.py - g.y, d = Math.hypot(dx, dy);
@@ -153,14 +179,15 @@ function canSee(g: GuardState, w: GuardWorld): boolean {
   // Line of sight: step along the ray; anything solid in between hides her.
   const steps = Math.ceil(d / 0.4);
   for (let i = 1; i < steps; i++) {
-    if (w.blockedOn(g.level, g.x + (dx * i) / steps, g.y + (dy * i) / steps)) return false;
+    if (blockedFast(g.level, g.x + (dx * i) / steps, g.y + (dy * i) / steps, w)) return false;
   }
   return true;
 }
 
 function pathTo(g: GuardState, t: Pt, w: GuardWorld) {
   const [W, H] = SIZES[g.level];
-  g.path = findPath(g.x, g.y, t.x, t.y, W, H, (x, y) => w.blockedOn(g.level, x, y));
+  const to = openNear(g.level, t, w);
+  g.path = findPath(g.x, g.y, to.x, to.y, W, H, (x, y) => blockedFast(g.level, x, y, w));
 }
 
 /** Walk along g.path at `speed`; returns true once the path is used up. */
