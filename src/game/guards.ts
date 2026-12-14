@@ -37,6 +37,12 @@ export const GUARD_TUNING = {
   confusedMs: 1200, // how long "?" shows when they head back to their route
   stepsPerFoot: 1.3, // walk animation rate
   arrivalClearRadius: 12, // on entering a floor, anyone this close to Tess is moved to the far end of their route
+  grabOnFurniture: false, // level 3+: they reach up and grab her off the furniture
+  perchCatchRadius: 2.2, // ...from this close
+  followStairs: false, // level 4+: chasers follow her up/down the stairs or through the door
+  followDelayMs: 2200, // ...arriving this long after her
+  sprintMs: 0, // level 5: a burst of speed right after spotting her
+  sprintMult: 1.18,
   helpRadius: 20, // spotting her, they shout: anyone on the floor this close joins the chase
   perchGiveUpMs: 4000, // chasing her while she sits up on furniture: they give up after this long
   perchIgnoreMs: 3000, // ...and leave her be for this long before they can spot her again
@@ -64,6 +70,9 @@ type GuardState = Guard & {
   pauseUntil: number; nextLook: number;
   alertUntil: number; stunUntil: number; confusedUntil: number;
   lastSeen: number; repathAt: number; target: Pt;
+  home?: { level: LevelId }; // the floor they patrol (set when they follow her elsewhere)
+  hiddenUntil?: number; // following her up the stairs: not here yet
+  chaseStart?: number; // for the level-5 sprint
   perchSince?: number; // when she hopped up out of reach mid-chase
   ignoreUntil?: number; // gave up on her up there: won't re-spot her until then
   moveCheck?: { x: number; y: number; at: number; tries: number }; // stuck watchdog
@@ -106,15 +115,15 @@ const ROSTER: [string, LevelId, CharacterPalette | null, string, Pt[]][] = [
 // level 5 chasers can be outrun, just barely.
 const LEVEL_TUNING: Partial<typeof GUARD_TUNING>[] = [
   { patrolSpeed: 5, chaseSpeed: 10.5, returnSpeed: 5.5, pauseMs: 700, sightRange: 10, sightConeDeg: 120, noticeRadius: 3,
-    alertMs: 250, loseInterestMs: 7000, catchRadius: 1.1, stunMs: 1000, barkCooldownMs: 5000 },
+    alertMs: 250, loseInterestMs: 7000, catchRadius: 1.1, stunMs: 1000, barkCooldownMs: 5000, grabOnFurniture: false, followStairs: false, sprintMs: 0 },
   { patrolSpeed: 5.5, chaseSpeed: 11.2, returnSpeed: 6, pauseMs: 600, sightRange: 11, sightConeDeg: 130, noticeRadius: 3,
-    alertMs: 200, loseInterestMs: 8000, catchRadius: 1.15, stunMs: 900, barkCooldownMs: 6000 },
+    alertMs: 200, loseInterestMs: 8000, catchRadius: 1.15, stunMs: 900, barkCooldownMs: 6000, grabOnFurniture: false, followStairs: false, sprintMs: 0 },
   { patrolSpeed: 6, chaseSpeed: 11.8, returnSpeed: 6.5, pauseMs: 500, sightRange: 12, sightConeDeg: 140, noticeRadius: 3.5,
-    alertMs: 150, loseInterestMs: 9000, catchRadius: 1.2, stunMs: 800, barkCooldownMs: 7000 },
+    alertMs: 150, loseInterestMs: 9000, catchRadius: 1.2, stunMs: 800, barkCooldownMs: 7000, grabOnFurniture: true, followStairs: false, sprintMs: 0 },
   { patrolSpeed: 6.5, chaseSpeed: 12.2, returnSpeed: 7, pauseMs: 400, sightRange: 13, sightConeDeg: 150, noticeRadius: 4,
-    alertMs: 120, loseInterestMs: 10000, catchRadius: 1.25, stunMs: 700, barkCooldownMs: 8000 },
+    alertMs: 120, loseInterestMs: 10000, catchRadius: 1.25, stunMs: 700, barkCooldownMs: 8000, grabOnFurniture: true, followStairs: true, sprintMs: 0 },
   { patrolSpeed: 7, chaseSpeed: 12.4, returnSpeed: 7.5, pauseMs: 300, sightRange: 14, sightConeDeg: 160, noticeRadius: 4.5,
-    alertMs: 100, loseInterestMs: 11000, catchRadius: 1.3, stunMs: 600, barkCooldownMs: 9000 },
+    alertMs: 100, loseInterestMs: 11000, catchRadius: 1.3, stunMs: 600, barkCooldownMs: 9000, grabOnFurniture: true, followStairs: true, sprintMs: 1000 },
 ];
 /** Set how tough the family is for this Snack Thief level (1–5). */
 export function setGuardLevel(level: number) {
@@ -128,7 +137,20 @@ let graceUntil = -Infinity;
 export function guardsArrive(guards: Guard[], level: LevelId, x: number, y: number, now: number): void {
   graceUntil = now + GUARD_TUNING.arrivalGraceMs;
   for (const g of guards as GuardState[]) {
-    if (g.level !== level || Math.hypot(g.x - x, g.y - y) >= GUARD_TUNING.arrivalClearRadius) continue;
+    // level 4+: whoever was chasing her follows her through, a couple of seconds behind
+    if (GUARD_TUNING.followStairs && g.level !== level && (g.state === "chase" || g.state === "alert")) {
+      g.home ??= { level: g.level };
+      g.level = level;
+      g.x = x; g.y = y;
+      g.path = [];
+      g.state = "chase";
+      g.lastSeen = now + GUARD_TUNING.followDelayMs;
+      g.target = { x, y };
+      g.hiddenUntil = now + GUARD_TUNING.followDelayMs;
+      continue;
+    }
+    if (g.level !== level || g.home) continue;
+    if (Math.hypot(g.x - x, g.y - y) >= GUARD_TUNING.arrivalClearRadius) continue;
     let far = 0;
     g.route.forEach((p, i) => { if (Math.hypot(p.x - x, p.y - y) > Math.hypot(g.route[far].x - x, g.route[far].y - y)) far = i; });
     g.x = g.route[far].x;
@@ -156,6 +178,8 @@ export function makeGuards(): Guard[] {
 export function resetGuards(guards: Guard[]): void {
   lastBark = -Infinity;
   for (const g of guards as GuardState[]) {
+    if (g.home) { g.level = g.home.level; g.home = undefined; }
+    g.hiddenUntil = undefined;
     Object.assign(g, {
       x: g.route[0].x, y: g.route[0].y, dir: "down", state: "patrol",
       wp: 0, path: [], walk: 0, pauseUntil: 0, nextLook: 0,
@@ -285,6 +309,13 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
   const before = (guards as GuardState[]).map((g) => ({ x: g.x, y: g.y }));
   let spotted = false;
   for (const g of guards as GuardState[]) {
+    if (w.now < (g.hiddenUntil ?? 0)) continue; // still on their way up/down the stairs
+    if (g.home && g.state !== "chase" && g.state !== "alert" && g.state !== "stunned") { // lost her on a strange floor: go home
+      g.level = g.home.level;
+      g.home = undefined;
+      Object.assign(g, { x: g.route[0].x, y: g.route[0].y, state: "patrol", wp: 0, path: [], pauseUntil: 0 });
+      continue;
+    }
     unstick(g, w);
     if (g.state === "stunned") {
       if (w.now >= g.stunUntil) headBack(g, w);
@@ -306,12 +337,12 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
     switch (g.state) {
       case "alert":
         if (w.level === g.level) g.dir = dirTo(w.px - g.x, w.py - g.y);
-        if (w.now >= g.alertUntil) { g.state = "chase"; g.repathAt = 0; }
+        if (w.now >= g.alertUntil) { g.state = "chase"; g.repathAt = 0; g.chaseStart = w.now; }
         break;
       case "chase":
         if (w.now - g.lastSeen > T.loseInterestMs) { headBack(g, w); break; }
-        // up on furniture she can't be grabbed; wait long enough and they wander off
-        if (w.level === g.level && w.pz >= T.catchMaxZ) {
+        // up on furniture she can't be grabbed (below level 3); wait long enough and they wander off
+        if (!T.grabOnFurniture && w.level === g.level && w.pz >= T.catchMaxZ) {
           g.perchSince ??= w.now;
           if (w.now - g.perchSince > T.perchGiveUpMs) {
             g.perchSince = undefined;
@@ -321,9 +352,11 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
           }
         } else g.perchSince = undefined;
         if (w.now >= g.repathAt) { pathTo(g, g.target, w); g.repathAt = w.now + T.repathMs; }
-        walkPath(g, T.chaseSpeed, dt);
-        if (!caught && w.level === g.level && w.pz < T.catchMaxZ &&
-          Math.hypot(w.px - g.x, w.py - g.y) < T.catchRadius) caught = g;
+        walkPath(g, T.chaseSpeed * (w.now - (g.chaseStart ?? -1e9) < T.sprintMs ? T.sprintMult : 1), dt);
+        if (!caught && w.level === g.level) {
+          const d = Math.hypot(w.px - g.x, w.py - g.y);
+          if (w.pz < T.catchMaxZ ? d < T.catchRadius : T.grabOnFurniture && d < T.perchCatchRadius) caught = g;
+        }
         break;
       case "return":
         if (walkPath(g, T.returnSpeed, dt)) { g.state = "patrol"; arrive(g, w.now); }
@@ -368,19 +401,22 @@ function callForHelp(gs: GuardState[], by: GuardState, w: GuardWorld) {
   }
 }
 
-/** Guards never stand on top of each other: whoever is farther from Phoebe waits a step behind. */
+/** Guards never stand on top of each other: whoever is farther from Phoebe is pushed back out to arm's length. */
 function separate(gs: GuardState[], before: Pt[], w: GuardWorld) {
   const GAP = 2.2;
   for (let i = 0; i < gs.length; i++) {
     for (let j = i + 1; j < gs.length; j++) {
       const a = gs[i], b = gs[j];
-      if (a.level !== b.level || Math.hypot(a.x - b.x, a.y - b.y) >= GAP) continue;
-      // already tangled before this frame (e.g. both reset onto one spot): let them walk apart
-      if (Math.hypot(before[i].x - before[j].x, before[i].y - before[j].y) < GAP) continue;
+      if (a.level !== b.level || w.now < (a.hiddenUntil ?? 0) || w.now < (b.hiddenUntil ?? 0)) continue;
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d >= GAP) continue;
       const da = Math.hypot(a.x - w.px, a.y - w.py), db = Math.hypot(b.x - w.px, b.y - w.py);
-      const [back, k] = da > db ? [a, i] : [b, j];
-      back.x = before[k].x;
-      back.y = before[k].y;
+      const [back, front, k] = da > db ? [a, b, i] : [b, a, j];
+      // push straight away from the other one; if that's into a wall, fall back to where they were
+      const ux = d > 0.01 ? (back.x - front.x) / d : 1, uy = d > 0.01 ? (back.y - front.y) / d : 0;
+      const px = front.x + ux * GAP, py = front.y + uy * GAP;
+      if (!blockedFast(back.level, px, py, w)) { back.x = px; back.y = py; }
+      else { back.x = before[k].x; back.y = before[k].y; }
       back.walk = 0;
     }
   }
@@ -405,7 +441,7 @@ export function startleGuards(guards: Guard[], w: GuardWorld): boolean {
 export function guardDrawItems(
   guards: Guard[], level: LevelId, P: number, now: number,
 ): { depth: number; draw: (ctx: CanvasRenderingContext2D) => void }[] {
-  return (guards as GuardState[]).filter((g) => g.level === level).map((g) => ({
+  return (guards as GuardState[]).filter((g) => g.level === level && now >= (g.hiddenUntil ?? 0)).map((g) => ({
     depth: g.y,
     draw: (ctx: CanvasRenderingContext2D) => {
       const x = g.x * P, y = g.y * P;

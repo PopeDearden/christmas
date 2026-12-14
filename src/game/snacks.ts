@@ -23,7 +23,7 @@ export const SNACK_SPOTS: { level: PeaLevel; x: number; y: number; z?: number; k
   // main floor: kitchen island, sink counter, dining table, couch, by the tree, garage
   { level: "main", x: 40.2, y: 7.2, z: 1, kind: "cookies" },
   { level: "main", x: 25, y: 7.4, z: 0.9, kind: "gingerbread" },
-  { level: "main", x: 20, y: 34, kind: "milkCookies" }, // garage
+  { level: "main", x: 10.1, y: 33, z: 1.4, kind: "milkCookies" }, // up on the Kia's roof in the garage: a big jump
   // upstairs: master bed, loft coffee table, middle bedroom floor
   { level: "upstairs", x: 64, y: 7.8, z: 1.2, kind: "gingerbread" },
   { level: "upstairs", x: 54.8, y: 31.1, z: 0.7, kind: "milkCookies" },
@@ -34,8 +34,8 @@ export const SNACK_SPOTS: { level: PeaLevel; x: number; y: number; z?: number; k
   { level: "basement", x: 51.5, y: 32.9, z: 0.9, kind: "ham" },
   // backyard: patio table, beside the smoker, out by the snowman
   { level: "yard", x: 59.1, y: 45.1, z: 1, kind: "cookies" },
-  { level: "yard", x: 67.2, y: 48.4, kind: "ham" },
-  { level: "yard", x: 61, y: 26, kind: "candyCane" },
+  { level: "yard", x: 101.7, y: 28, kind: "ham" }, // dead-end alley between the soccer goal and the shed
+  { level: "yard", x: 13.3, y: 44, kind: "candyCane" }, // narrow lane between the garden beds
 ];
 
 const plate = (ctx: Ctx, x: number, y: number) => {
