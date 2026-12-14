@@ -29,7 +29,7 @@ export const GUARD_TUNING = {
   alertMs: 250, // "!" before the chase starts
   repathMs: 300, // chase re-pathing interval
   loseInterestMs: 4000, // give up after this long without seeing her
-  catchRadius: 1.1,
+  catchRadius: 1.15,
   catchMaxZ: 0.6, // jumping higher than this dodges the grab
   barkRadius: 5,
   stunMs: 1000,
