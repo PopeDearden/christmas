@@ -1,4 +1,4 @@
-// PATCH /api/admin/players/[id] { name?, giftUrl?, regenerateCode? } → { player }; DELETE → {}.
+// PATCH /api/admin/players/[id] { name?, giftUrl?, regenerateCode?, peaDone? } → { player }; DELETE → {}.
 import { db } from "@/lib/db";
 import { bad, checkGiftUrl, checkName, isUnique, loadPlayers } from "@/lib/admin";
 import { newCode, readJson, requireAdmin } from "@/lib/session";
@@ -25,6 +25,10 @@ export async function PATCH(req: Request, ctx: RouteContext<"/api/admin/players/
     const g = checkGiftUrl(body.giftUrl);
     if ("error" in g) return bad(g.error);
     await sql`update players set gift_url = ${g.url} where id = ${id}`;
+  }
+  if (typeof body.peaDone === "boolean") { // lock/unlock Snack Thief for them
+    if (body.peaDone) await sql`update players set pea_done_at = coalesce(pea_done_at, now()) where id = ${id}`;
+    else await sql`update players set pea_done_at = null where id = ${id}`;
   }
   if (body.regenerateCode === true) {
     for (let tries = 0; ; tries++) {

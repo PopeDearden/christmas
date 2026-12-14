@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import Game, { type GameMode } from "@/game/Game";
 import Intro from "@/game/Intro";
 import Login from "@/game/Login";
-import { logout, type Player } from "@/game/api";
+import { localPeaDone, logout, markPeaDone, setLocalPeaDone, type Player } from "@/game/api";
 
 export default function Home() {
   const [mode, setMode] = useState<GameMode | null>(null);
   const [level, setLevel] = useState(1);
+  const [restarts, setRestarts] = useState(0); // bumping it restarts the current game (pause menu → Restart)
+  const [localDone, setLocalDone] = useState(false); // Pea Hunt finished in this browser (playing without saving)
   const [mobile, setMobile] = useState(false);
   // undefined: not logged in yet (login screen); null: playing without saving
   const [player, setPlayer] = useState<Player | null | undefined>(undefined);
@@ -18,6 +20,18 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (touchOnly || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) setMobile(true);
   }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setLocalDone(localPeaDone()), []);
+  // Snack Thief unlocks once you've finished Pea Hunt
+  const snacksUnlocked = player ? player.peaDone : localDone;
+  const peaDone = () => {
+    setLocalPeaDone();
+    setLocalDone(true);
+    if (player) {
+      void markPeaDone();
+      setPlayer({ ...player, peaDone: true });
+    }
+  };
   useEffect(() => {
     // dev only: a ?at= / ?floor= / ?mode=snacks link (for checking a room) skips the intro (and the login)
     if (process.env.NODE_ENV !== "production" && /[?&](at|floor|mode)=/.test(window.location.search)) {
@@ -47,12 +61,13 @@ export default function Home() {
   return <main>
       {mode ? (
         <Game
-          key={`${mode}-${level}`} mode={mode} level={level} player={player ?? null}
+          key={`${mode}-${level}-${restarts}`} mode={mode} level={level} player={player ?? null}
           onMenu={() => setMode(null)} onNextLevel={() => setLevel((l) => Math.min(5, l + 1))}
+          onRestart={() => setRestarts((r) => r + 1)} onPeaDone={peaDone}
         />
       ) : (
         <>
-          <Intro onStart={(m, l) => { setMode(m); setLevel(l); }} />
+          <Intro snacksLocked={!snacksUnlocked} onStart={(m, l) => { setMode(m); setLevel(l); }} />
           <div
             style={{
               position: "fixed", bottom: 10, right: 14, padding: "4px 10px", background: "rgba(30, 20, 16, 0.8)",

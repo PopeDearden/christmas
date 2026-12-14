@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 type Player = {
-  id: number; name: string; code: string; giftUrl: string | null; isAdmin: boolean; createdAt: string;
+  id: number; name: string; code: string; giftUrl: string | null; isAdmin: boolean; createdAt: string; peaDone: boolean;
   bestTimes: { level: number; ms: number }[];
 };
 type Me = { name: string; isAdmin: boolean };
@@ -112,7 +112,7 @@ function Manager({ me, onLogout }: { me: Me; onLogout: () => void }) {
       <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 16, fontSize: 13 }}>
         <thead>
           <tr style={{ color: gold, textAlign: "left" }}>
-            <th style={cell}>Name</th><th style={cell}>Code</th><th style={cell}>Gift URL</th>
+            <th style={cell}>Name</th><th style={cell}>Code</th><th style={cell}>Gift URL</th><th style={cell}>Snack Thief</th>
             {[1, 2, 3, 4, 5].map((l) => <th key={l} style={cell}>L{l}</th>)}
             <th style={cell}></th>
           </tr>
@@ -146,6 +146,13 @@ function Row({ p, isMe, run, setMsg }: {
         <button style={{ ...btn, opacity: dirty ? 1 : 0.4 }} disabled={!dirty}
           onClick={() => run(() => api(`/api/admin/players/${p.id}`, "PATCH", { giftUrl: gift }), `Saved ${p.name}'s gift`)}>
           Save
+        </button>
+      </td>
+      <td style={{ ...cell, whiteSpace: "nowrap" }}>
+        {p.peaDone ? "🔓 unlocked" : "🔒 locked"}{" "}
+        <button style={btn} onClick={() => run(() => api(`/api/admin/players/${p.id}`, "PATCH", { peaDone: !p.peaDone }),
+          `${p.peaDone ? "Locked" : "Unlocked"} Snack Thief for ${p.name}`)}>
+          {p.peaDone ? "Lock" : "Unlock"}
         </button>
       </td>
       {[1, 2, 3, 4, 5].map((l) => {

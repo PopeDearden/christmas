@@ -19,7 +19,9 @@ const box = {
 } as const;
 
 /** Title screen (front of the house, dogs playing) → game select → instructions → onStart. */
-export default function Intro({ onStart }: { onStart: (mode: GameMode, level: number) => void }) {
+export default function Intro({ onStart, snacksLocked = false }: {
+  onStart: (mode: GameMode, level: number) => void; snacksLocked?: boolean;
+}) {
   const [page, setPage] = useState<"title" | "select" | "level" | "help">("title");
   const [level, setLevel] = useState(1); // Snack Thief level 1–5
   const [pick, setPick] = useState(0);
@@ -49,7 +51,10 @@ export default function Intro({ onStart }: { onStart: (mode: GameMode, level: nu
       if (e.code !== "Space" || e.repeat) return;
       e.preventDefault();
       if (page === "title") setPage("select");
-      else if (page === "select") setPage(mode === "snacks" ? "level" : "help");
+      else if (page === "select") {
+        if (mode === "snacks" && snacksLocked) return; // finish Pea Hunt first
+        setPage(mode === "snacks" ? "level" : "help");
+      }
       else if (page === "level") setPage("help");
       else onStart(mode, level);
     };
@@ -59,7 +64,7 @@ export default function Intro({ onStart }: { onStart: (mode: GameMode, level: nu
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", unlockAudio);
     };
-  }, [page, onStart, mode, level]);
+  }, [page, onStart, mode, level, snacksLocked]);
 
 
   return (
@@ -96,6 +101,9 @@ export default function Intro({ onStart }: { onStart: (mode: GameMode, level: nu
             >
               <div style={{ fontSize: 20, fontWeight: "bold" }}>{i === pick ? "▶ " : "  "}{m.label}</div>
               <div style={{ fontSize: 14, opacity: 0.8, marginTop: 4 }}>{m.blurb}</div>
+              {m.id === "snacks" && snacksLocked && (
+                <div style={{ fontSize: 13, color: "#ff8a7a", marginTop: 4 }}>🔒 Finish Pea Hunt to unlock</div>
+              )}
             </div>
           ))}
           <div style={{ marginTop: 10, opacity: 0.85, fontSize: 14 }}>Up / Down to choose</div>
@@ -144,6 +152,7 @@ export default function Intro({ onStart }: { onStart: (mode: GameMode, level: nu
               <tr><td><b>Space</b></td><td>Jump &amp; bark (jump onto furniture to reach high snacks)</td></tr>
               <tr><td><b>M</b></td><td>Mute / unmute</td></tr>
               <tr><td><b>F</b></td><td>Full screen</td></tr>
+              <tr><td><b>Esc</b></td><td>Pause (restart, sound, quit)</td></tr>
             </tbody>
           </table>
           <div style={{ marginTop: 16, textAlign: "center", fontSize: 18, animation: "blink 1.2s steps(2) infinite" }}>
@@ -173,6 +182,7 @@ export default function Intro({ onStart }: { onStart: (mode: GameMode, level: nu
               <tr><td><b>Space</b></td><td>Jump &amp; bark (jump onto furniture to reach high peas)</td></tr>
               <tr><td><b>M</b></td><td>Mute / unmute</td></tr>
               <tr><td><b>F</b></td><td>Full screen</td></tr>
+              <tr><td><b>Esc</b></td><td>Pause (restart, sound, quit)</td></tr>
             </tbody>
           </table>
           <div style={{ marginTop: 14, opacity: 0.85 }}>Use the stairs and doors to explore every floor and the backyard.</div>

@@ -2,18 +2,18 @@
 import { db } from "@/lib/db";
 
 export type AdminPlayer = {
-  id: number; name: string; code: string; giftUrl: string | null; isAdmin: boolean; createdAt: string;
+  id: number; name: string; code: string; giftUrl: string | null; isAdmin: boolean; createdAt: string; peaDone: boolean;
   bestTimes: { level: number; ms: number }[];
 };
 
 export async function loadPlayers(id?: number): Promise<AdminPlayer[]> {
   const sql = db();
   const players = id === undefined
-    ? await sql`select id, name, code, gift_url, is_admin, created_at from players order by id`
-    : await sql`select id, name, code, gift_url, is_admin, created_at from players where id = ${id}`;
+    ? await sql`select id, name, code, gift_url, is_admin, created_at, pea_done_at from players order by id`
+    : await sql`select id, name, code, gift_url, is_admin, created_at, pea_done_at from players where id = ${id}`;
   const bests = await sql`select player_id, level, min(ms)::int as ms from times group by player_id, level order by level`;
   return players.map((p) => ({
-    id: p.id, name: p.name, code: p.code, giftUrl: p.gift_url, isAdmin: p.is_admin,
+    id: p.id, name: p.name, code: p.code, giftUrl: p.gift_url, isAdmin: p.is_admin, peaDone: p.pea_done_at !== null,
     createdAt: new Date(p.created_at).toISOString(),
     bestTimes: bests.filter((b) => b.player_id === p.id).map((b) => ({ level: b.level, ms: b.ms })),
   }));

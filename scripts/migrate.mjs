@@ -11,6 +11,7 @@ await sql`create table if not exists players (
 )`;
 await sql`alter table players add column if not exists gift_url text`;
 await sql`alter table players add column if not exists is_admin boolean not null default false`;
+await sql`alter table players add column if not exists pea_done_at timestamptz`; // finished Pea Hunt: unlocks Snack Thief
 await sql`update players set is_admin = true where name = 'Taylor'`; // Taylor manages codes and gift cards
 await sql`create table if not exists times (
   id serial primary key,

@@ -147,6 +147,8 @@ function drawDoorArrow(ctx: CanvasRenderingContext2D, x: number, y: number, up: 
   }
 }
 
+const PAUSE_ITEMS = ["resume", "restart", "sound", "quit"] as const;
+
 export type GameMode = "peas" | "snacks";
 const PORTRAIT: Record<string, string> = {
   Mom: "mom", Dad: "dad", Bubba: "bubba", Garit: "garit", Nic: "nick", Taylor: "taylor", Michael: "michael",
@@ -154,9 +156,16 @@ const PORTRAIT: Record<string, string> = {
 const CAUGHT_MS = 1200;
 const INVULN_MS = 2000;
 
-export default function Game({ mode = "peas", level: snackLevel = 1, player: me = null, onMenu, onNextLevel }: {
+export default function Game({
+  mode = "peas", level: snackLevel = 1, player: me = null, onMenu, onNextLevel, onRestart, onPeaDone,
+}: {
   mode?: GameMode; level?: number; player?: Player | null; onMenu?: () => void; onNextLevel?: () => void;
+  onRestart?: () => void; onPeaDone?: () => void;
 }) {
+  const onRestartRef = useRef(onRestart);
+  const onPeaDoneRef = useRef(onPeaDone);
+  useEffect(() => { onRestartRef.current = onRestart; onPeaDoneRef.current = onPeaDone; }, [onRestart, onPeaDone]);
+  const [pauseMenu, setPauseMenu] = useState<number | null>(null); // null = playing; else the highlighted menu item
   const meRef = useRef(me);
   useEffect(() => { meRef.current = me; }, [me]);
   const maxLives = SNACK_LEVELS[snackLevel - 1]?.lives ?? 3;
@@ -310,6 +319,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, player: me 
           doorPath.shift();
           if (!doorPath.length) {
             ending = "atDoor";
+            onPeaDoneRef.current?.(); // finished Pea Hunt: unlocks Snack Thief
             player.dir = "down";
             player.walk = 0;
             setDialog({ name: "Taylor & Michael", portrait: "/portraits/taylor-head.png", text: "Merry Christmas! We have a gift card for you!" });
@@ -644,6 +654,26 @@ export default function Game({ mode = "peas", level: snackLevel = 1, player: me 
 
     const onKeyDown = (e: KeyboardEvent) => {
       unlockAudio();
+      if (paused) { // pause menu: Up/Down choose, Space/Enter pick, Esc resumes
+        e.preventDefault();
+        if (e.repeat) return;
+        if (e.key === "Escape") return resume();
+        if (["ArrowUp", "w", "W"].includes(e.key)) pauseItem = (pauseItem + PAUSE_ITEMS.length - 1) % PAUSE_ITEMS.length;
+        else if (["ArrowDown", "s", "S"].includes(e.key)) pauseItem = (pauseItem + 1) % PAUSE_ITEMS.length;
+        else if (e.code === "Space" || e.key === "Enter") {
+          const item = PAUSE_ITEMS[pauseItem];
+          if (item === "resume") return resume();
+          if (item === "restart") return onRestartRef.current?.();
+          if (item === "quit") return onMenuRef.current?.();
+          if (item === "sound") setMuted(toggleMute());
+        }
+        setPauseMenu(pauseItem);
+        return;
+      }
+      if (e.key === "Escape" && !snackOver && !e.repeat) { // Esc pauses
+        e.preventDefault();
+        return pause();
+      }
       if (snackOver) {
         if (e.code === "Space" && !e.repeat) {
           e.preventDefault();
@@ -723,7 +753,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, player: me 
     const onKeyUp = (e: KeyboardEvent) => {
       held.delete(e.key);
     };
-    const onBlur = () => { held.clear(); };
+    const onBlur = () => { held.clear(); if (!snackOver && ending === "none") pause(); }; // switched away: pause
 
     const step = (dt: number, now: number) => {
       // jumping / falling: land on the floor or on furniture she's over
@@ -1026,7 +1056,27 @@ export default function Game({ mode = "peas", level: snackLevel = 1, player: me 
     };
 
     let raf = 0;
+    // --- pause (Esc, or when the window loses focus)
+    let paused = false, pauseItem = 0;
+    const pause = () => {
+      if (paused) return;
+      paused = true;
+      pauseItem = 0;
+      held.clear();
+      setGarageEngine(false);
+      stopMomFart();
+      setPauseMenu(0);
+    };
+    const resume = () => {
+      paused = false;
+      setPauseMenu(null);
+    };
     const loop = (now: number) => {
+      if (paused) { // frozen: nothing moves, no time passes
+        last = now;
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       tickTimer(Math.max(0, now - last));
       last = now;
@@ -1095,6 +1145,38 @@ export default function Game({ mode = "peas", level: snackLevel = 1, player: me 
   return (
     <>
       <canvas ref={canvasRef} style={{ display: "block" }} />
+      {pauseMenu !== null && (
+        <div
+          style={{
+            position: "fixed", inset: 0, background: "rgba(10, 14, 30, 0.55)", display: "flex", alignItems: "center",
+            justifyContent: "center", zIndex: 20,
+          }}
+        >
+          <div
+            style={{
+              padding: "22px 34px", background: "rgba(30, 20, 16, 0.96)", border: "4px solid #2a1c1c", boxShadow: "inset 0 0 0 3px #6b4a2e",
+              borderRadius: 6, color: "#f6ecd6", fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", minWidth: 300,
+            }}
+          >
+            <div style={{ fontSize: 26, color: "#d9b25c", fontWeight: "bold", textAlign: "center", marginBottom: 14 }}>⏸ Paused</div>
+            {PAUSE_ITEMS.map((it, i) => (
+              <div
+                key={it}
+                style={{
+                  fontSize: 19, padding: "6px 12px", marginBottom: 4, borderRadius: 4,
+                  border: `3px solid ${i === pauseMenu ? "#d9b25c" : "transparent"}`,
+                  background: i === pauseMenu ? "rgba(217, 178, 92, 0.12)" : "transparent",
+                }}
+              >
+                {i === pauseMenu ? "▶ " : "  "}
+                {it === "resume" ? "Resume" : it === "restart" ? (snackMode ? "Restart level" : "Restart game")
+                  : it === "sound" ? `Sound: ${muted ? "Off" : "On"}` : "Quit to menu"}
+              </div>
+            ))}
+            <div style={{ fontSize: 12, opacity: 0.6, marginTop: 10, textAlign: "center" }}>Up / Down · Space to pick · Esc to resume</div>
+          </div>
+        </div>
+      )}
       {snackMode ? <SnackHud {...snackHud} level={snackLevel} maxLives={maxLives} ms={timerMs} /> : <PeaHud {...hud} />}
       {snackEnd && (
         <div
