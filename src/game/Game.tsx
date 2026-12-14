@@ -532,11 +532,11 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
       phoebe.walk = walk;
       drawBuddy(ctx, phoebe, x, y);
     };
+    if (snackMode) setGuardLevel(snackLevel); // first: it picks this level's patrol routes for makeGuards
     const guards: Guard[] = snackMode ? makeGuards() : [];
     let respawning = false; // set during the fade back to her bed after a catch (or a retry)
     if (snackMode) guardsArrive(guards, levelId, player.x, player.y, performance.now()); // a safe start, too
     let lives = maxLives;
-    if (snackMode) setGuardLevel(snackLevel);
     let caught: { until: number } | null = null; // frozen with the dialog up, then respawn
     let invulnUntil = 0;
     let snackOver: "won" | "lost" | null = null;

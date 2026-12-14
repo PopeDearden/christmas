@@ -66,6 +66,7 @@ export type GuardWorld = {
 type Pt = { x: number; y: number };
 type GuardState = Guard & {
   pal: CharacterPalette | null; head: string; route: Pt[];
+  slot: number; // index into ROSTER (and each level's ROUTES)
   wp: number; // index of the route waypoint being walked to
   path: Pt[];
   walk: number;
@@ -88,31 +89,111 @@ const SIZES: Record<LevelId, [number, number]> = {
   basement: [BASE_WIDTH, BASE_DEPTH], yard: [YARD_WIDTH, YARD_DEPTH],
 };
 
-/** Patrol loops, all on open floor (checked against each level's solids). A null palette = a Sasquatch. */
-const ROSTER: [string, LevelId, CharacterPalette | null, string, Pt[]][] = [
-  // ---- main floor: Mom, Dad, Bubba
-  ["Mom", "main", MOM_PALETTE, "/portraits/mom-head.png",
-    [{ x: 34, y: 12 }, { x: 20, y: 13 }, { x: 8, y: 11.5 }, { x: 20, y: 2.5 }, { x: 35, y: 3 }]],
-  ["Dad", "main", DAD_PALETTE, "/portraits/dad-head.png", // Mom's loop, walked the other way
-    [{ x: 35, y: 3 }, { x: 20, y: 2.5 }, { x: 8, y: 11.5 }, { x: 20, y: 13 }, { x: 34, y: 12 }]],
-  ["Bubba", "main", BUBBA_PALETTE, "/portraits/bubba-head.png",
-    // starts out in the garage: nobody starts in the entry hall, so Phoebe isn't caught the moment she begins
-    [{ x: 10, y: 40 }, { x: 27, y: 40 }, { x: 44, y: 21 }, { x: 34, y: 20.5 }, { x: 26.5, y: 27 }]],
-  // ---- upstairs: Nic and Garit, working the hallway, loft and front bedroom from opposite ends
-  ["Nic", "upstairs", NICK_PALETTE, "/portraits/nick-head.png",
-    [{ x: 12, y: 18.5 }, { x: 40, y: 18.5 }, { x: 60, y: 18.5 }, { x: 58, y: 27 }, { x: 25, y: 27 }]],
-  ["Garit", "upstairs", GARIT_PALETTE, "/portraits/garit-head.png", // Nic's loop, starting from the other end
-    [{ x: 58, y: 27 }, { x: 25, y: 27 }, { x: 12, y: 18.5 }, { x: 40, y: 18.5 }, { x: 60, y: 18.5 }]],
-  // ---- basement: Taylor and Michael, rec room ↔ gym
-  ["Taylor", "basement", TAYLOR, "/portraits/taylor-head.png",
-    [{ x: 24, y: 8 }, { x: 50, y: 8 }, { x: 55, y: 20 }, { x: 66, y: 29 }, { x: 30, y: 13 }]],
-  ["Michael", "basement", MICHAEL, "/portraits/michael-head.png",
-    [{ x: 66, y: 29 }, { x: 30, y: 13 }, { x: 24, y: 8 }, { x: 50, y: 8 }, { x: 55, y: 20 }]],
-  // ---- backyard: a pack of Sasquatches lapping the lawn
-  ["Sasquatch", "yard", null, "", [{ x: 50, y: 20 }, { x: 80, y: 15 }, { x: 90, y: 35 }, { x: 60, y: 35 }]],
-  ["Sasquatch", "yard", null, "", [{ x: 90, y: 35 }, { x: 60, y: 35 }, { x: 50, y: 20 }, { x: 80, y: 15 }]],
-  ["Sasquatch", "yard", null, "", [{ x: 60, y: 35 }, { x: 90, y: 35 }, { x: 80, y: 15 }, { x: 50, y: 20 }]],
+/** Who guards which floor. A null palette = a Sasquatch. */
+const ROSTER: [string, LevelId, CharacterPalette | null, string][] = [
+  ["Mom", "main", MOM_PALETTE, "/portraits/mom-head.png"],
+  ["Dad", "main", DAD_PALETTE, "/portraits/dad-head.png"],
+  ["Bubba", "main", BUBBA_PALETTE, "/portraits/bubba-head.png"],
+  ["Nic", "upstairs", NICK_PALETTE, "/portraits/nick-head.png"],
+  ["Garit", "upstairs", GARIT_PALETTE, "/portraits/garit-head.png"],
+  ["Taylor", "basement", TAYLOR, "/portraits/taylor-head.png"],
+  ["Michael", "basement", MICHAEL, "/portraits/michael-head.png"],
+  ["Sasquatch", "yard", null, ""],
+  ["Sasquatch", "yard", null, ""],
+  ["Sasquatch", "yard", null, ""],
 ];
+
+/**
+ * Patrol loops per Snack Thief level (1–5), one per ROSTER entry in the same order. Picked by analyzing each floor's
+ * walkable grid: candidate loops were scored on how much of the floor, the snacks and their approaches, and the
+ * chokepoints they watch, and how well a floor's guards split it up (less overlap = harder); level 1 matches the old
+ * hand-made routes' difficulty, and each level up is harder. Every waypoint is open floor and every leg is pathable.
+ * Nobody starts within 10 ft of a stair/door arrival (main floor: kitchen, living room or garage only) and guards on a
+ * floor start at least 6 ft apart.
+ */
+const ROUTES: Pt[][][] = [
+  [ // level 1
+    // main: hardness 0.174
+    [{ x: 21, y: 27 }, { x: 6, y: 33 }, { x: 28.5, y: 42 }, { x: 6, y: 22.5 }, { x: 19.5, y: 12 }], // Mom
+    [{ x: 4.5, y: 37.5 }, { x: 24, y: 33 }, { x: 15, y: 42 }], // Dad
+    [{ x: 13.5, y: 3 }, { x: 3, y: 18 }, { x: 22.5, y: 37.5 }, { x: 27, y: 12 }], // Bubba
+    // upstairs: hardness 0.084
+    [{ x: 40.5, y: 10.5 }, { x: 24, y: 25.5 }, { x: 27, y: 30 }], // Nic
+    [{ x: 46.5, y: 10.5 }, { x: 54, y: 10.5 }, { x: 22.5, y: 33 }], // Garit
+    // basement: hardness 0.089
+    [{ x: 45, y: 12 }, { x: 63, y: 16.5 }, { x: 45, y: 6 }, { x: 21, y: 10.5 }, { x: 28.5, y: 13.5 }, { x: 37.5, y: 10.5 }], // Taylor
+    [{ x: 61.5, y: 10.5 }, { x: 10.5, y: 9 }, { x: 54, y: 10.5 }], // Michael
+    // yard: hardness 0.082
+    [{ x: 10.5, y: 37.5 }, { x: 18, y: 31.5 }, { x: 76.5, y: 15 }], // Sasquatch
+    [{ x: 54, y: 22.5 }, { x: 45, y: 12 }, { x: 46.5, y: 3 }, { x: 54, y: 10.5 }, { x: 64.5, y: 9 }], // Sasquatch
+    [{ x: 48, y: 36 }, { x: 34.5, y: 28.5 }, { x: 27, y: 33 }, { x: 25.5, y: 24 }, { x: 36, y: 13.5 }], // Sasquatch
+  ],
+  [ // level 2
+    // main: hardness 0.195
+    [{ x: 18, y: 31.5 }, { x: 28.5, y: 31.5 }, { x: 16.5, y: 22.5 }], // Mom
+    [{ x: 15, y: 16.5 }, { x: 27, y: 12 }, { x: 31.5, y: 10.5 }, { x: 30, y: 13.5 }, { x: 33, y: 16.5 }, { x: 28.5, y: 19.5 }], // Dad
+    [{ x: 28.5, y: 42 }, { x: 25.5, y: 16.5 }, { x: 6, y: 15 }], // Bubba
+    // upstairs: hardness 0.120
+    [{ x: 24, y: 25.5 }, { x: 15, y: 22.5 }, { x: 4.5, y: 4.5 }, { x: 12, y: 12 }, { x: 36, y: 9 }, { x: 31.5, y: 18 }], // Nic
+    [{ x: 13.5, y: 18 }, { x: 12, y: 4.5 }, { x: 6, y: 21 }], // Garit
+    // basement: hardness 0.122
+    [{ x: 70.5, y: 3 }, { x: 66, y: 33 }, { x: 76.5, y: 33 }], // Taylor
+    [{ x: 61.5, y: 10.5 }, { x: 52.5, y: 30 }, { x: 49.5, y: 16.5 }, { x: 54, y: 10.5 }], // Michael
+    // yard: hardness 0.117
+    [{ x: 82.5, y: 33 }, { x: 61.5, y: 33 }, { x: 66, y: 19.5 }, { x: 73.5, y: 28.5 }], // Sasquatch
+    [{ x: 37.5, y: 45 }, { x: 25.5, y: 42 }, { x: 31.5, y: 61.5 }], // Sasquatch
+    [{ x: 13.5, y: 46.5 }, { x: 88.5, y: 25.5 }, { x: 46.5, y: 3 }], // Sasquatch
+  ],
+  [ // level 3
+    // main: hardness 0.217
+    [{ x: 18, y: 31.5 }, { x: 33, y: 16.5 }, { x: 37.5, y: 13.5 }, { x: 16.5, y: 22.5 }, { x: 28.5, y: 36 }], // Mom
+    [{ x: 3, y: 42 }, { x: 15, y: 42 }, { x: 21, y: 27 }, { x: 36, y: 7.5 }], // Dad
+    [{ x: 4.5, y: 10.5 }, { x: 3, y: 18 }, { x: 19.5, y: 3 }], // Bubba
+    // upstairs: hardness 0.157
+    [{ x: 24, y: 25.5 }, { x: 16.5, y: 9 }, { x: 37.5, y: 3 }, { x: 22.5, y: 7.5 }], // Nic
+    [{ x: 42, y: 34.5 }, { x: 22.5, y: 33 }, { x: 13.5, y: 28.5 }, { x: 3, y: 13.5 }, { x: 64.5, y: 3 }, { x: 55.5, y: 28.5 }], // Garit
+    // basement: hardness 0.156
+    [{ x: 27, y: 4.5 }, { x: 58.5, y: 27 }, { x: 45, y: 12 }, { x: 40.5, y: 4.5 }], // Taylor
+    [{ x: 76.5, y: 22.5 }, { x: 3, y: 22.5 }, { x: 58.5, y: 33 }], // Michael
+    // yard: hardness 0.152
+    [{ x: 72, y: 3 }, { x: 64.5, y: 9 }, { x: 85.5, y: 12 }, { x: 96, y: 13.5 }, { x: 93, y: 3 }, { x: 81, y: 3 }], // Sasquatch
+    [{ x: 22.5, y: 54 }, { x: 10.5, y: 61.5 }, { x: 13.5, y: 46.5 }, { x: 25.5, y: 42 }, { x: 31.5, y: 52.5 }], // Sasquatch
+    [{ x: 99, y: 40.5 }, { x: 111, y: 3 }, { x: 102, y: 6 }, { x: 34.5, y: 28.5 }, { x: 31.5, y: 61.5 }, { x: 87, y: 61.5 }], // Sasquatch
+  ],
+  [ // level 4
+    // main: hardness 0.238
+    [{ x: 9, y: 40.5 }, { x: 25.5, y: 22.5 }, { x: 12, y: 21 }, { x: 43.5, y: 13.5 }, { x: 34.5, y: 12 }, { x: 3, y: 42 }], // Mom
+    [{ x: 15, y: 36 }, { x: 22.5, y: 37.5 }, { x: 28.5, y: 36 }, { x: 18, y: 31.5 }], // Dad
+    [{ x: 10.5, y: 13.5 }, { x: 7.5, y: 12 }, { x: 18, y: 9 }, { x: 22.5, y: 13.5 }, { x: 25.5, y: 16.5 }], // Bubba
+    // upstairs: hardness 0.193
+    [{ x: 42, y: 34.5 }, { x: 7.5, y: 12 }, { x: 37.5, y: 18 }, { x: 54, y: 24 }, { x: 52.5, y: 19.5 }], // Nic
+    [{ x: 27, y: 18 }, { x: 24, y: 25.5 }, { x: 27, y: 30 }, { x: 22.5, y: 33 }], // Garit
+    // basement: hardness 0.189
+    [{ x: 27, y: 4.5 }, { x: 45, y: 6 }, { x: 58.5, y: 33 }, { x: 3, y: 4.5 }], // Taylor
+    [{ x: 54, y: 43.5 }, { x: 55.5, y: 18 }, { x: 69, y: 7.5 }], // Michael
+    // yard: hardness 0.187
+    [{ x: 6, y: 52.5 }, { x: 10.5, y: 61.5 }, { x: 13.5, y: 46.5 }, { x: 10.5, y: 37.5 }], // Sasquatch
+    [{ x: 103.5, y: 19.5 }, { x: 99, y: 40.5 }, { x: 99, y: 61.5 }], // Sasquatch
+    [{ x: 82.5, y: 33 }, { x: 37.5, y: 45 }, { x: 64.5, y: 9 }, { x: 85.5, y: 12 }], // Sasquatch
+  ],
+  [ // level 5
+    // main: hardness 0.260
+    [{ x: 6, y: 15 }, { x: 43.5, y: 13.5 }, { x: 36, y: 7.5 }, { x: 31.5, y: 10.5 }], // Mom
+    [{ x: 13.5, y: 3 }, { x: 16.5, y: 22.5 }, { x: 6, y: 33 }, { x: 37.5, y: 13.5 }, { x: 34.5, y: 12 }, { x: 27, y: 12 }], // Dad
+    [{ x: 15, y: 42 }, { x: 24, y: 33 }, { x: 18, y: 31.5 }], // Bubba
+    // upstairs: hardness 0.230
+    [{ x: 46.5, y: 27 }, { x: 31.5, y: 18 }, { x: 27, y: 30 }, { x: 24, y: 25.5 }, { x: 13.5, y: 18 }, { x: 40.5, y: 10.5 }], // Nic
+    [{ x: 51, y: 31.5 }, { x: 55.5, y: 28.5 }, { x: 63, y: 25.5 }, { x: 54, y: 24 }], // Garit
+    // basement: hardness 0.222
+    [{ x: 48, y: 36 }, { x: 58.5, y: 33 }, { x: 61.5, y: 10.5 }, { x: 69, y: 16.5 }, { x: 49.5, y: 16.5 }], // Taylor
+    [{ x: 31.5, y: 9 }, { x: 40.5, y: 4.5 }, { x: 25.5, y: 9 }], // Michael
+    // yard: hardness 0.222
+    [{ x: 103.5, y: 19.5 }, { x: 96, y: 13.5 }, { x: 102, y: 30 }], // Sasquatch
+    [{ x: 31.5, y: 52.5 }, { x: 31.5, y: 61.5 }, { x: 54, y: 22.5 }, { x: 111, y: 39 }], // Sasquatch
+    [{ x: 18, y: 31.5 }, { x: 13.5, y: 46.5 }, { x: 25.5, y: 42 }], // Sasquatch
+  ],
+];
+let routeSet = ROUTES[0];
 
 // Difficulty per Snack Thief level (1–5). Level 1 is the "harder" tuning the user liked; Phoebe runs ~12.6 ft/s, so even
 // level 5 chasers can be outrun, just barely.
@@ -130,7 +211,9 @@ const LEVEL_TUNING: Partial<typeof GUARD_TUNING>[] = [
 ];
 /** Set how tough the family is for this Snack Thief level (1–5). */
 export function setGuardLevel(level: number) {
-  Object.assign(GUARD_TUNING, LEVEL_TUNING[Math.max(1, Math.min(5, level)) - 1]);
+  const i = Math.max(1, Math.min(5, level)) - 1;
+  Object.assign(GUARD_TUNING, LEVEL_TUNING[i]);
+  routeSet = ROUTES[i]; // picked up by makeGuards / resetGuards
 }
 
 let lastBark = -Infinity;
@@ -168,11 +251,11 @@ export function guardsArrive(guards: Guard[], level: LevelId, x: number, y: numb
 }
 
 export function makeGuards(): Guard[] {
-  const out: GuardState[] = ROSTER.map(([name, level, pal, head, route]) => ({
-    name, level, pal, head, route,
-    x: route[0].x, y: route[0].y, dir: "down", state: "patrol",
+  const out: GuardState[] = ROSTER.map(([name, level, pal, head], slot) => ({
+    name, level, pal, head, slot, route: routeSet[slot],
+    x: routeSet[slot][0].x, y: routeSet[slot][0].y, dir: "down", state: "patrol",
     wp: 0, path: [], walk: 0, pauseUntil: 0, nextLook: 0,
-    alertUntil: 0, stunUntil: 0, confusedUntil: 0, lastSeen: 0, repathAt: 0, target: route[0],
+    alertUntil: 0, stunUntil: 0, confusedUntil: 0, lastSeen: 0, repathAt: 0, target: routeSet[slot][0],
   }));
   resetGuards(out);
   return out;
@@ -183,10 +266,11 @@ export function resetGuards(guards: Guard[]): void {
   for (const g of guards as GuardState[]) {
     if (g.home) { g.level = g.home.level; g.home = undefined; }
     g.hiddenUntil = undefined;
+    g.route = routeSet[g.slot]; // the current level's loop
     Object.assign(g, {
       x: g.route[0].x, y: g.route[0].y, dir: "down", state: "patrol",
       wp: 0, path: [], walk: 0, pauseUntil: 0, nextLook: 0,
-      alertUntil: 0, stunUntil: 0, confusedUntil: 0, lastSeen: 0, repathAt: 0,
+      alertUntil: 0, stunUntil: 0, confusedUntil: 0, lastSeen: 0, repathAt: 0, target: g.route[0],
     });
   }
 }
