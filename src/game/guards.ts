@@ -134,11 +134,11 @@ let lastBark = -Infinity;
 let graceUntil = -Infinity;
 
 /** Tess just came onto `level` at (x, y) (stairs, a door, or a respawn): clear the doorway and give her a head start. */
-export function guardsArrive(guards: Guard[], level: LevelId, x: number, y: number, now: number): void {
+export function guardsArrive(guards: Guard[], level: LevelId, x: number, y: number, now: number, follow = true): void {
   graceUntil = now + GUARD_TUNING.arrivalGraceMs;
   for (const g of guards as GuardState[]) {
     // level 4+: whoever was chasing her follows her through, a couple of seconds behind
-    if (GUARD_TUNING.followStairs && g.level !== level && (g.state === "chase" || g.state === "alert")) {
+    if (follow && GUARD_TUNING.followStairs && g.level !== level && (g.state === "chase" || g.state === "alert")) {
       g.home ??= { level: g.level };
       g.level = level;
       g.x = x; g.y = y;

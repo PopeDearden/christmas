@@ -185,7 +185,12 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
           player.z = 0;
           player.vz = 0;
           player.dir = dir;
-          if (snackMode) guardsArrive(guards, to, at.x, at.y, performance.now());
+          if (snackMode) {
+            // a respawn starts everyone over: back on their own floors, nobody chasing, nobody following her
+            if (respawning) resetGuards(guards);
+            guardsArrive(guards, to, at.x, at.y, performance.now(), !respawning);
+            respawning = false;
+          }
         },
       };
     };
@@ -489,6 +494,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
       drawBuddy(ctx, phoebe, x, y);
     };
     const guards: Guard[] = snackMode ? makeGuards() : [];
+    let respawning = false; // set during the fade back to her bed after a catch (or a retry)
     if (snackMode) guardsArrive(guards, levelId, player.x, player.y, performance.now()); // a safe start, too
     let lives = maxLives;
     if (snackMode) setGuardLevel(snackLevel);
@@ -525,11 +531,13 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
           setSnackEnd("lost");
           return;
         }
+        respawning = true;
         goTo("main", START, "down"); // back to her dog bed
         resetGuards(guards);
         invulnUntil = now + FADE_MS * 2 + INVULN_MS;
         return;
       }
+      if (respawning) return; // frozen while the screen fades back to her bed
       const by = updateGuards(guards, dt, world(now));
       if (by && !fade && now >= invulnUntil) {
         caught = { until: now + CAUGHT_MS };
@@ -548,6 +556,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
       setSnackEnd(null);
       pushSnackHud();
       resetGuards(guards);
+      respawning = true;
       goTo("main", START, "down");
     };
 
