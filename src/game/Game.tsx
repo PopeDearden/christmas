@@ -1018,6 +1018,9 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
           <div style={{ fontSize: 16, animation: "blink 1.2s steps(2) infinite" }}>
             Press SPACE {snackEnd === "lost" ? "to try again" : snackLevel < 5 ? `for Level ${snackLevel + 1}: ${SNACK_LEVELS[snackLevel].name}` : "for the menu"}
           </div>
+          {snackEnd === "won" && snackLevel < 5 && SNACK_LEVELS[snackLevel].warn && (
+            <div style={{ fontSize: 14, color: "#ff8a7a", marginTop: 10 }}>⚠️ Next up: {SNACK_LEVELS[snackLevel].warn}</div>
+          )}
           <div style={{ fontSize: 12, opacity: 0.6, marginTop: 8 }}>Esc for the menu</div>
           <style>{"@keyframes blink { 50% { opacity: 0.3; } }"}</style>
         </div>
