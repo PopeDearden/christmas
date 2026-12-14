@@ -3,11 +3,15 @@
 import { useEffect, useState } from "react";
 import Game, { type GameMode } from "@/game/Game";
 import Intro from "@/game/Intro";
+import Login from "@/game/Login";
+import { logout, type Player } from "@/game/api";
 
 export default function Home() {
   const [mode, setMode] = useState<GameMode | null>(null);
   const [level, setLevel] = useState(1);
   const [mobile, setMobile] = useState(false);
+  // undefined: not logged in yet (login screen); null: playing without saving
+  const [player, setPlayer] = useState<Player | null | undefined>(undefined);
   useEffect(() => {
     // phones and tablets: no mouse/keyboard (touch is the main pointer, or a mobile browser)
     const touchOnly = window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
@@ -15,10 +19,11 @@ export default function Home() {
     if (touchOnly || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) setMobile(true);
   }, []);
   useEffect(() => {
-    // dev only: a ?at= / ?floor= / ?mode=snacks link (for checking a room) skips the intro
+    // dev only: a ?at= / ?floor= / ?mode=snacks link (for checking a room) skips the intro (and the login)
     if (process.env.NODE_ENV !== "production" && /[?&](at|floor|mode)=/.test(window.location.search)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMode(new URLSearchParams(window.location.search).get("mode") === "snacks" ? "snacks" : "peas");
+      setPlayer(null);
     }
   }, []);
   if (mobile) {
@@ -38,14 +43,31 @@ export default function Home() {
       </main>
     );
   }
+  if (player === undefined && !mode) return <Login onDone={setPlayer} />;
   return <main>
       {mode ? (
         <Game
-          key={`${mode}-${level}`} mode={mode} level={level}
+          key={`${mode}-${level}`} mode={mode} level={level} player={player ?? null}
           onMenu={() => setMode(null)} onNextLevel={() => setLevel((l) => Math.min(5, l + 1))}
         />
       ) : (
-        <Intro onStart={(m, l) => { setMode(m); setLevel(l); }} />
+        <>
+          <Intro onStart={(m, l) => { setMode(m); setLevel(l); }} />
+          <div
+            style={{
+              position: "fixed", bottom: 10, right: 14, padding: "4px 10px", background: "rgba(30, 20, 16, 0.8)",
+              borderRadius: 4, color: "#f6ecd6", fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontSize: 12,
+            }}
+          >
+            {player ? <>Playing as {player.name} · </> : <>Playing without saving · </>}
+            <button
+              onClick={() => { if (player) void logout(); setPlayer(undefined); }}
+              style={{ background: "none", border: "none", padding: 0, color: "#d9b25c", font: "inherit", cursor: "pointer", textDecoration: "underline" }}
+            >
+              {player ? "log out" : "log in"}
+            </button>
+          </div>
+        </>
       )}
     </main>;
 }
