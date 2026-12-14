@@ -1028,7 +1028,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
           }}
         >
           <div style={{ fontSize: 26, color: "#d9b25c", fontWeight: "bold", marginBottom: 14 }}>
-            {snackEnd === "lost" ? "Caught! Back to bed, Phoebe."
+            {snackEnd === "lost" ? "GAME OVER: Phoebe got caught! 💩"
               : snackLevel < 5 ? `Level ${snackLevel} complete! 🎄` : "Phoebe beat every level! 🏆🎄"}
           </div>
           <div style={{ fontSize: 16, animation: "blink 1.2s steps(2) infinite" }}>
