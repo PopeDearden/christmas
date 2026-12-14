@@ -38,7 +38,7 @@ export const GUARD_TUNING = {
   stepsPerFoot: 1.3, // walk animation rate
   arrivalClearRadius: 12, // on entering a floor, anyone this close to Tess is moved to the far end of their route
   grabOnFurniture: false, // level 3+: they reach up and grab her off the furniture
-  perchCatchRadius: 2.2, // ...from this close
+  perchCatchRadius: 3.2, // ...from this close (they stand on the floor beside it, so it has to reach across a seat)
   followStairs: false, // level 4+: chasers follow her up/down the stairs or through the door
   followDelayMs: 2200, // ...arriving this long after her
   sprintMs: 0, // level 5: a burst of speed right after spotting her
@@ -230,8 +230,8 @@ function canSee(g: GuardState, w: GuardWorld): boolean {
   if ((dx * f.x + dy * f.y) / d < Math.cos((GUARD_TUNING.sightConeDeg / 2) * Math.PI / 180)) return false;
   // Line of sight: step along the ray; anything solid in between hides her.
   const steps = Math.ceil(d / 0.4);
-  // the last stretch is skipped: the furniture she's standing on doesn't hide her
-  const last = w.pz > 0.05 ? Math.max(1, Math.floor(steps * (1 - 1.8 / d))) : steps;
+  // the last 3 ft are skipped: the furniture she's standing on (and its backrest) doesn't hide her
+  const last = w.pz > 0.05 ? Math.max(1, Math.floor(steps * (1 - 3 / d))) : steps;
   for (let i = 1; i < last; i++) {
     if (blockedFast(g.level, g.x + (dx * i) / steps, g.y + (dy * i) / steps, w)) return false;
   }
