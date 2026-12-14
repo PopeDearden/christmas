@@ -3,7 +3,8 @@
 // dog they shout "!" and give chase (a bit slower than her, so she can get away),
 // and if they touch her she's caught. A bark startles anyone close by.
 import type { CharacterPalette, Direction } from "./art/types";
-import { drawWithHead, findPath } from "./ending";
+import { MICHAEL, TAYLOR, drawWithHead, findPath } from "./ending";
+import { drawSasquatch } from "./art/sasquatch";
 import { drawSpeechBubble } from "./garit";
 import { MOM_PALETTE, NICK_PALETTE } from "./family";
 import { DAD_PALETTE } from "./dad";
@@ -34,6 +35,8 @@ export const GUARD_TUNING = {
   barkCooldownMs: 5000,
   confusedMs: 1200, // how long "?" shows when they head back to their route
   stepsPerFoot: 1.3, // walk animation rate
+  arrivalClearRadius: 12, // on entering a floor, anyone this close to Tess is moved to the far end of their route
+  arrivalGraceMs: 1500, // ...and nobody can spot her for this long, so she has a chance to run
 };
 
 export type LevelId = "main" | "upstairs" | "basement" | "yard";
@@ -50,7 +53,7 @@ export type GuardWorld = {
 
 type Pt = { x: number; y: number };
 type GuardState = Guard & {
-  pal: CharacterPalette; head: string; route: Pt[];
+  pal: CharacterPalette | null; head: string; route: Pt[];
   wp: number; // index of the route waypoint being walked to
   path: Pt[];
   walk: number;
@@ -64,26 +67,51 @@ const SIZES: Record<LevelId, [number, number]> = {
   basement: [BASE_WIDTH, BASE_DEPTH], yard: [YARD_WIDTH, YARD_DEPTH],
 };
 
-/** Patrol loops, all on open floor (checked against each level's solids). */
-const ROSTER: [string, LevelId, CharacterPalette, string, Pt[]][] = [
-  // Kitchen → living room → sectional → back by the kitchen counter
+/** Patrol loops, all on open floor (checked against each level's solids). A null palette = a Sasquatch. */
+const ROSTER: [string, LevelId, CharacterPalette | null, string, Pt[]][] = [
+  // ---- main floor: Mom, Dad, Bubba
   ["Mom", "main", MOM_PALETTE, "/portraits/mom-head.png",
     [{ x: 34, y: 12 }, { x: 20, y: 13 }, { x: 8, y: 11.5 }, { x: 20, y: 2.5 }, { x: 35, y: 3 }]],
-  // Hall by the stairs → entry → through the garage door → around the garage
+  ["Dad", "main", DAD_PALETTE, "/portraits/dad-head.png",
+    [{ x: 20, y: 13 }, { x: 34, y: 20.5 }, { x: 44, y: 21 }, { x: 34, y: 12 }]],
   ["Bubba", "main", BUBBA_PALETTE, "/portraits/bubba-head.png",
     [{ x: 44, y: 21 }, { x: 34, y: 20.5 }, { x: 26.5, y: 27 }, { x: 10, y: 40 }, { x: 27, y: 40 }]],
-  // Upstairs hallway end to end, the loft, and the front bedroom
+  // ---- upstairs: Nic and Garit, working the hallway, loft and front bedroom from opposite ends
   ["Nic", "upstairs", NICK_PALETTE, "/portraits/nick-head.png",
     [{ x: 12, y: 18.5 }, { x: 40, y: 18.5 }, { x: 60, y: 18.5 }, { x: 58, y: 27 }, { x: 25, y: 27 }]],
-  // Basement rec room ↔ the gym
-  ["Garit", "basement", GARIT_PALETTE, "/portraits/garit-head.png",
+  ["Garit", "upstairs", GARIT_PALETTE, "/portraits/garit-head.png",
+    [{ x: 60, y: 18.5 }, { x: 25, y: 27 }, { x: 12, y: 18.5 }, { x: 58, y: 27 }]],
+  // ---- basement: Taylor and Michael, rec room ↔ gym
+  ["Taylor", "basement", TAYLOR, "/portraits/taylor-head.png",
     [{ x: 24, y: 8 }, { x: 50, y: 8 }, { x: 55, y: 20 }, { x: 66, y: 29 }, { x: 30, y: 13 }]],
-  // Laps of the back lawn
-  ["Dad", "yard", DAD_PALETTE, "/portraits/dad-head.png",
-    [{ x: 50, y: 20 }, { x: 80, y: 15 }, { x: 90, y: 35 }, { x: 60, y: 35 }]],
+  ["Michael", "basement", MICHAEL, "/portraits/michael-head.png",
+    [{ x: 55, y: 20 }, { x: 30, y: 13 }, { x: 66, y: 29 }, { x: 24, y: 8 }, { x: 50, y: 8 }]],
+  // ---- backyard: a pack of Sasquatches lapping the lawn
+  ["Sasquatch", "yard", null, "", [{ x: 50, y: 20 }, { x: 80, y: 15 }, { x: 90, y: 35 }, { x: 60, y: 35 }]],
+  ["Sasquatch", "yard", null, "", [{ x: 90, y: 35 }, { x: 50, y: 20 }, { x: 60, y: 35 }, { x: 80, y: 15 }]],
+  ["Sasquatch", "yard", null, "", [{ x: 60, y: 35 }, { x: 80, y: 15 }, { x: 50, y: 20 }, { x: 90, y: 35 }]],
 ];
 
 let lastBark = -Infinity;
+let graceUntil = -Infinity;
+
+/** Tess just came onto `level` at (x, y) (stairs, a door, or a respawn): clear the doorway and give her a head start. */
+export function guardsArrive(guards: Guard[], level: LevelId, x: number, y: number, now: number): void {
+  graceUntil = now + GUARD_TUNING.arrivalGraceMs;
+  for (const g of guards as GuardState[]) {
+    if (g.level !== level || Math.hypot(g.x - x, g.y - y) >= GUARD_TUNING.arrivalClearRadius) continue;
+    let far = 0;
+    g.route.forEach((p, i) => { if (Math.hypot(p.x - x, p.y - y) > Math.hypot(g.route[far].x - x, g.route[far].y - y)) far = i; });
+    g.x = g.route[far].x;
+    g.y = g.route[far].y;
+    g.wp = (far + 1) % g.route.length;
+    g.target = g.route[g.wp];
+    g.state = "patrol";
+    g.path = [];
+    g.walk = 0;
+    g.pauseUntil = now + 600;
+  }
+}
 
 export function makeGuards(): Guard[] {
   const out: GuardState[] = ROSTER.map(([name, level, pal, head, route]) => ({
@@ -175,7 +203,7 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
       if (w.now >= g.stunUntil) headBack(g, w);
       else continue;
     }
-    const sees = canSee(g, w);
+    const sees = w.now >= graceUntil && canSee(g, w);
     if (sees) { g.lastSeen = w.now; g.target = { x: w.px, y: w.py }; }
     if ((g.state === "patrol" || g.state === "return") && sees) {
       g.state = "alert";
@@ -239,10 +267,11 @@ export function guardDrawItems(
       const x = g.x * P, y = g.y * P;
       // Stunned: a little startled hop.
       const hop = g.state === "stunned" && now < g.stunUntil - GUARD_TUNING.stunMs + 250 ? 2 : 0;
-      drawWithHead(ctx, x, y - hop, g.pal, g.head, g.dir, g.walk);
+      if (g.pal) drawWithHead(ctx, x, y - hop, g.pal, g.head, g.dir, g.walk);
+      else drawSasquatch(ctx, x, y - hop, g.dir === "left" ? -1 : 1, g.walk, now, g.dir === "down" && g.walk === 0);
       const text = g.state === "alert" ? "!" : g.state === "stunned" ? "?!"
         : g.state === "return" && now < g.confusedUntil ? "?" : "";
-      if (text) drawSpeechBubble(ctx, x, y - hop - 36, text);
+      if (text) drawSpeechBubble(ctx, x, y - hop - (g.pal ? 36 : 62), text);
     },
   }));
 }

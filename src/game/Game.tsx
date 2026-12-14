@@ -34,7 +34,7 @@ import {
 } from "./garit";
 import { DOOR_SPOT, FAMILY_Y, GIFT_URL, drawFamily, drawVisitors, findPath } from "./ending";
 import { SNACK_LIVES, SNACK_SPOTS, drawSnack } from "./snacks";
-import { guardDrawItems, makeGuards, resetGuards, startleGuards, updateGuards, type Guard, type GuardWorld } from "./guards";
+import { guardDrawItems, guardsArrive, makeGuards, resetGuards, startleGuards, updateGuards, type Guard, type GuardWorld } from "./guards";
 import { initAudio, playBark, playDoorbell, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio, setMusic } from "./sound";
 
 const SPEED = 7; // feet per second
@@ -123,7 +123,9 @@ const blockedOn = (lv: LevelId, x: number, y: number) => {
 };
 
 export type GameMode = "peas" | "snacks";
-const PORTRAIT: Record<string, string> = { Mom: "mom", Dad: "dad", Bubba: "bubba", Garit: "garit", Nic: "nick" };
+const PORTRAIT: Record<string, string> = {
+  Mom: "mom", Dad: "dad", Bubba: "bubba", Garit: "garit", Nic: "nick", Taylor: "taylor", Michael: "michael",
+};
 const CAUGHT_MS = 1200;
 const INVULN_MS = 2000;
 
@@ -178,6 +180,7 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
           player.z = 0;
           player.vz = 0;
           player.dir = dir;
+          if (snackMode) guardsArrive(guards, to, at.x, at.y, performance.now());
         },
       };
     };
@@ -473,6 +476,7 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
     // ---- Snack Thief: snacks to sneak, guards, lives
     const snacks = SNACK_SPOTS.map((s, i) => ({ ...s, z: s.z ?? 0, eaten: false, phase: i * 1.7 }));
     const guards: Guard[] = snackMode ? makeGuards() : [];
+    if (snackMode) guardsArrive(guards, levelId, player.x, player.y, performance.now()); // a safe start, too
     let lives = SNACK_LIVES;
     let caught: { until: number } | null = null; // frozen with the dialog up, then respawn
     let invulnUntil = 0;
@@ -517,7 +521,9 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
         caught = { until: now + CAUGHT_MS };
         held.clear();
         player.walk = 0;
-        setDialog({ name: by.name, portrait: `/portraits/${PORTRAIT[by.name] ?? "mom"}-head.png`, text: "Tess! No!" });
+        setDialog(PORTRAIT[by.name]
+          ? { name: by.name, portrait: `/portraits/${PORTRAIT[by.name]}-head.png`, text: "Tess! No!" }
+          : { name: by.name, portrait: "", text: "RRRAAWWRR!" }); // a Sasquatch got her
       }
     };
     const retrySnacks = () => {
@@ -746,10 +752,12 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
       }
       if (levelId === "yard") {
         items.push({ depth: fox.y, draw: () => drawFox(ctx, fox.x * P, fox.y * P, fox.facing, fox.walk, now) });
-        items.push({
-          depth: squatch.y,
-          draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now, squatch.front),
-        });
+        if (!snackMode) { // in Snack Thief the Sasquatches are guards
+          items.push({
+            depth: squatch.y,
+            draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now, squatch.front),
+          });
+        }
       }
       if (levelId === "main") {
         // when she's up on furniture, draw her after it (same rule as the player)

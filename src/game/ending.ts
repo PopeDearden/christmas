@@ -20,11 +20,11 @@ export const TAYLOR_SPOT = { x: 35.6, y: 8.9 };
 export const MICHAEL_SPOT = { x: 33.2, y: 8.9 };
 
 /** Christmas sweaters: Taylor in red with a white stripe, Michael in green with a red one. */
-const TAYLOR: CharacterPalette = {
+export const TAYLOR: CharacterPalette = {
   skin: "#efc2a4", hair: "#4a3020", shirt: "#c62828", pants: "#3e4a5e", shoes: "#2a2a2e",
   hairStyle: "short", sweaterPattern: "stripe", patternColor: "#f4f1ea",
 };
-const MICHAEL: CharacterPalette = {
+export const MICHAEL: CharacterPalette = {
   skin: "#f1c8ac", hair: "#6b4a2e", shirt: "#2f7a45", pants: "#2a2e38", shoes: "#2a2a2e",
   hairStyle: "short", sweaterPattern: "stripe", patternColor: "#c62828",
 };
