@@ -24,6 +24,7 @@ export default function Intro({ onStart, snacksLocked = false }: {
 }) {
   const [page, setPage] = useState<"title" | "select" | "level" | "help">("title");
   const [level, setLevel] = useState(1); // Snack Thief level 1–5
+  const [nudge, setNudge] = useState(0); // when you last tried to pick the locked game (shakes it)
   const [pick, setPick] = useState(0);
   const mode = MODES[pick].id;
 
@@ -48,11 +49,19 @@ export default function Intro({ onStart, snacksLocked = false }: {
         setLevel((l) => Math.max(1, Math.min(SNACK_LEVELS.length, l + (up ? -1 : 1))));
         return;
       }
+      // Esc / Backspace / Left: back one screen
+      if (["Escape", "Backspace", "ArrowLeft"].includes(e.key) && !e.repeat) {
+        e.preventDefault();
+        if (page === "help") setPage(mode === "snacks" ? "level" : "select");
+        else if (page === "level") setPage("select");
+        else if (page === "select") setPage("title");
+        return;
+      }
       if (e.code !== "Space" || e.repeat) return;
       e.preventDefault();
       if (page === "title") setPage("select");
       else if (page === "select") {
-        if (mode === "snacks" && snacksLocked) return; // finish Pea Hunt first
+        if (mode === "snacks" && snacksLocked) { setNudge(Date.now()); return; } // finish Pea Hunt first
         setPage(mode === "snacks" ? "level" : "help");
       }
       else if (page === "level") setPage("help");
@@ -91,22 +100,43 @@ export default function Intro({ onStart, snacksLocked = false }: {
       ) : page === "select" ? (
         <div style={box}>
           <div style={{ fontSize: 24, color: "#d9b25c", fontWeight: "bold", marginBottom: 14 }}>Choose a game</div>
-          {MODES.map((m, i) => (
-            <div
-              key={m.id}
-              style={{
-                padding: "10px 14px", marginBottom: 8, border: `3px solid ${i === pick ? "#d9b25c" : "transparent"}`,
-                borderRadius: 4, background: i === pick ? "rgba(217, 178, 92, 0.12)" : "transparent",
-              }}
-            >
-              <div style={{ fontSize: 20, fontWeight: "bold" }}>{i === pick ? "▶ " : "  "}{m.label}</div>
-              <div style={{ fontSize: 14, opacity: 0.8, marginTop: 4 }}>{m.blurb}</div>
-              {m.id === "snacks" && snacksLocked && (
-                <div style={{ fontSize: 13, color: "#ff8a7a", marginTop: 4 }}>🔒 Finish Pea Hunt to unlock</div>
-              )}
-            </div>
-          ))}
-          <div style={{ marginTop: 10, opacity: 0.85, fontSize: 14 }}>Up / Down to choose</div>
+          {MODES.map((m, i) => {
+            const locked = m.id === "snacks" && snacksLocked;
+            return (
+              <div
+                key={`${m.id}-${locked && i === pick ? nudge : 0}`} // re-key to replay the shake
+                style={{
+                  position: "relative", padding: "10px 14px", marginBottom: 8, borderRadius: 4,
+                  border: `3px ${locked ? "dashed" : "solid"} ${i === pick ? (locked ? "#8a7a6a" : "#d9b25c") : locked ? "#4a3a30" : "transparent"}`,
+                  background: locked ? "repeating-linear-gradient(135deg, rgba(0,0,0,0.25) 0 8px, rgba(0,0,0,0.1) 8px 16px)"
+                    : i === pick ? "rgba(217, 178, 92, 0.12)" : "transparent",
+                  animation: locked && nudge ? "shake 0.35s" : undefined,
+                }}
+              >
+                <div style={{ opacity: locked ? 0.45 : 1, filter: locked ? "grayscale(1)" : undefined }}>
+                  <div style={{ fontSize: 20, fontWeight: "bold" }}>{i === pick ? "▶ " : "  "}{m.label}</div>
+                  <div style={{ fontSize: 14, opacity: 0.8, marginTop: 4 }}>{m.blurb}</div>
+                </div>
+                {locked && (
+                  <>
+                    <div
+                      style={{
+                        position: "absolute", top: 10, right: 12, padding: "2px 10px", background: "#7a2e24", color: "#fff",
+                        border: "2px solid #2a1c1c", borderRadius: 3, fontSize: 14, fontWeight: "bold", letterSpacing: 1,
+                      }}
+                    >
+                      🔒 LOCKED
+                    </div>
+                    <div style={{ fontSize: 14, color: "#ff8a7a", marginTop: 6, fontWeight: "bold" }}>
+                      Beat Pea Hunt to unlock this game!
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
+          <div style={{ marginTop: 10, opacity: 0.85, fontSize: 14 }}>Up / Down to choose · Esc to go back</div>
+          <style>{"@keyframes shake { 0%,100% { transform: translateX(0) } 20%,60% { transform: translateX(-8px) } 40%,80% { transform: translateX(8px) } }"}</style>
           <div style={{ marginTop: 10, textAlign: "center", fontSize: 18, animation: "blink 1.2s steps(2) infinite" }}>
             Press SPACE to pick
           </div>
@@ -128,7 +158,7 @@ export default function Intro({ onStart, snacksLocked = false }: {
               {l.warn && <div style={{ fontSize: 13, color: "#ff8a7a", marginLeft: 22 }}>⚠️ {l.warn}</div>}
             </div>
           ))}
-          <div style={{ marginTop: 10, opacity: 0.85, fontSize: 14 }}>Up / Down to choose. The family gets faster and sharper-eyed each level.</div>
+          <div style={{ marginTop: 10, opacity: 0.85, fontSize: 14 }}>Up / Down to choose · Esc to go back. The family gets faster and sharper-eyed each level.</div>
           <div style={{ marginTop: 10, textAlign: "center", fontSize: 18, animation: "blink 1.2s steps(2) infinite" }}>
             Press SPACE to pick
           </div>
@@ -156,7 +186,7 @@ export default function Intro({ onStart, snacksLocked = false }: {
             </tbody>
           </table>
           <div style={{ marginTop: 16, textAlign: "center", fontSize: 18, animation: "blink 1.2s steps(2) infinite" }}>
-            Press SPACE to begin
+            Press SPACE to begin · Esc to go back
           </div>
           <style>{"@keyframes blink { 50% { opacity: 0.2; } }"}</style>
         </div>
@@ -187,7 +217,7 @@ export default function Intro({ onStart, snacksLocked = false }: {
           </table>
           <div style={{ marginTop: 14, opacity: 0.85 }}>Use the stairs and doors to explore every floor and the backyard.</div>
           <div style={{ marginTop: 16, textAlign: "center", fontSize: 18, animation: "blink 1.2s steps(2) infinite" }}>
-            Press SPACE to begin
+            Press SPACE to begin · Esc to go back
           </div>
           <style>{"@keyframes blink { 50% { opacity: 0.2; } }"}</style>
         </div>
