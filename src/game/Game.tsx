@@ -475,6 +475,14 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
 
     // ---- Snack Thief: snacks to sneak, guards, lives
     const snacks = SNACK_SPOTS.map((s, i) => ({ ...s, z: s.z ?? 0, eaten: false, phase: i * 1.7 }));
+    // Pea Hunt stars Tess; in Snack Thief you play her sister Phoebe (the second dog's sprite)
+    const phoebe = makeBuddy(0, 0);
+    const drawPlayerDog = (x: number, y: number, dir: Direction, walk: number) => {
+      if (!snackMode) return drawDoodle(ctx, x, y, dir, walk);
+      phoebe.dir = dir;
+      phoebe.walk = walk;
+      drawBuddy(ctx, phoebe, x, y);
+    };
     const guards: Guard[] = snackMode ? makeGuards() : [];
     if (snackMode) guardsArrive(guards, levelId, player.x, player.y, performance.now()); // a safe start, too
     let lives = SNACK_LIVES;
@@ -522,7 +530,7 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
         held.clear();
         player.walk = 0;
         setDialog(PORTRAIT[by.name]
-          ? { name: by.name, portrait: `/portraits/${PORTRAIT[by.name]}-head.png`, text: "Tess! No!" }
+          ? { name: by.name, portrait: `/portraits/${PORTRAIT[by.name]}-head.png`, text: "Phoebe! No!" }
           : { name: by.name, portrait: "", text: "RRRAAWWRR!" }); // a Sasquatch got her
       }
     };
@@ -766,7 +774,12 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
         for (const sol of level.solids) {
           if (sol.kind === "furniture" && sol.height <= buddy.z + 0.05 && overlaps(bb, sol)) bd = Math.max(bd, sol.y + sol.h + 0.01);
         }
-        items.push({ depth: bd, draw: () => drawBuddy(ctx, buddy, buddy.x * P, buddy.y * P) });
+        items.push({
+          depth: bd,
+          draw: () => snackMode
+            ? drawDoodle(ctx, buddy.x * P, (buddy.y - buddy.z) * P, buddy.dir, buddy.walk)
+            : drawBuddy(ctx, buddy, buddy.x * P, buddy.y * P),
+        });
       }
       for (const b of flying) {
         if (b.level !== levelId) continue;
@@ -839,7 +852,7 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
           if (tub) {
             // sitting in the hot tub: sunk down, with the water covering her below the waterline
             const fx = Math.round(player.x * P), fy = Math.round((player.y - player.z) * P);
-            drawDoodle(ctx, fx, fy + 7, "down", 0);
+            drawPlayerDog(fx, fy + 7, "down", 0);
             const wl = fy - 4; // waterline
             ctx.fillStyle = "#4fb6dd";
             ctx.fillRect(fx - 10, wl, 20, fy + 9 - wl);
@@ -858,7 +871,7 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
             ctx.save();
             ctx.translate(fx, fy);
             ctx.scale(sc, sc);
-            drawDoodle(ctx, 0, 0, player.dir, airborne ? 1 : player.walk);
+            drawPlayerDog(0, 0, player.dir, airborne ? 1 : player.walk);
             ctx.restore();
           }
           // splash droplets flying out of the tub
@@ -990,7 +1003,7 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
           }}
         >
           <div style={{ fontSize: 26, color: "#d9b25c", fontWeight: "bold", marginBottom: 14 }}>
-            {snackEnd === "won" ? "Tess ate every snack! 🎄" : "Caught! Back to bed, Tess."}
+            {snackEnd === "won" ? "Phoebe ate every snack! 🎄" : "Caught! Back to bed, Phoebe."}
           </div>
           <div style={{ fontSize: 16, animation: "blink 1.2s steps(2) infinite" }}>
             Press SPACE {snackEnd === "won" ? "for the menu" : "to try again"}
