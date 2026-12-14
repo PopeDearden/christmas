@@ -543,6 +543,10 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
         caught = { until: now + CAUGHT_MS };
         held.clear();
         player.walk = 0;
+        // scared poopless... well, not quite: she leaves a little present where she got caught
+        const back = { up: [0, 0.6], down: [0, -0.3], left: [0.9, 0], right: [-0.9, 0] }[player.dir];
+        poops.push({ x: player.x + back[0], y: player.y + back[1], level: levelId });
+        playPoop();
         setDialog(PORTRAIT[by.name]
           ? { name: by.name, portrait: `/portraits/${PORTRAIT[by.name]}-head.png`, text: "Phoebe! No!" }
           : { name: by.name, portrait: "", text: "RRRAAWWRR!" }); // a Sasquatch got her
@@ -550,6 +554,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
     };
     const retrySnacks = () => {
       for (const s of snacks) s.eaten = false;
+      poops.length = 0; // a fresh try: clean floors
       lives = maxLives;
       snackOver = null;
       invulnUntil = 0;
