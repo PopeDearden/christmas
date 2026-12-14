@@ -5,7 +5,7 @@ import { SCENE_H, SCENE_W, drawHouseFront } from "./art/houseFront";
 import { drawDoodle } from "./art/doodle";
 import { drawBuddy, makeBuddy } from "./buddy";
 import type { Direction } from "./art/types";
-import { unlockAudio } from "./sound";
+import { setMusic, unlockAudio } from "./sound";
 import type { GameMode } from "./Game";
 
 const MODES: { id: GameMode; label: string; blurb: string }[] = [
@@ -49,6 +49,8 @@ export default function Intro({ onStart }: { onStart: (mode: GameMode) => void }
   const [page, setPage] = useState<"title" | "select" | "help">("title");
   const [pick, setPick] = useState(0);
   const mode = MODES[pick].id;
+
+  useEffect(() => setMusic("main"), []); // back on the menus: the main song
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

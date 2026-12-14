@@ -27,6 +27,19 @@ export function initAudio() {
 
 let music: HTMLAudioElement | null = null;
 let muted = false;
+// which song is playing: Pea Hunt / menus use "Christmas Treats", Snack Thief uses "Pixel Santa's Sneak" (both from the user)
+const TRACKS = { main: "/sounds/music.m4a", snacks: "/sounds/snack-music.m4a" };
+let track: keyof typeof TRACKS = "main";
+
+/** Switch the background song (keeps playing if music had already started). */
+export function setMusic(next: keyof typeof TRACKS) {
+  if (next === track) return;
+  track = next;
+  if (!music) return; // unlockAudio will start the right one
+  const wasPlaying = !music.paused;
+  music.src = TRACKS[track];
+  if (wasPlaying) void music.play().catch(() => {});
+}
 
 /** Mute or unmute everything (music + sound effects). Returns the new muted state. */
 export function toggleMute() {
@@ -41,7 +54,7 @@ export function unlockAudio() {
   if (ac!.state === "suspended") void ac!.resume();
   // background song, on repeat, a little quieter than the sound effects
   if (!music) {
-    music = new Audio("/sounds/music.m4a");
+    music = new Audio(TRACKS[track]);
     music.loop = true;
     music.volume = 0.35;
     music.muted = muted;

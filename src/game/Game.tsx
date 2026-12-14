@@ -35,7 +35,7 @@ import {
 import { DOOR_SPOT, FAMILY_Y, GIFT_URL, drawFamily, drawVisitors, findPath } from "./ending";
 import { SNACK_LIVES, SNACK_SPOTS, drawSnack } from "./snacks";
 import { guardDrawItems, makeGuards, resetGuards, startleGuards, updateGuards, type Guard, type GuardWorld } from "./guards";
-import { initAudio, playBark, playDoorbell, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
+import { initAudio, playBark, playDoorbell, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio, setMusic } from "./sound";
 
 const SPEED = 7; // feet per second
 const STEPS_PER_FOOT = 1.3; // walk animation speed: fast little scurrying paws
@@ -145,6 +145,7 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
     initAudio();
+    setMusic(mode === "snacks" ? "snacks" : "main");
     const player = { ...START, z: 0, vz: 0, dir: "down" as Direction, walk: 0 };
     // dev only: ?at=x,y starts the dog somewhere else (handy for checking a room)
     if (process.env.NODE_ENV !== "production") {
