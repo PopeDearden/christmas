@@ -49,8 +49,12 @@ const cookie = (ctx: Ctx, x: number, y: number) => {
 export function drawSnack(ctx: Ctx, x: number, y: number, t: number, kind: SnackKind, phase = 0) {
   x = Math.round(x);
   y = Math.round(y);
-  rect(ctx, x - 4, y - 1, 8, 2, "rgba(40,25,10,0.22)");
-  const b = y - 3 + Math.round(Math.sin(t / 450 + phase) * 0.8); // float base
+  // hops in place with a pulsing golden glow underneath, so they read as pickups
+  const hop = Math.abs(Math.sin(t / 280 + phase));
+  const glow = 0.25 + 0.2 * Math.sin(t / 200 + phase);
+  rect(ctx, x - 6, y - 2, 12, 3, `rgba(255,214,90,${glow.toFixed(2)})`);
+  rect(ctx, x - 4 + Math.round(hop), y - 1, 8 - Math.round(hop) * 2, 2, "rgba(40,25,10,0.22)"); // shadow shrinks as it hops
+  const b = y - 3 - Math.round(hop * 3); // bounce base
   switch (kind) {
     case "cookies":
       plate(ctx, x, b);
@@ -104,7 +108,7 @@ export function drawSnack(ctx: Ctx, x: number, y: number, t: number, kind: Snack
       break;
   }
   // twinkle, like the peas
-  const tw = Math.floor(t / 120 + phase * 3) % 9;
+  const tw = Math.floor(t / 110 + phase * 3) % 6;
   if (tw < 2) {
     const sx = x - 3 + tw * 5, sy = b - 9 + tw * 2;
     rect(ctx, sx, sy - 1, 1, 3, "#ffffff");

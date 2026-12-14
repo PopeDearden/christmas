@@ -16,22 +16,22 @@ import { YARD_DEPTH, YARD_WIDTH } from "./yard";
 
 /** Every knob in one place, for tweaking after playtesting. Distances in feet, times in ms. */
 export const GUARD_TUNING = {
-  patrolSpeed: 4, // ft/s
-  chaseSpeed: 8, // ft/s (Tess runs ~12.6, so she can always outrun them)
-  returnSpeed: 4.5, // ft/s
-  pauseMs: 1000, // stop at each patrol waypoint and look around
+  patrolSpeed: 5, // ft/s
+  chaseSpeed: 10.5, // ft/s (Tess runs ~12.6: still escapable, but only just)
+  returnSpeed: 5.5, // ft/s
+  pauseMs: 700, // stop at each patrol waypoint and look around
   lookEveryMs: 330, // how often they turn to a new direction while looking around
-  sightRange: 7,
-  sightConeDeg: 100, // full cone width
-  noticeRadius: 2, // she's noticed this close in any direction
-  alertMs: 400, // "!" before the chase starts
-  repathMs: 300, // chase re-pathing interval
-  loseInterestMs: 2500, // give up after this long without seeing her
-  catchRadius: 0.9,
+  sightRange: 10,
+  sightConeDeg: 120, // full cone width
+  noticeRadius: 3, // she's noticed this close in any direction
+  alertMs: 250, // "!" before the chase starts
+  repathMs: 200, // chase re-pathing interval
+  loseInterestMs: 4000, // give up after this long without seeing her
+  catchRadius: 1.1,
   catchMaxZ: 0.6, // jumping higher than this dodges the grab
   barkRadius: 5,
-  stunMs: 1500,
-  barkCooldownMs: 3000,
+  stunMs: 1000,
+  barkCooldownMs: 5000,
   confusedMs: 1200, // how long "?" shows when they head back to their route
   stepsPerFoot: 1.3, // walk animation rate
 };
