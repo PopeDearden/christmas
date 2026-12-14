@@ -207,7 +207,8 @@ function canSee(g: GuardState, w: GuardWorld): boolean {
 function pathTo(g: GuardState, t: Pt, w: GuardWorld) {
   const [W, H] = SIZES[g.level];
   const to = openNear(g.level, t, w);
-  const path = findPath(g.x, g.y, to.x, to.y, W, H, (x, y) => blockedFast(g.level, x, y, w));
+  // every cell, not thinned: they walk it without collision checks, so it must not cut furniture corners
+  const path = findPath(g.x, g.y, to.x, to.y, W, H, (x, y) => blockedFast(g.level, x, y, w), false);
   // findPath falls back to a straight line when there's no route; guards must never walk through walls
   const direct = path.length === 1 && Math.hypot(to.x - g.x, to.y - g.y) > 0.75;
   g.path = direct ? [] : path;

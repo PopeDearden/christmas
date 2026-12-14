@@ -81,6 +81,7 @@ export function drawFamily(ctx: Ctx, P: number, t: number) {
 /** Grid path (0.5 ft cells) from (sx, sy) to (tx, ty) avoiding `blocked`; returns waypoints. */
 export function findPath(
   sx: number, sy: number, tx: number, ty: number, w: number, h: number, blocked: (x: number, y: number) => boolean,
+  thin = true,
 ): { x: number; y: number }[] {
   const C = 0.5, cols = Math.ceil(w / C), rows = Math.ceil(h / C);
   const idx = (cx: number, cy: number) => cy * cols + cx;
@@ -111,5 +112,5 @@ export function findPath(
   }
   out.reverse();
   out[out.length - 1] = { x: tx, y: ty };
-  return out.filter((_, i) => i % 2 === 0 || i === out.length - 1); // thin the waypoints
+  return thin ? out.filter((_, i) => i % 2 === 0 || i === out.length - 1) : out; // thin the waypoints
 }
