@@ -1,7 +1,7 @@
 // The ending: once every pea and every bacon treat is found, the doorbell rings,
 // the dogs go nuts, and the dog runs to the front door, where Taylor and Michael
 // are waiting outside with a gift card.
-import type { CharacterPalette } from "./art/types";
+import type { CharacterPalette, Direction } from "./art/types";
 import { type Ctx } from "./art/draw";
 import { MOM_PALETTE, NICK_PALETTE } from "./family";
 import { DAD_PALETTE } from "./dad";
@@ -31,8 +31,13 @@ const MICHAEL: CharacterPalette = {
 
 const heads = new Map<string, HTMLImageElement>();
 
-/** Stock body facing us with a pixel-art portrait head on top (2x detail, drawn at half scale). */
-function drawWithHead(ctx: Ctx, x: number, y: number, pal: CharacterPalette, src: string) {
+/**
+ * Stock body (turned to `dir`, walking on `walk`) with a pixel-art portrait head on top
+ * (2x detail, drawn at half scale). The head always faces us, whichever way the body turns.
+ */
+export function drawWithHead(
+  ctx: Ctx, x: number, y: number, pal: CharacterPalette, src: string, dir: Direction = "down", walk = 0,
+) {
   let head = heads.get(src);
   if (!head && typeof Image !== "undefined") {
     head = new Image();
@@ -40,7 +45,7 @@ function drawWithHead(ctx: Ctx, x: number, y: number, pal: CharacterPalette, src
     heads.set(src, head);
   }
   if (!head || !head.complete || !head.width) {
-    drawCharacter(ctx, x, y, "down", 0, pal);
+    drawCharacter(ctx, x, y, dir, walk, pal);
     return;
   }
   const ox = Math.round(x) - 10, oy = Math.round(y) - 32;
@@ -48,7 +53,7 @@ function drawWithHead(ctx: Ctx, x: number, y: number, pal: CharacterPalette, src
   ctx.beginPath();
   ctx.rect(ox - 4, oy + 18, 28, 20); // body only
   ctx.clip();
-  drawCharacter(ctx, x, y, "down", 0, pal);
+  drawCharacter(ctx, x, y, dir, walk, pal);
   ctx.restore();
   ctx.drawImage(head, ox + 10 - head.width / 4, oy + 19 - head.height / 2, head.width / 2, head.height / 2);
 }
