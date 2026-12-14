@@ -37,6 +37,8 @@ export const GUARD_TUNING = {
   confusedMs: 1200, // how long "?" shows when they head back to their route
   stepsPerFoot: 1.3, // walk animation rate
   arrivalClearRadius: 12, // on entering a floor, anyone this close to Tess is moved to the far end of their route
+  perchGiveUpMs: 4000, // chasing her while she sits up on furniture: they give up after this long
+  perchIgnoreMs: 3000, // ...and leave her be for this long before they can spot her again
   arrivalGraceMs: 1500, // ...and nobody can spot her for this long, so she has a chance to run
 };
 
@@ -61,6 +63,8 @@ type GuardState = Guard & {
   pauseUntil: number; nextLook: number;
   alertUntil: number; stunUntil: number; confusedUntil: number;
   lastSeen: number; repathAt: number; target: Pt;
+  perchSince?: number; // when she hopped up out of reach mid-chase
+  ignoreUntil?: number; // gave up on her up there: won't re-spot her until then
   moveCheck?: { x: number; y: number; at: number; tries: number }; // stuck watchdog
   fartAt?: number; // Mom only: when she last let one rip
   fartSpot?: Pt; // where the cloud hangs (art px)
@@ -97,11 +101,9 @@ const ROSTER: [string, LevelId, CharacterPalette | null, string, Pt[]][] = [
   ["Sasquatch", "yard", null, "", [{ x: 60, y: 35 }, { x: 90, y: 35 }, { x: 80, y: 15 }, { x: 50, y: 20 }]],
 ];
 
-// Difficulty per Snack Thief level (1–5). Level 2 is the original tuning; Phoebe runs ~12.6 ft/s, so even
+// Difficulty per Snack Thief level (1–5). Level 1 is the "harder" tuning the user liked; Phoebe runs ~12.6 ft/s, so even
 // level 5 chasers can be outrun, just barely.
 const LEVEL_TUNING: Partial<typeof GUARD_TUNING>[] = [
-  { patrolSpeed: 4, chaseSpeed: 8, returnSpeed: 4.5, pauseMs: 1000, sightRange: 7, sightConeDeg: 100, noticeRadius: 2,
-    alertMs: 400, loseInterestMs: 2500, catchRadius: 0.9, stunMs: 1500, barkCooldownMs: 3000 },
   { patrolSpeed: 5, chaseSpeed: 10.5, returnSpeed: 5.5, pauseMs: 700, sightRange: 10, sightConeDeg: 120, noticeRadius: 3,
     alertMs: 250, loseInterestMs: 4000, catchRadius: 1.1, stunMs: 1000, barkCooldownMs: 5000 },
   { patrolSpeed: 5.5, chaseSpeed: 11.2, returnSpeed: 6, pauseMs: 600, sightRange: 11, sightConeDeg: 130, noticeRadius: 3,
@@ -110,6 +112,8 @@ const LEVEL_TUNING: Partial<typeof GUARD_TUNING>[] = [
     alertMs: 150, loseInterestMs: 6000, catchRadius: 1.2, stunMs: 800, barkCooldownMs: 7000 },
   { patrolSpeed: 6.5, chaseSpeed: 12.2, returnSpeed: 7, pauseMs: 400, sightRange: 13, sightConeDeg: 150, noticeRadius: 4,
     alertMs: 120, loseInterestMs: 7000, catchRadius: 1.25, stunMs: 700, barkCooldownMs: 8000 },
+  { patrolSpeed: 7, chaseSpeed: 12.4, returnSpeed: 7.5, pauseMs: 300, sightRange: 14, sightConeDeg: 160, noticeRadius: 4.5,
+    alertMs: 100, loseInterestMs: 8000, catchRadius: 1.3, stunMs: 600, barkCooldownMs: 9000 },
 ];
 /** Set how tough the family is for this Snack Thief level (1–5). */
 export function setGuardLevel(level: number) {
@@ -170,12 +174,12 @@ const CELL = 0.25;
 const grids = new Map<LevelId, Uint8Array>(); // 0 = unknown, 1 = open, 2 = blocked
 function blockedFast(level: LevelId, x: number, y: number, w: GuardWorld): boolean {
   const [W, H] = SIZES[level], cols = Math.ceil(W / CELL), rows = Math.ceil(H / CELL);
-  const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+  const cx = Math.round(x / CELL), cy = Math.round(y / CELL);
   if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) return true;
   let grid = grids.get(level);
   if (!grid) grids.set(level, (grid = new Uint8Array(cols * rows)));
   const i = cy * cols + cx;
-  if (!grid[i]) grid[i] = w.blockedOn(level, cx * CELL + CELL / 2, cy * CELL + CELL / 2) ? 2 : 1;
+  if (!grid[i]) grid[i] = w.blockedOn(level, cx * CELL, cy * CELL) ? 2 : 1; // exact for path-grid points
   return grid[i] === 2;
 }
 /** Nearest open spot to p (Tess may be up on furniture, which would make the path search flood the whole floor). */
@@ -199,7 +203,9 @@ function canSee(g: GuardState, w: GuardWorld): boolean {
   if ((dx * f.x + dy * f.y) / d < Math.cos((GUARD_TUNING.sightConeDeg / 2) * Math.PI / 180)) return false;
   // Line of sight: step along the ray; anything solid in between hides her.
   const steps = Math.ceil(d / 0.4);
-  for (let i = 1; i < steps; i++) {
+  // the last stretch is skipped: the furniture she's standing on doesn't hide her
+  const last = w.pz > 0.05 ? Math.max(1, Math.floor(steps * (1 - 1.8 / d))) : steps;
+  for (let i = 1; i < last; i++) {
     if (blockedFast(g.level, g.x + (dx * i) / steps, g.y + (dy * i) / steps, w)) return false;
   }
   return true;
@@ -282,7 +288,7 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
       if (w.now >= g.stunUntil) headBack(g, w);
       else continue;
     }
-    const sees = w.now >= graceUntil && canSee(g, w);
+    const sees = w.now >= graceUntil && w.now >= (g.ignoreUntil ?? 0) && canSee(g, w);
     if (sees) { g.lastSeen = w.now; g.target = { x: w.px, y: w.py }; }
     if ((g.state === "patrol" || g.state === "return") && sees) {
       g.state = "alert";
@@ -300,6 +306,16 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
         break;
       case "chase":
         if (w.now - g.lastSeen > T.loseInterestMs) { headBack(g, w); break; }
+        // up on furniture she can't be grabbed; wait long enough and they wander off
+        if (w.level === g.level && w.pz >= T.catchMaxZ) {
+          g.perchSince ??= w.now;
+          if (w.now - g.perchSince > T.perchGiveUpMs) {
+            g.perchSince = undefined;
+            g.ignoreUntil = w.now + T.perchIgnoreMs;
+            headBack(g, w);
+            break;
+          }
+        } else g.perchSince = undefined;
         if (w.now >= g.repathAt) { pathTo(g, g.target, w); g.repathAt = w.now + T.repathMs; }
         walkPath(g, T.chaseSpeed, dt);
         if (!caught && w.level === g.level && w.pz < T.catchMaxZ &&
@@ -328,7 +344,7 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
 
 /** Guards never stand on top of each other: whoever is farther from Phoebe waits a step behind. */
 function separate(gs: GuardState[], before: Pt[], w: GuardWorld) {
-  const GAP = 1.4;
+  const GAP = 2.2;
   for (let i = 0; i < gs.length; i++) {
     for (let j = i + 1; j < gs.length; j++) {
       const a = gs[i], b = gs[j];

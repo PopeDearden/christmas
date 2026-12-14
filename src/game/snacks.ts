@@ -23,7 +23,7 @@ export const SNACK_SPOTS: { level: PeaLevel; x: number; y: number; z?: number; k
   // main floor: kitchen island, sink counter, dining table, couch, by the tree, garage
   { level: "main", x: 40.2, y: 7.2, z: 1, kind: "cookies" },
   { level: "main", x: 25, y: 7.4, z: 0.9, kind: "gingerbread" },
-  { level: "main", x: 7.2, y: 3.4, kind: "candyCane" },
+  { level: "main", x: 20, y: 34, kind: "milkCookies" }, // garage
   // upstairs: master bed, loft coffee table, middle bedroom floor
   { level: "upstairs", x: 64, y: 7.8, z: 1.2, kind: "gingerbread" },
   { level: "upstairs", x: 54.8, y: 31.1, z: 0.7, kind: "milkCookies" },
