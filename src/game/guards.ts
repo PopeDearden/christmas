@@ -75,24 +75,24 @@ const ROSTER: [string, LevelId, CharacterPalette | null, string, Pt[]][] = [
   // ---- main floor: Mom, Dad, Bubba
   ["Mom", "main", MOM_PALETTE, "/portraits/mom-head.png",
     [{ x: 34, y: 12 }, { x: 20, y: 13 }, { x: 8, y: 11.5 }, { x: 20, y: 2.5 }, { x: 35, y: 3 }]],
-  ["Dad", "main", DAD_PALETTE, "/portraits/dad-head.png",
-    [{ x: 20, y: 13 }, { x: 34, y: 20.5 }, { x: 44, y: 21 }, { x: 34, y: 12 }]],
+  ["Dad", "main", DAD_PALETTE, "/portraits/dad-head.png", // Mom's loop, walked the other way
+    [{ x: 35, y: 3 }, { x: 20, y: 2.5 }, { x: 8, y: 11.5 }, { x: 20, y: 13 }, { x: 34, y: 12 }]],
   ["Bubba", "main", BUBBA_PALETTE, "/portraits/bubba-head.png",
     [{ x: 44, y: 21 }, { x: 34, y: 20.5 }, { x: 26.5, y: 27 }, { x: 10, y: 40 }, { x: 27, y: 40 }]],
   // ---- upstairs: Nic and Garit, working the hallway, loft and front bedroom from opposite ends
   ["Nic", "upstairs", NICK_PALETTE, "/portraits/nick-head.png",
     [{ x: 12, y: 18.5 }, { x: 40, y: 18.5 }, { x: 60, y: 18.5 }, { x: 58, y: 27 }, { x: 25, y: 27 }]],
-  ["Garit", "upstairs", GARIT_PALETTE, "/portraits/garit-head.png",
-    [{ x: 60, y: 18.5 }, { x: 25, y: 27 }, { x: 12, y: 18.5 }, { x: 58, y: 27 }]],
+  ["Garit", "upstairs", GARIT_PALETTE, "/portraits/garit-head.png", // Nic's loop, starting from the other end
+    [{ x: 58, y: 27 }, { x: 25, y: 27 }, { x: 12, y: 18.5 }, { x: 40, y: 18.5 }, { x: 60, y: 18.5 }]],
   // ---- basement: Taylor and Michael, rec room ↔ gym
   ["Taylor", "basement", TAYLOR, "/portraits/taylor-head.png",
     [{ x: 24, y: 8 }, { x: 50, y: 8 }, { x: 55, y: 20 }, { x: 66, y: 29 }, { x: 30, y: 13 }]],
   ["Michael", "basement", MICHAEL, "/portraits/michael-head.png",
-    [{ x: 55, y: 20 }, { x: 30, y: 13 }, { x: 66, y: 29 }, { x: 24, y: 8 }, { x: 50, y: 8 }]],
+    [{ x: 66, y: 29 }, { x: 30, y: 13 }, { x: 24, y: 8 }, { x: 50, y: 8 }, { x: 55, y: 20 }]],
   // ---- backyard: a pack of Sasquatches lapping the lawn
   ["Sasquatch", "yard", null, "", [{ x: 50, y: 20 }, { x: 80, y: 15 }, { x: 90, y: 35 }, { x: 60, y: 35 }]],
-  ["Sasquatch", "yard", null, "", [{ x: 90, y: 35 }, { x: 50, y: 20 }, { x: 60, y: 35 }, { x: 80, y: 15 }]],
-  ["Sasquatch", "yard", null, "", [{ x: 60, y: 35 }, { x: 80, y: 15 }, { x: 50, y: 20 }, { x: 90, y: 35 }]],
+  ["Sasquatch", "yard", null, "", [{ x: 90, y: 35 }, { x: 60, y: 35 }, { x: 50, y: 20 }, { x: 80, y: 15 }]],
+  ["Sasquatch", "yard", null, "", [{ x: 60, y: 35 }, { x: 90, y: 35 }, { x: 80, y: 15 }, { x: 50, y: 20 }]],
 ];
 
 let lastBark = -Infinity;
@@ -203,7 +203,12 @@ function walkPath(g: GuardState, speed: number, dt: number, w: GuardWorld): bool
     if (bx) g.x += mx;
     if (by) g.y += my;
     g.walk += (bx || by ? s : 0) * GUARD_TUNING.stepsPerFoot;
-    if (!bx && !by) { g.path = []; break; } // wedged: give up on this path
+    if (!bx && !by) {
+      // wedged on a corner the coarse path grid didn't see: hop the last little bit, else give up on this path
+      if (d <= 0.75) { g.x = p.x; g.y = p.y; g.path.shift(); continue; }
+      g.path = [];
+      break;
+    }
     budget -= s;
     if (s >= d) g.path.shift();
   }
