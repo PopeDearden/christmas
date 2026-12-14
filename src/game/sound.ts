@@ -62,18 +62,20 @@ export function unlockAudio() {
   if (music.paused) void music.play().catch(() => {});
 }
 
-function play(name: string): AudioBufferSourceNode | null {
+function play(name: string, volume = 1): AudioBufferSourceNode | null {
   const buf = buffers[name];
   if (!ac || !buf || muted) return null;
   const src = ac.createBufferSource();
   src.buffer = buf;
-  src.connect(ac.destination);
+  const gain = ac.createGain();
+  gain.gain.value = volume;
+  src.connect(gain).connect(ac.destination);
   src.start();
   return src;
 }
 
 export const playMunch = () => play("munch");
-export const playBark = () => play("bark");
+export const playBark = () => play("bark", 0.75); // 25% quieter
 let engine: AudioBufferSourceNode | null = null;
 /** Bubba's bike: loop the engine while the dog is in the garage, stop when she leaves. */
 export function setGarageEngine(on: boolean) {
@@ -90,7 +92,7 @@ export function setGarageEngine(on: boolean) {
 }
 
 let momFart: AudioBufferSourceNode | null = null;
-export const playMomFart = () => { momFart = play("momfart"); };
+export const playMomFart = () => { momFart = play("momfart", 0.75); }; // 25% quieter
 /** Cut her fart off (she went out of view). */
 export const stopMomFart = () => {
   try { momFart?.stop(); } catch { /* already finished */ }
