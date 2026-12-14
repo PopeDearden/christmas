@@ -967,7 +967,7 @@ export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMen
       window.removeEventListener("blur", onBlur);
       setGarageEngine(false);
     };
-  }, [snackMode]);
+  }, [snackMode, mode]);
 
   return (
     <>
