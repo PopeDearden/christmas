@@ -501,7 +501,8 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
     let caught: { until: number } | null = null; // frozen with the dialog up, then respawn
     let invulnUntil = 0;
     let snackOver: "won" | "lost" | null = null;
-    const world = (now: number): GuardWorld => ({ level: levelId, px: player.x, py: player.y, pz: player.z, blockedOn, now });
+    let onScreen = { x1: -1e9, y1: -1e9, x2: 1e9, y2: 1e9 }; // the part of the floor visible on screen (feet), set each frame
+    const world = (now: number): GuardWorld => ({ level: levelId, px: player.x, py: player.y, pz: player.z, blockedOn, now, view: onScreen });
     const pushSnackHud = () => setSnackHud({ eaten: snacks.filter((s) => s.eaten).length, total: snacks.length, lives });
     const winSnacks = () => {
       snackOver = "won";
@@ -765,6 +766,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
       const m = 12;
       momOnScreen = !snackMode && ending === "none" && levelId === "main" && mx - 12 > camX + m && mx + 12 < camX + viewW - m &&
         my - 36 > camY + m && my < camY + viewH - m;
+      onScreen = { x1: camX / P, y1: camY / P, x2: (camX + viewW) / P, y2: (camY + viewH) / P };
       ctx.setTransform(zoom, 0, 0, zoom, -camX * zoom, -camY * zoom);
       ctx.imageSmoothingEnabled = false;
 

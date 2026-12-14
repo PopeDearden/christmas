@@ -60,6 +60,7 @@ export type GuardWorld = {
   px: number; py: number; pz: number;
   blockedOn: (level: LevelId, x: number, y: number) => boolean;
   now: number;
+  view?: { x1: number; y1: number; x2: number; y2: number }; // what's on screen (feet): only guards you can see can spot you
 };
 
 type Pt = { x: number; y: number };
@@ -223,6 +224,8 @@ function openNear(level: LevelId, p: Pt, w: GuardWorld): Pt {
 
 function canSee(g: GuardState, w: GuardWorld): boolean {
   if (w.level !== g.level) return false;
+  // fair play: nobody off screen can spot her; they have to be in view (their whole body, roughly)
+  if (w.view && (g.x < w.view.x1 + 0.6 || g.x > w.view.x2 - 0.6 || g.y < w.view.y1 + 3.5 || g.y > w.view.y2 - 0.2)) return false;
   const dx = w.px - g.x, dy = w.py - g.y, d = Math.hypot(dx, dy);
   if (d < GUARD_TUNING.noticeRadius) return true;
   if (d > GUARD_TUNING.sightRange) return false;
