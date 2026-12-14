@@ -5,6 +5,7 @@
 import type { CharacterPalette, Direction } from "./art/types";
 import { MICHAEL, TAYLOR, drawWithHead, findPath } from "./ending";
 import { drawSasquatch } from "./art/sasquatch";
+import { playMomFart } from "./sound";
 import { drawSpeechBubble } from "./garit";
 import { MOM_PALETTE, NICK_PALETTE } from "./family";
 import { DAD_PALETTE } from "./dad";
@@ -60,6 +61,8 @@ type GuardState = Guard & {
   pauseUntil: number; nextLook: number;
   alertUntil: number; stunUntil: number; confusedUntil: number;
   lastSeen: number; repathAt: number; target: Pt;
+  fartAt?: number; // Mom only: when she last let one rip
+  fartSpot?: Pt; // where the cloud hangs (art px)
 };
 
 const SIZES: Record<LevelId, [number, number]> = {
@@ -209,6 +212,10 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
       g.state = "alert";
       g.alertUntil = w.now + T.alertMs;
       g.walk = 0;
+      if (g.name === "Mom") { // she's so startled she farts, once, then gives chase
+        g.fartAt = w.now;
+        playMomFart();
+      }
     }
     switch (g.state) {
       case "alert":
@@ -267,6 +274,16 @@ export function guardDrawItems(
       const x = g.x * P, y = g.y * P;
       // Stunned: a little startled hop.
       const hop = g.state === "stunned" && now < g.stunUntil - GUARD_TUNING.stunMs + 250 ? 2 : 0;
+      // Mom's green fart cloud, hanging where she spotted Tess
+      const k = g.fartAt === undefined ? 1 : (now - g.fartAt) / 1300;
+      if (k >= 0 && k < 1) {
+        if (!g.fartSpot) g.fartSpot = { x, y };
+        for (const [dx, dy, r] of [[-7, -10, 2], [-10, -12, 3], [-13, -9, 2], [-11, -7, 2]]) {
+          const rr = Math.round(r + k * 2);
+          ctx.fillStyle = `rgba(130,190,70,${(0.7 * (1 - k)).toFixed(2)})`;
+          ctx.fillRect(g.fartSpot.x + dx - Math.round(k * 4) - rr, g.fartSpot.y + dy - Math.round(k * 3) - rr, rr * 2, rr * 2);
+        }
+      } else g.fartSpot = undefined;
       if (g.pal) drawWithHead(ctx, x, y - hop, g.pal, g.head, g.dir, g.walk);
       else drawSasquatch(ctx, x, y - hop, g.dir === "left" ? -1 : 1, g.walk, now, g.dir === "down" && g.walk === 0);
       const text = g.state === "alert" ? "!" : g.state === "stunned" ? "?!"
