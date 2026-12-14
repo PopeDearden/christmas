@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Game from "@/game/Game";
+import Game, { type GameMode } from "@/game/Game";
 import Intro from "@/game/Intro";
 
 export default function Home() {
-  const [started, setStarted] = useState(false);
+  const [mode, setMode] = useState<GameMode | null>(null);
   const [mobile, setMobile] = useState(false);
   useEffect(() => {
     // phones and tablets: no mouse/keyboard (touch is the main pointer, or a mobile browser)
@@ -14,10 +14,10 @@ export default function Home() {
     if (touchOnly || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) setMobile(true);
   }, []);
   useEffect(() => {
-    // dev only: a ?at= / ?floor= link (for checking a room) skips the intro
-    if (process.env.NODE_ENV !== "production" && /[?&](at|floor)=/.test(window.location.search)) {
+    // dev only: a ?at= / ?floor= / ?mode=snacks link (for checking a room) skips the intro
+    if (process.env.NODE_ENV !== "production" && /[?&](at|floor|mode)=/.test(window.location.search)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setStarted(true);
+      setMode(new URLSearchParams(window.location.search).get("mode") === "snacks" ? "snacks" : "peas");
     }
   }, []);
   if (mobile) {
@@ -37,5 +37,5 @@ export default function Home() {
       </main>
     );
   }
-  return <main>{started ? <Game /> : <Intro onStart={() => setStarted(true)} />}</main>;
+  return <main>{mode ? <Game key={mode} mode={mode} onMenu={() => setMode(null)} /> : <Intro onStart={setMode} />}</main>;
 }

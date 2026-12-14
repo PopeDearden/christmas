@@ -6,8 +6,19 @@ import { drawDoodle } from "./art/doodle";
 import { drawBuddy, makeBuddy } from "./buddy";
 import type { Direction } from "./art/types";
 import { unlockAudio } from "./sound";
+import type { GameMode } from "./Game";
+
+const MODES: { id: GameMode; label: string; blurb: string }[] = [
+  { id: "peas", label: "🫛 Pea Hunt", blurb: "Find the pea pods hidden on every floor and get bacon from the family." },
+  { id: "snacks", label: "🍪 Snack Thief", blurb: "Sneak the Christmas snacks without the family catching you." },
+];
 
 const pixelFont = "ui-monospace, 'SF Mono', Menlo, monospace";
+const box = {
+  position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "min(640px, 90vw)",
+  padding: "24px 30px", background: "rgba(30, 20, 16, 0.94)", border: "4px solid #2a1c1c",
+  boxShadow: "inset 0 0 0 3px #6b4a2e", borderRadius: 6, color: "#f6ecd6", fontFamily: pixelFont, lineHeight: 1.5,
+} as const;
 
 /** A dog romping around the front yard of the intro scene (scene pixels). */
 type Romp = { x: number; y: number; tx: number; ty: number; dir: Direction; walk: number; rest: number; speed: number };
@@ -32,10 +43,12 @@ function stepRomp(d: Romp, dt: number, now: number) {
   d.walk += st * 0.2;
 }
 
-/** Title screen (front of the house, dogs playing) → instructions → onStart. */
-export default function Intro({ onStart }: { onStart: () => void }) {
+/** Title screen (front of the house, dogs playing) → game select → instructions → onStart. */
+export default function Intro({ onStart }: { onStart: (mode: GameMode) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [page, setPage] = useState<"title" | "help">("title");
+  const [page, setPage] = useState<"title" | "select" | "help">("title");
+  const [pick, setPick] = useState(0);
+  const mode = MODES[pick].id;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -45,10 +58,16 @@ export default function Intro({ onStart }: { onStart: () => void }) {
         else void document.documentElement.requestFullscreen().catch(() => {});
         return;
       }
+      if (page === "select" && ["ArrowUp", "ArrowDown", "w", "W", "s", "S"].includes(e.key)) {
+        e.preventDefault();
+        setPick((p) => (p + 1) % MODES.length); // only two choices: up and down both toggle
+        return;
+      }
       if (e.code !== "Space" || e.repeat) return;
       e.preventDefault();
-      if (page === "title") setPage("help");
-      else onStart();
+      if (page === "title") setPage("select");
+      else if (page === "select") setPage("help");
+      else onStart(mode);
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", unlockAudio);
@@ -56,7 +75,7 @@ export default function Intro({ onStart }: { onStart: () => void }) {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", unlockAudio);
     };
-  }, [page, onStart]);
+  }, [page, onStart, mode]);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -117,6 +136,50 @@ export default function Intro({ onStart }: { onStart: () => void }) {
             A Doodle Christmas
           </div>
 
+          <style>{"@keyframes blink { 50% { opacity: 0.2; } }"}</style>
+        </div>
+      ) : page === "select" ? (
+        <div style={box}>
+          <div style={{ fontSize: 24, color: "#d9b25c", fontWeight: "bold", marginBottom: 14 }}>Choose a game</div>
+          {MODES.map((m, i) => (
+            <div
+              key={m.id}
+              style={{
+                padding: "10px 14px", marginBottom: 8, border: `3px solid ${i === pick ? "#d9b25c" : "transparent"}`,
+                borderRadius: 4, background: i === pick ? "rgba(217, 178, 92, 0.12)" : "transparent",
+              }}
+            >
+              <div style={{ fontSize: 20, fontWeight: "bold" }}>{i === pick ? "▶ " : "  "}{m.label}</div>
+              <div style={{ fontSize: 14, opacity: 0.8, marginTop: 4 }}>{m.blurb}</div>
+            </div>
+          ))}
+          <div style={{ marginTop: 10, opacity: 0.85, fontSize: 14 }}>Up / Down to choose</div>
+          <div style={{ marginTop: 10, textAlign: "center", fontSize: 18, animation: "blink 1.2s steps(2) infinite" }}>
+            Press SPACE to pick
+          </div>
+          <style>{"@keyframes blink { 50% { opacity: 0.2; } }"}</style>
+        </div>
+      ) : mode === "snacks" ? (
+        <div style={box}>
+          <div style={{ fontSize: 24, color: "#d9b25c", fontWeight: "bold", marginBottom: 12 }}>How to play</div>
+          <p style={{ margin: "0 0 10px" }}>
+            🍪 The family is guarding the Christmas snacks! Sneak all <b>15</b> without getting caught. <b>3 lives</b>.
+          </p>
+          <p style={{ margin: "0 0 14px" }}>
+            🐶 Bark to make someone jump. They won&apos;t follow you up or down the stairs.
+          </p>
+          <div style={{ fontSize: 16, color: "#d9b25c", marginBottom: 6 }}>Controls</div>
+          <table style={{ borderSpacing: "14px 4px", marginLeft: -14 }}>
+            <tbody>
+              <tr><td><b>Arrows / WASD</b></td><td>Run</td></tr>
+              <tr><td><b>Space</b></td><td>Jump &amp; bark (jump onto furniture to reach high snacks)</td></tr>
+              <tr><td><b>M</b></td><td>Mute / unmute</td></tr>
+              <tr><td><b>F</b></td><td>Full screen</td></tr>
+            </tbody>
+          </table>
+          <div style={{ marginTop: 16, textAlign: "center", fontSize: 18, animation: "blink 1.2s steps(2) infinite" }}>
+            Press SPACE to begin
+          </div>
           <style>{"@keyframes blink { 50% { opacity: 0.2; } }"}</style>
         </div>
       ) : (

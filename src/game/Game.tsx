@@ -33,6 +33,8 @@ import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
 import { DOOR_SPOT, FAMILY_Y, GIFT_URL, drawFamily, drawVisitors, findPath } from "./ending";
+import { SNACK_LIVES, SNACK_SPOTS, drawSnack } from "./snacks";
+import { guardDrawItems, makeGuards, resetGuards, startleGuards, updateGuards, type Guard, type GuardWorld } from "./guards";
 import { initAudio, playBark, playDoorbell, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio } from "./sound";
 
 const SPEED = 7; // feet per second
@@ -114,11 +116,27 @@ const flightAt = (lv: LevelId, x: number, y: number) =>
 const clamp = (v: number, lo: number, hi: number) =>
   lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
 
-export default function Game() {
+/** Ground-level collision against any level's solids (same rules as `blocked` at z=0). */
+const blockedOn = (lv: LevelId, x: number, y: number) => {
+  const box = footBox(x, y);
+  return LEVELS[lv].solids.some((s) => s.collide !== false && overlaps(box, s) && (s.kind !== "furniture" || s.height > 0.05));
+};
+
+export type GameMode = "peas" | "snacks";
+const PORTRAIT: Record<string, string> = { Mom: "mom", Dad: "dad", Bubba: "bubba", Garit: "garit", Nic: "nick" };
+const CAUGHT_MS = 1200;
+const INVULN_MS = 2000;
+
+export default function Game({ mode = "peas", onMenu }: { mode?: GameMode; onMenu?: () => void }) {
+  const snackMode = mode === "snacks";
+  const onMenuRef = useRef(onMenu);
+  useEffect(() => { onMenuRef.current = onMenu; }, [onMenu]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [muted, setMuted] = useState(false);
   const [stairSign, setStairSign] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ name: string; portrait: string; text: string } | null>(null);
+  const [snackHud, setSnackHud] = useState({ eaten: 0, total: SNACK_SPOTS.length, lives: SNACK_LIVES });
+  const [snackEnd, setSnackEnd] = useState<"won" | "lost" | null>(null);
   const [hud, setHud] = useState<HudState>({
     bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length, bacon: 0, baconTotal: 5,
   });
@@ -196,6 +214,7 @@ export default function Game() {
     let doorPath: { x: number; y: number }[] = [];
     const allFound = () => peas.every((p) => p.eaten) && baconCount >= givers.length;
     const updateEnding = (dt: number, now: number) => {
+      if (snackMode) return; // no doorbell in Snack Thief
       if (ending === "none") {
         if (allFound() && !fade && poopAt === null && now >= squatUntil) {
           ending = "bell";
@@ -333,6 +352,7 @@ export default function Game() {
     let shownDialog = "";
     let baconCount = 0;
     const near = (g: Giver) => {
+      if (snackMode) return false; // nobody hands out bacon in Snack Thief
       const p = g.pos();
       return g.level === levelId && Math.hypot(player.x - p.x, player.y - p.y) < TREAT_RADIUS;
     };
@@ -356,7 +376,7 @@ export default function Game() {
         }
       }
       // dialog box with the speaker's portrait while she's near someone
-      if (ending !== "none") return; // the ending owns the dialog box now
+      if (ending !== "none" || snackMode) return; // the ending (or getting caught) owns the dialog box
       const g = givers.find((gv) => near(gv) || (gv.level === levelId && now < gv.thanksUntil));
       const text = !g ? "" : now < g.thanksUntil ? "Here you go!" : g.gave ? "No more treats" : "Want a treat?";
       const key = g ? `${g.name}|${text}` : "";
@@ -367,7 +387,7 @@ export default function Game() {
     };
 
     // pea / poop state
-    const peas = PEA_SPOTS.map((p, i) => ({ ...p, z: p.z ?? 0, eaten: false, phase: i * 1.7 }));
+    const peas = (snackMode ? [] : PEA_SPOTS).map((p, i) => ({ ...p, z: p.z ?? 0, eaten: false, phase: i * 1.7 }));
     const poops: { x: number; y: number; level: LevelId }[] = [];
     const pops: { x: number; y: number; at: number }[] = [];
     const splashes: { x: number; y: number; z: number; vx: number; vy: number; vz: number; born: number }[] = [];
@@ -449,6 +469,67 @@ export default function Game() {
       }
     };
 
+    // ---- Snack Thief: snacks to sneak, guards, lives
+    const snacks = SNACK_SPOTS.map((s, i) => ({ ...s, z: s.z ?? 0, eaten: false, phase: i * 1.7 }));
+    const guards: Guard[] = snackMode ? makeGuards() : [];
+    let lives = SNACK_LIVES;
+    let caught: { until: number } | null = null; // frozen with the dialog up, then respawn
+    let invulnUntil = 0;
+    let snackOver: "won" | "lost" | null = null;
+    const world = (now: number): GuardWorld => ({ level: levelId, px: player.x, py: player.y, pz: player.z, blockedOn, now });
+    const pushSnackHud = () => setSnackHud({ eaten: snacks.filter((s) => s.eaten).length, total: snacks.length, lives });
+    const winSnacks = () => {
+      snackOver = "won";
+      held.clear();
+      setSnackEnd("won");
+    };
+    const updateSnacks = (dt: number, now: number) => {
+      if (!snackMode || snackOver) return;
+      for (const s of snacks) {
+        if (s.eaten || s.level !== levelId) continue;
+        if (Math.hypot(s.x - player.x, s.y - player.y) < EAT_RADIUS && Math.abs(player.z - s.z) < 0.7) {
+          s.eaten = true;
+          pops.push({ x: s.x, y: s.y, at: now });
+          playMunch();
+          pushSnackHud();
+        }
+      }
+      if (snacks.every((s) => s.eaten)) return winSnacks();
+      if (caught) {
+        if (now < caught.until) return;
+        caught = null;
+        setDialog(null);
+        lives--;
+        pushSnackHud();
+        if (lives <= 0) {
+          snackOver = "lost";
+          setSnackEnd("lost");
+          return;
+        }
+        goTo("main", START, "down"); // back to her dog bed
+        resetGuards(guards);
+        invulnUntil = now + FADE_MS * 2 + INVULN_MS;
+        return;
+      }
+      const by = updateGuards(guards, dt, world(now));
+      if (by && !fade && now >= invulnUntil) {
+        caught = { until: now + CAUGHT_MS };
+        held.clear();
+        player.walk = 0;
+        setDialog({ name: by.name, portrait: `/portraits/${PORTRAIT[by.name] ?? "mom"}-head.png`, text: "Tess! No!" });
+      }
+    };
+    const retrySnacks = () => {
+      for (const s of snacks) s.eaten = false;
+      lives = SNACK_LIVES;
+      snackOver = null;
+      invulnUntil = 0;
+      setSnackEnd(null);
+      pushSnackHud();
+      resetGuards(guards);
+      goTo("main", START, "down");
+    };
+
     const resize = () => {
       const dpr = window.devicePixelRatio || 1;
       canvas.width = Math.floor(window.innerWidth * dpr);
@@ -463,12 +544,26 @@ export default function Game() {
 
     const onKeyDown = (e: KeyboardEvent) => {
       unlockAudio();
+      if (snackOver) {
+        if (e.code === "Space" && !e.repeat) {
+          e.preventDefault();
+          if (snackOver === "lost") retrySnacks();
+          else onMenuRef.current?.();
+        }
+        return;
+      }
+      if (caught && e.code === "Space") { e.preventDefault(); return; }
       if (ending === "atDoor" && e.code === "Space" && !e.repeat) {
         e.preventDefault();
         window.open(GIFT_URL, "_blank");
         return;
       }
       if (ending !== "none") { e.preventDefault(); return; } // the dogs are busy now
+      if (e.key === "\\" && !e.repeat && snackMode) { // secret test shortcut: eat every snack
+        for (const s of snacks) s.eaten = true;
+        pushSnackHud();
+        return;
+      }
       if (e.key === "\\" && !e.repeat) { // secret test shortcut: find every pea and treat at once
         for (const p of peas) p.eaten = true;
         for (const g of givers) g.gave = true;
@@ -485,6 +580,7 @@ export default function Game() {
         if (e.repeat) return;
         playBark(); // every press barks, even mid-air
         onBark();
+        if (snackMode) startleGuards(guards, world(performance.now()));
         if (player.z <= g + 0.01 && performance.now() >= squatUntil) player.vz = JUMP_V;
         return;
       }
@@ -500,13 +596,13 @@ export default function Game() {
       // quick travel: 1 main floor, 2 second floor, 3 backyard, 0 basement
       const jump = { "1": ["main", START, "down"], "2": ["upstairs", ARRIVE_UPSTAIRS, "left"],
         "3": ["yard", ARRIVE_FROM_MAIN, "up"], "0": ["basement", ARRIVE_BASEMENT, "left"] } as const;
-      if (e.key in jump && !e.repeat) {
+      if (e.key in jump && !e.repeat && !snackMode) {
         const [to, at, dir] = jump[e.key as keyof typeof jump];
         scoot = null;
         goTo(to, at, dir);
         return;
       }
-      if ((e.key === "p" || e.key === "P") && !e.repeat) {
+      if ((e.key === "p" || e.key === "P") && !e.repeat && !snackMode) {
         const now = performance.now();
         const onGround = player.z <= groundAt(player.x, player.y, player.z) + 0.01;
         if (onGround && !scoot && now >= squatUntil) startPoop(now, true);
@@ -629,7 +725,7 @@ export default function Game() {
       const mx = MOM_SPOT.x * P, my = MOM_SPOT.y * P;
       // she counts as in view only when her whole sprite is well inside the screen
       const m = 12;
-      momOnScreen = ending === "none" && levelId === "main" && mx - 12 > camX + m && mx + 12 < camX + viewW - m &&
+      momOnScreen = !snackMode && ending === "none" && levelId === "main" && mx - 12 > camX + m && mx + 12 < camX + viewW - m &&
         my - 36 > camY + m && my < camY + viewH - m;
       ctx.setTransform(zoom, 0, 0, zoom, -camX * zoom, -camY * zoom);
       ctx.imageSmoothingEnabled = false;
@@ -640,12 +736,14 @@ export default function Game() {
       const items: { depth: number; draw: () => void }[] = level.solids.filter((s) => !s.flat).map((s) => ({
         depth: s.y + s.h, draw: () => drawSolid(ctx, s),
       }));
-      if (levelId === "yard") {
+      if (levelId === "yard" && !snackMode) {
         items.push({
           depth: garit.y,
           draw: () => drawGarit(ctx, garit.x * P, garit.y * P, garit.dir, garit.walk),
         });
         items.push({ depth: garit.ball.y + 0.01, draw: () => drawBall(ctx, garit.ball.x * P, garit.ball.y * P, garit.ball.z) });
+      }
+      if (levelId === "yard") {
         items.push({ depth: fox.y, draw: () => drawFox(ctx, fox.x * P, fox.y * P, fox.facing, fox.walk, now) });
         items.push({
           depth: squatch.y,
@@ -674,17 +772,17 @@ export default function Game() {
         items.push({ depth: FAMILY_Y, draw: () => drawFamily(ctx, P, now) }); // everyone gathers in the kitchen
       }
       const gathered = ending === "toDoor" || ending === "atDoor";
-      if (levelId === "main" && !gathered) {
+      if (levelId === "main" && !gathered && !snackMode) {
         items.push({ depth: 7.8, draw: () => drawMom(ctx, MOM_SPOT.x * P, MOM_SPOT.y * P, now, momFartStart) });
       }
-      if (levelId === "upstairs") {
+      if (levelId === "upstairs" && !snackMode) {
         items.push({ depth: NICK_SPOT.y + 0.5, draw: () => drawNick(ctx, NICK_SPOT.x * P, NICK_SPOT.y * P, now) });
       }
-      if (levelId === "main" && !gathered) {
+      if (levelId === "main" && !gathered && !snackMode) {
         const riding = !near(givers[1]);
         items.push({ depth: bubba.y, draw: () => drawBubba(ctx, bubba, bubba.x * P, bubba.y * P, now, riding) });
       }
-      if (levelId === "yard") {
+      if (levelId === "yard" && !snackMode) {
         items.push({ depth: DAD_SPOT.y, draw: () => drawDad(ctx, DAD_SPOT.x * P, DAD_SPOT.y * P, now) });
         items.push({ depth: DAD_SPOT.y - 0.5, draw: () => drawGolfBall(ctx, P, now) });
       }
@@ -701,6 +799,13 @@ export default function Game() {
           items.push({ depth, draw: () => drawPea(ctx, p.x * P, (p.y - p.z) * P, now, p.phase) });
         }
       }
+      for (const s of snacks) {
+        if (snackMode && !s.eaten && s.level === levelId) {
+          const depth = s.z > 0 ? s.y + 10 : s.y;
+          items.push({ depth, draw: () => drawSnack(ctx, s.x * P, (s.y - s.z) * P, now, s.kind, s.phase) });
+        }
+      }
+      for (const it of guardDrawItems(guards, levelId, P, now)) items.push({ depth: it.depth, draw: () => it.draw(ctx) });
       // when she's up on furniture, draw her after it
       let depth = player.y + FOOT_H / 2;
       const box = footBox(player.x, player.y);
@@ -713,6 +818,7 @@ export default function Game() {
       items.push({
         depth,
         draw: () => {
+          if (now < invulnUntil && Math.floor(now / 110) % 2) return; // blinking after a respawn
           if (player.z > groundZ + 0.05) {
             // shadow left on whatever is below her
             const sx = Math.round(player.x * P), sy = Math.round((player.y - groundZ) * P);
@@ -764,7 +870,7 @@ export default function Game() {
       level.overlay(ctx, now);
       if (poopAt !== null) drawBubble(now);
       for (const g of givers) {
-        if (g.level !== levelId) continue;
+        if (g.level !== levelId || snackMode) continue;
         const p = g.pos();
         const line = near(g) || now < g.thanksUntil ? null : g.saying(); // treats talk happens in the dialog box
         if (line) drawSpeechBubble(ctx, p.x * P, p.y * P - 36, line);
@@ -800,7 +906,7 @@ export default function Game() {
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!fade && ending === "none") step(dt, now);
+      if (!fade && ending === "none" && !caught && !snackOver) step(dt, now);
       else if (ending !== "none") { // keep gravity going for the excited hops
         const g = groundAt(player.x, player.y, player.z);
         if (player.vz !== 0 || player.z > g) {
@@ -818,10 +924,11 @@ export default function Game() {
       }
       updateFade(now);
       updatePeas(now);
+      updateSnacks(dt, now);
       updateSquatch(dt, now);
       updateFox(dt, now);
       // garage: x 0–31, y 24.5–44.5 on the main floor — Bubba's engine loops while you're in there
-      setGarageEngine(ending === "none" && levelId === "main" && player.x < 31 && player.y > 24.5 && player.y < 44.5);
+      setGarageEngine(!snackMode && ending === "none" && levelId === "main" && player.x < 31 && player.y > 24.5 && player.y < 44.5);
       if (!momOnScreen) {
         if (momFartAt !== null) stopMomFart(); // walked away: no fart sound off screen
         momFartAt = null;
@@ -859,12 +966,29 @@ export default function Game() {
       window.removeEventListener("blur", onBlur);
       setGarageEngine(false);
     };
-  }, []);
+  }, [snackMode]);
 
   return (
     <>
       <canvas ref={canvasRef} style={{ display: "block" }} />
-      <PeaHud {...hud} />
+      {snackMode ? <SnackHud {...snackHud} /> : <PeaHud {...hud} />}
+      {snackEnd && (
+        <div
+          style={{
+            position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", padding: "24px 34px",
+            background: "rgba(30, 20, 16, 0.94)", border: "4px solid #2a1c1c", boxShadow: "inset 0 0 0 3px #6b4a2e",
+            borderRadius: 6, color: "#f6ecd6", fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", textAlign: "center",
+          }}
+        >
+          <div style={{ fontSize: 26, color: "#d9b25c", fontWeight: "bold", marginBottom: 14 }}>
+            {snackEnd === "won" ? "Tess ate every snack! 🎄" : "Caught! Back to bed, Tess."}
+          </div>
+          <div style={{ fontSize: 16, animation: "blink 1.2s steps(2) infinite" }}>
+            Press SPACE {snackEnd === "won" ? "for the menu" : "to try again"}
+          </div>
+          <style>{"@keyframes blink { 50% { opacity: 0.3; } }"}</style>
+        </div>
+      )}
       {dialog && (
         <div
           style={{
@@ -920,5 +1044,25 @@ export default function Game() {
         </div>
       )}
     </>
+  );
+}
+
+/** Snack Thief HUD: snacks eaten and lives left. */
+function SnackHud({ eaten, total, lives }: { eaten: number; total: number; lives: number }) {
+  return (
+    <div
+      style={{
+        position: "fixed", top: 16, left: 16, padding: "10px 14px", background: "rgba(30, 20, 16, 0.82)",
+        border: "3px solid #2a1c1c", boxShadow: "inset 0 0 0 2px #6b4a2e", borderRadius: 4, color: "#f6ecd6",
+        fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontSize: 14, userSelect: "none",
+      }}
+    >
+      <div style={{ marginBottom: 6 }}>🍪 Snacks {eaten}/{total}</div>
+      <div style={{ fontSize: 16, letterSpacing: 2 }}>
+        {Array.from({ length: SNACK_LIVES }, (_, i) => (
+          <span key={i} style={{ opacity: i < lives ? 1 : 0.25 }}>❤️</span>
+        ))}
+      </div>
+    </div>
   );
 }
