@@ -10,9 +10,6 @@ import { GARIT_PALETTE } from "./garit";
 import { drawSasquatch } from "./art/sasquatch";
 import { drawCharacter } from "./art/character";
 
-/** Where the gift card link goes (placeholder until codes + per-person links exist). */
-export const GIFT_URL = "https://www.google.com";
-
 /** Where the dogs meet Taylor & Michael: just right of the kitchen table, in front of them (main floor feet). */
 export const DOOR_SPOT = { x: 34.4, y: 11.2 };
 /** Taylor and Michael come in and stand either side of the dog, facing us like a group photo. */

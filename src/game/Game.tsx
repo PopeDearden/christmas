@@ -32,8 +32,9 @@ import { MOM_SPOT, NICK_SPOT, drawMom, drawNick } from "./family";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
-import { DOOR_SPOT, FAMILY_Y, GIFT_URL, drawFamily, drawVisitors, findPath } from "./ending";
+import { DOOR_SPOT, FAMILY_Y, drawFamily, drawVisitors, findPath } from "./ending";
 import { SNACK_LEVELS, SNACK_SPOTS, drawSnack } from "./snacks";
+import { formatTime, getGift, getTop, saveTime, type Player, type TopTime } from "./api";
 import { guardDrawItems, guardsArrive, makeGuards, setGuardLevel, resetGuards, startleGuards, updateGuards, type Guard, type GuardWorld } from "./guards";
 import { initAudio, playBark, playDoorbell, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio, setMusic } from "./sound";
 
@@ -153,9 +154,11 @@ const PORTRAIT: Record<string, string> = {
 const CAUGHT_MS = 1200;
 const INVULN_MS = 2000;
 
-export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onNextLevel }: {
-  mode?: GameMode; level?: number; onMenu?: () => void; onNextLevel?: () => void;
+export default function Game({ mode = "peas", level: snackLevel = 1, player: me = null, onMenu, onNextLevel }: {
+  mode?: GameMode; level?: number; player?: Player | null; onMenu?: () => void; onNextLevel?: () => void;
 }) {
+  const meRef = useRef(me);
+  useEffect(() => { meRef.current = me; }, [me]);
   const maxLives = SNACK_LEVELS[snackLevel - 1]?.lives ?? 3;
   const onNextRef = useRef(onNextLevel);
   useEffect(() => { onNextRef.current = onNextLevel; }, [onNextLevel]);
@@ -168,6 +171,8 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
   const [dialog, setDialog] = useState<{ name: string; portrait: string; text: string } | null>(null);
   const [snackHud, setSnackHud] = useState({ eaten: 0, total: SNACK_SPOTS.length, lives: maxLives });
   const [snackEnd, setSnackEnd] = useState<"won" | "lost" | null>(null);
+  const [timerMs, setTimerMs] = useState(0);
+  const [winMs, setWinMs] = useState(0);
   const [hud, setHud] = useState<HudState>({
     bar: 0, secondsLeft: null, eaten: 0, total: PEA_SPOTS.length, bacon: 0, baconTotal: 5,
   });
@@ -308,6 +313,9 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
             player.dir = "down";
             player.walk = 0;
             setDialog({ name: "Taylor & Michael", portrait: "/portraits/taylor-head.png", text: "Merry Christmas! We have a gift card for you!" });
+            // look up this player's gift link now, so SPACE can open it straight away
+            gift = meRef.current ? getGift().then((r) => r.data?.url ?? null) : Promise.resolve(null);
+            void gift.then((url) => { giftUrl = url; });
           }
           return;
         }
@@ -540,12 +548,25 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
     let caught: { until: number } | null = null; // frozen with the dialog up, then respawn
     let invulnUntil = 0;
     let snackOver: "won" | "lost" | null = null;
+    // level timer: starts on the first movement key, runs on real time, but not while caught or fading back to bed
+    let timerOn = false, timerMs = 0, shownTenths = -1;
+    const tickTimer = (realDt: number) => {
+      if (!snackMode || !timerOn || snackOver || caught || respawning) return;
+      timerMs += realDt;
+      if (Math.floor(timerMs / 100) !== shownTenths) {
+        shownTenths = Math.floor(timerMs / 100);
+        setTimerMs(timerMs);
+      }
+    };
+    let gift: Promise<string | null> | null = null, giftUrl: string | null | undefined; // undefined: still loading
     let onScreen = { x1: -1e9, y1: -1e9, x2: 1e9, y2: 1e9 }; // the part of the floor visible on screen (feet), set each frame
     const world = (now: number): GuardWorld => ({ level: levelId, px: player.x, py: player.y, pz: player.z, blockedOn, now, view: onScreen });
     const pushSnackHud = () => setSnackHud({ eaten: snacks.filter((s) => s.eaten).length, total: snacks.length, lives });
     const winSnacks = () => {
       snackOver = "won";
       held.clear();
+      setTimerMs(timerMs);
+      setWinMs(Math.round(timerMs));
       setSnackEnd("won");
     };
     const updateSnacks = (dt: number, now: number) => {
@@ -598,6 +619,10 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
       lives = maxLives;
       snackOver = null;
       invulnUntil = 0;
+      timerOn = false;
+      timerMs = 0;
+      shownTenths = -1;
+      setTimerMs(0);
       setSnackEnd(null);
       pushSnackHud();
       resetGuards(guards);
@@ -633,7 +658,10 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
       if (caught && e.code === "Space") { e.preventDefault(); return; }
       if (ending === "atDoor" && e.code === "Space" && !e.repeat) {
         e.preventDefault();
-        window.open(GIFT_URL, "_blank");
+        const noGift = () => setDialog({ name: "Taylor & Michael", portrait: "/portraits/taylor-head.png", text: "Ask Taylor for your gift link 🎁" });
+        if (giftUrl) window.open(giftUrl, "_blank");
+        else if (giftUrl === null) noGift();
+        else void gift?.then((url) => (url ? window.open(url, "_blank") : noGift())); // still loading
         return;
       }
       if (ending !== "none") { e.preventDefault(); return; } // the dogs are busy now
@@ -687,6 +715,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
         return;
       }
       if (KEYS[e.key]) {
+        timerOn = true;
         held.add(e.key);
         e.preventDefault();
       }
@@ -999,6 +1028,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
     let raf = 0;
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
+      tickTimer(Math.max(0, now - last));
       last = now;
       if (!fade && ending === "none" && !caught && !snackOver) step(dt, now);
       else if (ending !== "none") { // keep gravity going for the excited hops
@@ -1065,7 +1095,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
   return (
     <>
       <canvas ref={canvasRef} style={{ display: "block" }} />
-      {snackMode ? <SnackHud {...snackHud} level={snackLevel} maxLives={maxLives} /> : <PeaHud {...hud} />}
+      {snackMode ? <SnackHud {...snackHud} level={snackLevel} maxLives={maxLives} ms={timerMs} /> : <PeaHud {...hud} />}
       {snackEnd && (
         <div
           style={{
@@ -1078,6 +1108,7 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
             {snackEnd === "lost" ? "GAME OVER: Phoebe got caught! 💩"
               : snackLevel < 5 ? `Level ${snackLevel} complete! 🎄` : "Phoebe beat every level! 🏆🎄"}
           </div>
+          {snackEnd === "won" && <SnackTimes level={snackLevel} ms={winMs} me={me} />}
           <div style={{ fontSize: 16, animation: "blink 1.2s steps(2) infinite" }}>
             Press SPACE {snackEnd === "lost" ? "to try again" : snackLevel < 5 ? `for Level ${snackLevel + 1}: ${SNACK_LEVELS[snackLevel].name}` : "for the menu"}
           </div>
@@ -1147,8 +1178,8 @@ export default function Game({ mode = "peas", level: snackLevel = 1, onMenu, onN
 }
 
 /** Snack Thief HUD: snacks eaten and lives left. */
-function SnackHud({ eaten, total, lives, level, maxLives }: {
-  eaten: number; total: number; lives: number; level: number; maxLives: number;
+function SnackHud({ eaten, total, lives, level, maxLives, ms }: {
+  eaten: number; total: number; lives: number; level: number; maxLives: number; ms: number;
 }) {
   return (
     <div
@@ -1159,12 +1190,56 @@ function SnackHud({ eaten, total, lives, level, maxLives }: {
       }}
     >
       <div style={{ marginBottom: 4, color: "#d9b25c" }}>Level {level}</div>
-      <div style={{ marginBottom: 6 }}>🍪 Snacks {eaten}/{total}</div>
+      <div style={{ marginBottom: 4 }}>🍪 Snacks {eaten}/{total}</div>
+      <div style={{ marginBottom: 6, fontVariantNumeric: "tabular-nums" }}>⏱ {formatTime(ms)}</div>
       <div style={{ fontSize: 16, letterSpacing: 2 }}>
         {Array.from({ length: maxLives }, (_, i) => (
           <span key={i} style={{ opacity: i < lives ? 1 : 0.25 }}>❤️</span>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Win overlay: your time, saved to the leaderboard (when logged in), and the level's top 5. */
+function SnackTimes({ level, ms, me }: { level: number; ms: number; me: Player | null }) {
+  const [state, setState] = useState<{ status: "saving" | "done" | "off"; best?: boolean; top?: TopTime[] }>(
+    { status: me ? "saving" : "off" },
+  );
+  const saving = useRef<ReturnType<typeof saveTime> | null>(null); // one save per win, even if the effect re-runs
+  useEffect(() => {
+    if (!me) return;
+    let live = true;
+    saving.current ??= saveTime(level, ms);
+    void saving.current.then(async (r) => {
+      if (!live) return;
+      if (r.data) return setState({ status: "done", best: r.data.best === ms, top: r.data.top });
+      // not saved (too quick, logged out, offline): still show the board if we can
+      const t = await getTop(level);
+      if (live) setState({ status: t.data ? "done" : "off", top: t.data?.top });
+    });
+    return () => { live = false; };
+  }, [level, ms, me]);
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ fontSize: 18 }}>Your time ⏱ {formatTime(ms)}</div>
+      {state.best && <div style={{ fontSize: 16, color: "#8fe07a", marginTop: 4 }}>⭐ Personal best!</div>}
+      {state.status === "saving" && <div style={{ fontSize: 13, opacity: 0.7, marginTop: 6 }}>Saving…</div>}
+      {state.top && (
+        <div style={{ margin: "12px auto 0", width: 260, textAlign: "left", fontSize: 14 }}>
+          <div style={{ color: "#d9b25c", fontWeight: "bold", textAlign: "center", marginBottom: 4 }}>TOP 5 · Level {level}</div>
+          {state.top.length === 0 && <div style={{ opacity: 0.6, textAlign: "center" }}>No times yet</div>}
+          {state.top.slice(0, 5).map((t, i) => (
+            <div
+              key={i}
+              style={{ display: "flex", justifyContent: "space-between", fontVariantNumeric: "tabular-nums",
+                color: t.name === me?.name ? "#ffd86b" : undefined, fontWeight: t.name === me?.name ? "bold" : undefined }}
+            >
+              <span>{i + 1}. {t.name}</span><span>{formatTime(t.ms)}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
