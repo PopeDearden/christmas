@@ -44,6 +44,7 @@ export const GUARD_TUNING = {
   sprintMs: 0, // level 5: a burst of speed right after spotting her
   sprintMult: 1.18,
   helpRadius: 20, // spotting her, they shout: anyone on the floor this close joins the chase
+  searchMs: 2000, // looking around where she vanished before heading back
   perchGiveUpMs: 4000, // chasing her while she sits up on furniture: they give up after this long
   perchIgnoreMs: 3000, // ...and leave her be for this long before they can spot her again
   arrivalGraceMs: 1500, // ...and nobody can spot her for this long, so she has a chance to run
@@ -73,6 +74,7 @@ type GuardState = Guard & {
   home?: { level: LevelId }; // the floor they patrol (set when they follow her elsewhere)
   hiddenUntil?: number; // following her up the stairs: not here yet
   chaseStart?: number; // for the level-5 sprint
+  searchSince?: number; // looking around where she was last seen
   perchSince?: number; // when she hopped up out of reach mid-chase
   ignoreUntil?: number; // gave up on her up there: won't re-spot her until then
   moveCheck?: { x: number; y: number; at: number; tries: number }; // stuck watchdog
@@ -341,8 +343,11 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
         break;
       case "chase":
         if (w.now - g.lastSeen > T.loseInterestMs) { headBack(g, w); break; }
-        // up on furniture she can't be grabbed (below level 3); wait long enough and they wander off
-        if (!T.grabOnFurniture && w.level === g.level && w.pz >= T.catchMaxZ) {
+        // up on furniture out of reach (always below level 3; on 3+ when she's too far in to grab, like the
+        // middle of a bed): wait long enough and they wander off
+        const outOfReach = w.level === g.level && w.pz >= T.catchMaxZ &&
+          (!T.grabOnFurniture || (!g.path.length && Math.hypot(w.px - g.x, w.py - g.y) >= T.perchCatchRadius));
+        if (outOfReach) {
           g.perchSince ??= w.now;
           if (w.now - g.perchSince > T.perchGiveUpMs) {
             g.perchSince = undefined;
@@ -351,6 +356,16 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
             break;
           }
         } else g.perchSince = undefined;
+        // reached where she was last seen and she's gone: look around for a moment, then give up
+        // (instead of standing frozen on the spot until loseInterestMs runs out)
+        if (!g.path.length && w.now - g.lastSeen > 400 && Math.hypot(g.target.x - g.x, g.target.y - g.y) < 1.5) {
+          g.walk = 0;
+          if (w.now >= g.nextLook) { g.dir = LOOK_ORDER[(LOOK_ORDER.indexOf(g.dir) + 1) % 4]; g.nextLook = w.now + T.lookEveryMs; }
+          g.searchSince ??= w.now;
+          if (w.now - g.searchSince > T.searchMs) { g.searchSince = undefined; headBack(g, w); }
+          break;
+        }
+        g.searchSince = undefined;
         if (w.now >= g.repathAt) { pathTo(g, g.target, w); g.repathAt = w.now + T.repathMs; }
         walkPath(g, T.chaseSpeed * (w.now - (g.chaseStart ?? -1e9) < T.sprintMs ? T.sprintMult : 1), dt);
         if (!caught && w.level === g.level) {
