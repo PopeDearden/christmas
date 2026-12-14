@@ -61,6 +61,7 @@ type GuardState = Guard & {
   pauseUntil: number; nextLook: number;
   alertUntil: number; stunUntil: number; confusedUntil: number;
   lastSeen: number; repathAt: number; target: Pt;
+  moveCheck?: { x: number; y: number; at: number; tries: number }; // stuck watchdog
   fartAt?: number; // Mom only: when she last let one rip
   fartSpot?: Pt; // where the cloud hangs (art px)
 };
@@ -249,10 +250,40 @@ function arrive(g: GuardState, now: number) {
   g.wp = (g.wp + 1) % g.route.length;
 }
 
+/**
+ * Watchdog: if a guard who should be walking hasn't really moved for 1.5 s (wedged in a doorway the
+ * path grid thought was clear), nudge them onto open floor toward where they're headed; if that
+ * happens twice running, skip to the next patrol waypoint. Nobody stays stuck.
+ */
+function unstick(g: GuardState, w: GuardWorld) {
+  const m = (g.moveCheck ??= { x: g.x, y: g.y, at: w.now, tries: 0 });
+  const idle = g.state === "stunned" || g.state === "alert" || (g.state === "patrol" && w.now < g.pauseUntil);
+  if (idle || Math.hypot(g.x - m.x, g.y - m.y) > 0.4) {
+    if (!idle) m.tries = 0;
+    m.x = g.x; m.y = g.y; m.at = w.now;
+    return;
+  }
+  if (w.now - m.at < 1500) return;
+  m.tries++;
+  const ahead = g.path[0] ?? g.route[g.wp];
+  const d = Math.hypot(ahead.x - g.x, ahead.y - g.y) || 1;
+  const step = Math.min(1.5, d);
+  let to = openNear(g.level, { x: g.x + ((ahead.x - g.x) / d) * step, y: g.y + ((ahead.y - g.y) / d) * step }, w);
+  if (m.tries >= 2 && g.state === "patrol") {
+    g.wp = (g.wp + 1) % g.route.length;
+    to = openNear(g.level, g.route[g.wp], w);
+    m.tries = 0;
+  }
+  g.x = to.x; g.y = to.y;
+  g.path = [];
+  m.x = g.x; m.y = g.y; m.at = w.now;
+}
+
 export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard | null {
   const T = GUARD_TUNING;
   let caught: Guard | null = null;
   for (const g of guards as GuardState[]) {
+    unstick(g, w);
     if (g.state === "stunned") {
       if (w.now >= g.stunUntil) headBack(g, w);
       else continue;
