@@ -170,7 +170,7 @@ export const upSolids: Solid[] = [
   thing("Window Seat", 20.7, 35.1, 6.2, 1.5, "#7d8a91", 0.8),
   // loft: grey L sectional in the corner facing the TV on the west wall
   thing("Couch", 65.6, 23.6, 2.9, 6.6, "#7d7670", 1, "couchSideGrey"),
-  thing("Couch", 59.6, 30.2, 8.9, 2.4, "#7d7670", 1, "couchBackGrey"),
+  thing("Couch", 59.6, 30.2, 8.9, 2.4, "#7d7670", 1, "couchFrontGrey"), // seat faces north, back toward us
   thing("TV", 49.3, 23.6, 1, 5, "#1f1f22", 1.6),
   thing("Coffee Table", 53, 30.3, 3.7, 1.7, "#6b4430", 0.7),
 ];

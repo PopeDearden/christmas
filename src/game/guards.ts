@@ -207,28 +207,25 @@ function canSee(g: GuardState, w: GuardWorld): boolean {
 function pathTo(g: GuardState, t: Pt, w: GuardWorld) {
   const [W, H] = SIZES[g.level];
   const to = openNear(g.level, t, w);
-  g.path = findPath(g.x, g.y, to.x, to.y, W, H, (x, y) => blockedFast(g.level, x, y, w));
+  const path = findPath(g.x, g.y, to.x, to.y, W, H, (x, y) => blockedFast(g.level, x, y, w));
+  // findPath falls back to a straight line when there's no route; guards must never walk through walls
+  const direct = path.length === 1 && Math.hypot(to.x - g.x, to.y - g.y) > 0.75;
+  g.path = direct ? [] : path;
 }
 
 /** Walk along g.path at `speed`; returns true once the path is used up. */
-function walkPath(g: GuardState, speed: number, dt: number, w: GuardWorld): boolean {
+function walkPath(g: GuardState, speed: number, dt: number): boolean {
   let budget = speed * dt;
   while (budget > 0 && g.path.length) {
     const p = g.path[0], dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy);
     if (d < 0.05) { g.path.shift(); continue; }
     const s = Math.min(budget, d), mx = (dx / d) * s, my = (dy / d) * s;
     g.dir = dirTo(dx, dy);
-    // Slide along anything in the way (e.g. chasing her toward furniture she's standing on).
-    const bx = !w.blockedOn(g.level, g.x + mx, g.y), by = !w.blockedOn(g.level, g.x, g.y + my);
-    if (bx) g.x += mx;
-    if (by) g.y += my;
-    g.walk += (bx || by ? s : 0) * GUARD_TUNING.stepsPerFoot;
-    if (!bx && !by) {
-      // wedged on a corner the coarse path grid didn't see: hop the last little bit, else give up on this path
-      if (d <= 0.75) { g.x = p.x; g.y = p.y; g.path.shift(); continue; }
-      g.path = [];
-      break;
-    }
+    // Just follow the path: every cell on it was already checked as open floor (with room for their feet)
+    // by the path search, so re-checking collision here only snagged them on doorway corners.
+    g.x += mx;
+    g.y += my;
+    g.walk += s * GUARD_TUNING.stepsPerFoot;
     budget -= s;
     if (s >= d) g.path.shift();
   }
@@ -251,9 +248,8 @@ function arrive(g: GuardState, now: number) {
 }
 
 /**
- * Watchdog: if a guard who should be walking hasn't really moved for 1.5 s (wedged in a doorway the
- * path grid thought was clear), nudge them onto open floor toward where they're headed; if that
- * happens twice running, skip to the next patrol waypoint. Nobody stays stuck.
+ * Watchdog: if a guard who should be walking hasn't really moved for 1.5 s, re-plan their route; if that
+ * happens twice running, move on to their next patrol waypoint. No teleporting, so nobody leaves the house.
  */
 function unstick(g: GuardState, w: GuardWorld) {
   const m = (g.moveCheck ??= { x: g.x, y: g.y, at: w.now, tries: 0 });
@@ -265,23 +261,19 @@ function unstick(g: GuardState, w: GuardWorld) {
   }
   if (w.now - m.at < 1500) return;
   m.tries++;
-  const ahead = g.path[0] ?? g.route[g.wp];
-  const d = Math.hypot(ahead.x - g.x, ahead.y - g.y) || 1;
-  const step = Math.min(1.5, d);
-  let to = openNear(g.level, { x: g.x + ((ahead.x - g.x) / d) * step, y: g.y + ((ahead.y - g.y) / d) * step }, w);
-  if (m.tries >= 2 && g.state === "patrol") {
-    g.wp = (g.wp + 1) % g.route.length;
-    to = openNear(g.level, g.route[g.wp], w);
+  g.path = []; // re-plan from where they stand
+  if (m.tries >= 2) {
+    if (g.state === "patrol") g.wp = (g.wp + 1) % g.route.length; // that waypoint isn't working out: try the next
+    else if (g.state !== "chase") { g.state = "patrol"; g.pauseUntil = 0; }
     m.tries = 0;
   }
-  g.x = to.x; g.y = to.y;
-  g.path = [];
   m.x = g.x; m.y = g.y; m.at = w.now;
 }
 
 export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard | null {
   const T = GUARD_TUNING;
   let caught: Guard | null = null;
+  const before = (guards as GuardState[]).map((g) => ({ x: g.x, y: g.y }));
   for (const g of guards as GuardState[]) {
     unstick(g, w);
     if (g.state === "stunned") {
@@ -307,12 +299,12 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
       case "chase":
         if (w.now - g.lastSeen > T.loseInterestMs) { headBack(g, w); break; }
         if (w.now >= g.repathAt) { pathTo(g, g.target, w); g.repathAt = w.now + T.repathMs; }
-        walkPath(g, T.chaseSpeed, dt, w);
+        walkPath(g, T.chaseSpeed, dt);
         if (!caught && w.level === g.level && w.pz < T.catchMaxZ &&
           Math.hypot(w.px - g.x, w.py - g.y) < T.catchRadius) caught = g;
         break;
       case "return":
-        if (walkPath(g, T.returnSpeed, dt, w)) { g.state = "patrol"; arrive(g, w.now); }
+        if (walkPath(g, T.returnSpeed, dt)) { g.state = "patrol"; arrive(g, w.now); }
         break;
       case "patrol":
         if (w.now < g.pauseUntil) {
@@ -324,11 +316,30 @@ export function updateGuards(guards: Guard[], dt: number, w: GuardWorld): Guard 
           break;
         }
         if (!g.path.length) pathTo(g, g.route[g.wp], w);
-        if (walkPath(g, T.patrolSpeed, dt, w)) arrive(g, w.now);
+        if (walkPath(g, T.patrolSpeed, dt)) arrive(g, w.now);
         break;
     }
   }
+  separate(guards as GuardState[], before, w);
   return caught;
+}
+
+/** Guards never stand on top of each other: whoever is farther from Phoebe waits a step behind. */
+function separate(gs: GuardState[], before: Pt[], w: GuardWorld) {
+  const GAP = 1.4;
+  for (let i = 0; i < gs.length; i++) {
+    for (let j = i + 1; j < gs.length; j++) {
+      const a = gs[i], b = gs[j];
+      if (a.level !== b.level || Math.hypot(a.x - b.x, a.y - b.y) >= GAP) continue;
+      // already tangled before this frame (e.g. both reset onto one spot): let them walk apart
+      if (Math.hypot(before[i].x - before[j].x, before[i].y - before[j].y) < GAP) continue;
+      const da = Math.hypot(a.x - w.px, a.y - w.py), db = Math.hypot(b.x - w.px, b.y - w.py);
+      const [back, k] = da > db ? [a, i] : [b, j];
+      back.x = before[k].x;
+      back.y = before[k].y;
+      back.walk = 0;
+    }
+  }
 }
 
 export function startleGuards(guards: Guard[], w: GuardWorld): boolean {

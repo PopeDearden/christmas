@@ -123,6 +123,21 @@ export function couchBack(ctx: Ctx, s: Solid, GREY = BROWN) {
   for (let i = 0; i < 4; i++) rect(ctx, X + W - 15, Y + i * 2, 8, 1, "#b39f78");
 }
 
+/** A couch seen from behind: the seat faces away from us (north) and the backrest runs along its south edge. */
+export function couchFront(ctx: Ctx, s: Solid, GREY = BROWN) {
+  const { X, Y, W, H } = bounds(s);
+  shadow(ctx, X, Y, W, H);
+  // seat, behind the backrest
+  box(ctx, X, Y, W, H - 6, 6, GREY[0], GREY[2]);
+  for (const k of [1, 2]) rect(ctx, X + Math.round(((W - 24) * k) / 3), Y - 5, 1, H - 12, GREY[2]);
+  // throw pillows propped against the back
+  pillow(ctx, X + 9, Y + H - 22, "#a8282b", "#d9b25c");
+  pillow(ctx, X + W - 34, Y + H - 22, "#2f6b3a", "#c0392b");
+  // backrest, the side nearest us
+  box(ctx, X, Y + H - 7, W, 7, 14, GREY[1], GREY[2]);
+  for (let xx = X + 6; xx < X + W - 2; xx += 8) rect(ctx, xx, Y + H - 10, 1, 1, GREY[3]);
+}
+
 function pillow(ctx: Ctx, x: number, y: number, c: string, stripe: string) {
   rect(ctx, x, y, 9, 8, OUT);
   rect(ctx, x + 1, y + 1, 7, 6, c);
@@ -464,6 +479,7 @@ export function stairs(ctx: Ctx, s: Solid, t: number) {
 }
 
 export const couchBackGrey = (ctx: Ctx, s: Solid) => couchBack(ctx, s, GREY_COUCH);
+export const couchFrontGrey = (ctx: Ctx, s: Solid) => couchFront(ctx, s, GREY_COUCH);
 export const couchSideGrey = (ctx: Ctx, s: Solid) => couchSide(ctx, s, GREY_COUCH);
 export const couchSideGreyLeft = (ctx: Ctx, s: Solid) => couchSide(ctx, s, GREY_COUCH, true);
 

@@ -56,6 +56,7 @@ const SPRITES: Record<string, Drawer> = {
   gardenBed: (c, s) => drawGardenBed(c, s),
   bedW: (c, s) => F.bed(c, s, "W"),
   couchBackGrey: F.couchBackGrey,
+  couchFrontGrey: F.couchFrontGrey,
   couchSideGrey: F.couchSideGrey,
   couchSideGreyLeft: F.couchSideGreyLeft,
   washer: F.washer,
