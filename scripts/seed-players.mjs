@@ -4,7 +4,8 @@
 import { neon } from "@neondatabase/serverless";
 import { randomInt } from "node:crypto";
 
-const NAMES = ["Mom", "Dad", "Bubba", "Garit", "Nic", "Taylor", "Michael"];
+// everyone who gets a login: the characters, plus Todd (a player, not in the game)
+const NAMES = ["Mom", "Dad", "Bubba", "Garit", "Nic", "Taylor", "Michael", "Todd"];
 // capital letters and digits, minus look-alikes (0/O, 1/I) so codes are easy to read and type
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const half = () => Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
