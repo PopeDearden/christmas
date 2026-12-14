@@ -79,7 +79,8 @@ const ROSTER: [string, LevelId, CharacterPalette | null, string, Pt[]][] = [
   ["Dad", "main", DAD_PALETTE, "/portraits/dad-head.png", // Mom's loop, walked the other way
     [{ x: 35, y: 3 }, { x: 20, y: 2.5 }, { x: 8, y: 11.5 }, { x: 20, y: 13 }, { x: 34, y: 12 }]],
   ["Bubba", "main", BUBBA_PALETTE, "/portraits/bubba-head.png",
-    [{ x: 44, y: 21 }, { x: 34, y: 20.5 }, { x: 26.5, y: 27 }, { x: 10, y: 40 }, { x: 27, y: 40 }]],
+    // starts out in the garage: nobody starts in the entry hall, so Phoebe isn't caught the moment she begins
+    [{ x: 10, y: 40 }, { x: 27, y: 40 }, { x: 44, y: 21 }, { x: 34, y: 20.5 }, { x: 26.5, y: 27 }]],
   // ---- upstairs: Nic and Garit, working the hallway, loft and front bedroom from opposite ends
   ["Nic", "upstairs", NICK_PALETTE, "/portraits/nick-head.png",
     [{ x: 12, y: 18.5 }, { x: 40, y: 18.5 }, { x: 60, y: 18.5 }, { x: 58, y: 27 }, { x: 25, y: 27 }]],
