@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import HouseScene from "./HouseScene";
 import { getMe, login, type Player } from "./api";
 
 const pixelFont = "ui-monospace, 'SF Mono', Menlo, monospace";
@@ -69,7 +70,8 @@ export default function Login({ onDone }: { onDone: (p: Player | null) => void }
   }, [state]);
 
   return (
-    <main style={{ position: "fixed", inset: 0, background: "#1b2440" }}>
+    <main style={{ position: "fixed", inset: 0, background: "#1b2440", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <HouseScene />
       <div style={box}>
         <div style={{ fontSize: 30, fontWeight: "bold", textShadow: "3px 3px 0 #8e1b1f, 5px 5px 0 #2a1c1c", marginBottom: 16 }}>
           A Doodle Christmas

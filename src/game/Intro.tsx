@@ -1,10 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { SCENE_H, SCENE_W, drawHouseFront } from "./art/houseFront";
-import { drawDoodle } from "./art/doodle";
-import { drawBuddy, makeBuddy } from "./buddy";
-import type { Direction } from "./art/types";
+import { useEffect, useState } from "react";
+import HouseScene from "./HouseScene";
 import { setMusic, unlockAudio } from "./sound";
 import { SNACK_LEVELS } from "./snacks";
 import type { GameMode } from "./Game";
@@ -21,32 +18,8 @@ const box = {
   boxShadow: "inset 0 0 0 3px #6b4a2e", borderRadius: 6, color: "#f6ecd6", fontFamily: pixelFont, lineHeight: 1.5,
 } as const;
 
-/** A dog romping around the front yard of the intro scene (scene pixels). */
-type Romp = { x: number; y: number; tx: number; ty: number; dir: Direction; walk: number; rest: number; speed: number };
-const newRomp = (x: number, y: number, speed: number): Romp => ({ x, y, tx: x, ty: y, dir: "right", walk: 0, rest: 0, speed });
-
-function stepRomp(d: Romp, dt: number, now: number) {
-  const dx = d.tx - d.x, dy = d.ty - d.y, dist = Math.hypot(dx, dy);
-  if (dist < 2) {
-    d.walk = 0;
-    if (now > d.rest) {
-      d.tx = 20 + Math.random() * (SCENE_W - 40);
-      d.ty = 172 + Math.random() * (SCENE_H - 182);
-      d.rest = now + 300 + Math.random() * 1200;
-    }
-    return;
-  }
-  if (now < d.rest) return;
-  const st = Math.min(dist, d.speed * dt);
-  d.x += (dx / dist) * st;
-  d.y += (dy / dist) * st;
-  d.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down";
-  d.walk += st * 0.2;
-}
-
 /** Title screen (front of the house, dogs playing) → game select → instructions → onStart. */
 export default function Intro({ onStart }: { onStart: (mode: GameMode, level: number) => void }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const [page, setPage] = useState<"title" | "select" | "level" | "help">("title");
   const [level, setLevel] = useState(1); // Snack Thief level 1–5
   const [pick, setPick] = useState(0);
@@ -88,49 +61,10 @@ export default function Intro({ onStart }: { onStart: (mode: GameMode, level: nu
     };
   }, [page, onStart, mode, level]);
 
-  useEffect(() => {
-    const canvas = canvasRef.current!;
-    const ctx = canvas.getContext("2d")!;
-    const dog = newRomp(120, 190, 70), sister = newRomp(300, 185, 95);
-    const buddy = makeBuddy(0, 0);
-    let raf = 0, last = performance.now();
-    const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      const dpr = window.devicePixelRatio || 1;
-      const zoom = Math.max(1, Math.floor(Math.min((window.innerWidth * dpr) / SCENE_W, (window.innerHeight * dpr) / SCENE_H)));
-      canvas.width = SCENE_W * zoom;
-      canvas.height = SCENE_H * zoom;
-      canvas.style.width = `${(SCENE_W * zoom) / dpr}px`;
-      canvas.style.height = `${(SCENE_H * zoom) / dpr}px`;
-      ctx.setTransform(zoom, 0, 0, zoom, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-      stepRomp(dog, dt, now);
-      stepRomp(sister, dt, now);
-      drawHouseFront(ctx, now);
-      // draw the nearer dog last
-      const dogs = [
-        { y: dog.y, draw: () => drawDoodle(ctx, dog.x, dog.y, dog.dir, dog.walk) },
-        {
-          y: sister.y,
-          draw: () => {
-            buddy.dir = sister.dir;
-            buddy.walk = sister.walk;
-            buddy.z = sister.walk > 0 ? Math.abs(Math.sin(now / 160)) * 0.4 : 0; // bouncy
-            drawBuddy(ctx, buddy, sister.x, sister.y);
-          },
-        },
-      ].sort((a, b) => a.y - b.y);
-      for (const d of dogs) d.draw();
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#1b2440", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <canvas ref={canvasRef} style={{ display: "block", imageRendering: "pixelated" }} />
+      <HouseScene />
       {page === "title" && (
         <div
           style={{
