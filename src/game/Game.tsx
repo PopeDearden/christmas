@@ -1103,7 +1103,7 @@ export default function Game({
       const ANG: Record<Direction, number> = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
       const half = (GUARD_TUNING.sightConeDeg / 2) * Math.PI / 180, R = GUARD_TUNING.sightRange * P;
       for (const g of guards) {
-        if (g.level !== levelId) continue;
+        if (g.level !== levelId || g.name === "Sasquatch") continue; // the Sasquatches prowl the yard in the dark, no flashlights
         const gx = g.x * P, gy = g.y * P - 4, a = ANG[g.dir];
         const beam = d.createRadialGradient(gx, gy, 0, gx, gy, R);
         beam.addColorStop(0, "rgba(0,0,0,0.95)");
