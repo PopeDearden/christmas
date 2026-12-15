@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import Game, { type GameMode } from "@/game/Game";
 import Intro from "@/game/Intro";
 import Login from "@/game/Login";
-import { getGift, localPeaDone, logout, markPeaDone, setLocalPeaDone, type Player } from "@/game/api";
+import { getGift, localLevel5Done, localPeaDone, logout, markPeaDone, setLocalLevel5Done, setLocalPeaDone, type Player } from "@/game/api";
 
 export default function Home() {
   const [mode, setMode] = useState<GameMode | null>(null);
   const [level, setLevel] = useState(1);
   const [restarts, setRestarts] = useState(0); // bumping it restarts the current game (pause menu → Restart)
   const [localDone, setLocalDone] = useState(false); // Pea Hunt finished in this browser (playing without saving)
+  const [localL5, setLocalL5] = useState(false); // beat Snack Thief level 5 in this browser: secret level 6
   const [mobile, setMobile] = useState(false);
   // undefined: not logged in yet (login screen); null: playing without saving
   const [player, setPlayer] = useState<Player | null | undefined>(undefined);
@@ -21,7 +22,7 @@ export default function Home() {
     if (touchOnly || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) setMobile(true);
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setLocalDone(localPeaDone()), []);
+  useEffect(() => { setLocalDone(localPeaDone()); setLocalL5(localLevel5Done()); }, []);
   // finished Pea Hunt: fetch their gift link ahead of time so the menu can link straight to it
   const [gift, setGift] = useState<string | null>(null);
   const loggedInDone = !!player?.peaDone;
@@ -33,6 +34,14 @@ export default function Home() {
   }, [loggedInDone]);
   // Snack Thief unlocks once you've finished Pea Hunt
   const snacksUnlocked = player ? player.peaDone : localDone;
+  // the secret level 6 (Lights Out) unlocks once you've beaten level 5
+  const level6Unlocked = (player ? player.level5Done : false) || localL5;
+  const levelWon = (l: number) => {
+    if (l !== 5) return;
+    setLocalLevel5Done();
+    setLocalL5(true);
+    if (player && !player.level5Done) setPlayer({ ...player, level5Done: true }); // the server knows from the saved time
+  };
   const peaDone = () => {
     setLocalPeaDone();
     setLocalDone(true);
@@ -46,6 +55,7 @@ export default function Home() {
     if (process.env.NODE_ENV !== "production" && /[?&](at|floor|mode)=/.test(window.location.search)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setMode(new URLSearchParams(window.location.search).get("mode") === "snacks" ? "snacks" : "peas");
+      setLevel(Math.max(1, Math.min(6, Number(new URLSearchParams(window.location.search).get("level")) || 1))); // dev: ?level=N
       setPlayer(null);
     }
   }, []);
@@ -71,12 +81,12 @@ export default function Home() {
       {mode ? (
         <Game
           key={`${mode}-${level}-${restarts}`} mode={mode} level={level} player={player ?? null}
-          onMenu={() => setMode(null)} onNextLevel={() => setLevel((l) => Math.min(5, l + 1))}
+          onMenu={() => setMode(null)} onNextLevel={() => setLevel((l) => Math.min(6, l + 1))} onLevelWon={levelWon}
           onRestart={() => setRestarts((r) => r + 1)} onPeaDone={peaDone}
         />
       ) : (
         <>
-          <Intro snacksLocked={!snacksUnlocked} onStart={(m, l) => { setMode(m); setLevel(l); }} />
+          <Intro snacksLocked={!snacksUnlocked} level6Unlocked={level6Unlocked} onStart={(m, l) => { setMode(m); setLevel(l); }} />
           {loggedInDone && (
             <div
               style={{

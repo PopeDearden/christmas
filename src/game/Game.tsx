@@ -35,7 +35,7 @@ import {
 import { DOOR_SPOT, FAMILY_Y, drawFamily, drawVisitors, findPath } from "./ending";
 import { SNACK_LEVELS, SNACK_SPOTS, drawSnack } from "./snacks";
 import { formatTime, getGift, getTop, saveTime, type Player, type TopTime } from "./api";
-import { guardDrawItems, guardsArrive, makeGuards, setGuardLevel, resetGuards, startleGuards, updateGuards, type Guard, type GuardWorld } from "./guards";
+import { GUARD_TUNING, guardDrawItems, guardsArrive, makeGuards, setGuardLevel, resetGuards, startleGuards, updateGuards, type Guard, type GuardWorld } from "./guards";
 import { initAudio, playBark, playDoorbell, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio, setMusic } from "./sound";
 
 const SPEED = 7; // feet per second
@@ -157,11 +157,14 @@ const CAUGHT_MS = 1200;
 const INVULN_MS = 2000;
 
 export default function Game({
-  mode = "peas", level: snackLevel = 1, player: me = null, onMenu, onNextLevel, onRestart, onPeaDone,
+  mode = "peas", level: snackLevel = 1, player: me = null, onMenu, onNextLevel, onRestart, onPeaDone, onLevelWon,
 }: {
   mode?: GameMode; level?: number; player?: Player | null; onMenu?: () => void; onNextLevel?: () => void;
-  onRestart?: () => void; onPeaDone?: () => void;
+  onRestart?: () => void; onPeaDone?: () => void; onLevelWon?: (level: number) => void;
 }) {
+  const onLevelWonRef = useRef(onLevelWon);
+  useEffect(() => { onLevelWonRef.current = onLevelWon; }, [onLevelWon]);
+  const [overItem, setOverItem] = useState(0); // GAME OVER menu: 0 = try again, 1 = menu
   const onRestartRef = useRef(onRestart);
   const onPeaDoneRef = useRef(onPeaDone);
   useEffect(() => { onRestartRef.current = onRestart; onPeaDoneRef.current = onPeaDone; }, [onRestart, onPeaDone]);
@@ -578,6 +581,7 @@ export default function Game({
       setTimerMs(timerMs);
       setWinMs(Math.round(timerMs));
       setSnackEnd("won");
+      onLevelWonRef.current?.(snackLevel);
     };
     const updateSnacks = (dt: number, now: number) => {
       if (!snackMode || snackOver) return;
@@ -623,7 +627,10 @@ export default function Game({
           : { name: by.name, portrait: "", text: "RRRAAWWRR!" }); // a Sasquatch got her
       }
     };
+    let overItem = 0;
     const retrySnacks = () => {
+      overItem = 0;
+      setOverItem(0);
       for (const s of snacks) s.eaten = false;
       poops.length = 0; // a fresh try: clean floors
       lives = maxLives;
@@ -675,10 +682,22 @@ export default function Game({
         return pause();
       }
       if (snackOver) {
+        if (e.repeat) return;
+        if (snackOver === "lost") { // GAME OVER menu: Try again / Back to menu
+          if (["ArrowUp", "ArrowDown", "w", "W", "s", "S"].includes(e.key)) {
+            e.preventDefault();
+            overItem = 1 - overItem;
+            setOverItem(overItem);
+          } else if (e.code === "Space" || e.key === "Enter") {
+            e.preventDefault();
+            if (overItem === 0) retrySnacks();
+            else onMenuRef.current?.();
+          } else if (e.key === "Escape") onMenuRef.current?.();
+          return;
+        }
         if (e.code === "Space" && !e.repeat) {
           e.preventDefault();
-          if (snackOver === "lost") retrySnacks();
-          else if (snackLevel < 5) onNextRef.current?.(); // on to the next level
+          if (snackLevel < 6) onNextRef.current?.(); // on to the next level (beating 5 unlocks the secret 6)
           else onMenuRef.current?.();
         } else if (e.key === "Escape") {
           onMenuRef.current?.();
@@ -1029,6 +1048,8 @@ export default function Game({
         if (line) drawSpeechBubble(ctx, p.x * P, p.y * P - 36, line);
       }
 
+      if (snackMode && snackLevel === 6) drawLightsOut();
+
       // "+1" pops rising from eaten peas
       for (let i = pops.length - 1; i >= 0; i--) {
         const age = now - pops[i].at;
@@ -1053,6 +1074,54 @@ export default function Game({
         ctx.fillStyle = `rgba(0,0,0,${Math.min(1, k < 1 ? k : 2 - k)})`;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
+    };
+
+    // --- level 6 "Lights Out": the house is dark; Phoebe glows a little, snacks glint, and the family carry flashlights
+    let dark: HTMLCanvasElement | null = null;
+    const drawLightsOut = () => {
+      const m = ctx.getTransform();
+      dark ??= document.createElement("canvas");
+      if (dark.width !== canvas.width || dark.height !== canvas.height) { dark.width = canvas.width; dark.height = canvas.height; }
+      const d = dark.getContext("2d")!;
+      d.setTransform(1, 0, 0, 1, 0, 0);
+      d.clearRect(0, 0, dark.width, dark.height);
+      d.setTransform(m);
+      d.fillStyle = "rgba(4, 6, 18, 0.9)";
+      d.fillRect(-1e5, -1e5, 2e5, 2e5);
+      d.globalCompositeOperation = "destination-out";
+      const glow = (x: number, y: number, r: number, a: number) => {
+        const g = d.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(0,0,0,${a})`);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        d.fillStyle = g;
+        d.beginPath();
+        d.arc(x, y, r, 0, Math.PI * 2);
+        d.fill();
+      };
+      glow(player.x * P, (player.y - player.z) * P - 6, 4.5 * P, 1); // Phoebe can see a little around her
+      for (const sn of snacks) if (!sn.eaten && sn.level === levelId) glow(sn.x * P, (sn.y - sn.z) * P - 4, 1.3 * P, 0.75);
+      const ANG: Record<Direction, number> = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+      const half = (GUARD_TUNING.sightConeDeg / 2) * Math.PI / 180, R = GUARD_TUNING.sightRange * P;
+      for (const g of guards) {
+        if (g.level !== levelId) continue;
+        const gx = g.x * P, gy = g.y * P - 4, a = ANG[g.dir];
+        const beam = d.createRadialGradient(gx, gy, 0, gx, gy, R);
+        beam.addColorStop(0, "rgba(0,0,0,0.95)");
+        beam.addColorStop(0.7, "rgba(0,0,0,0.6)");
+        beam.addColorStop(1, "rgba(0,0,0,0)");
+        d.fillStyle = beam;
+        d.beginPath();
+        d.moveTo(gx, gy);
+        d.arc(gx, gy, R, a - half, a + half);
+        d.closePath();
+        d.fill();
+        glow(gx, gy - 12, 1.6 * P, 0.7); // the person holding it
+      }
+      d.globalCompositeOperation = "source-over";
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(dark, 0, 0);
+      ctx.restore();
     };
 
     let raf = 0;
@@ -1188,16 +1257,45 @@ export default function Game({
         >
           <div style={{ fontSize: 26, color: "#d9b25c", fontWeight: "bold", marginBottom: 14 }}>
             {snackEnd === "lost" ? "GAME OVER: Phoebe got caught! 💩"
-              : snackLevel < 5 ? `Level ${snackLevel} complete! 🎄` : "Phoebe beat every level! 🏆🎄"}
+              : snackLevel < 5 ? `Level ${snackLevel} complete! 🎄`
+              : snackLevel === 5 ? "Level 5 complete! 🎄" : "Phoebe beat every level! 🏆🎄"}
           </div>
-          {snackEnd === "won" && <SnackTimes level={snackLevel} ms={winMs} me={me} />}
-          <div style={{ fontSize: 16, animation: "blink 1.2s steps(2) infinite" }}>
-            Press SPACE {snackEnd === "lost" ? "to try again" : snackLevel < 5 ? `for Level ${snackLevel + 1}: ${SNACK_LEVELS[snackLevel].name}` : "for the menu"}
-          </div>
-          {snackEnd === "won" && snackLevel < 5 && SNACK_LEVELS[snackLevel].warn && (
-            <div style={{ fontSize: 14, color: "#ff8a7a", marginTop: 10 }}>⚠️ Next up: {SNACK_LEVELS[snackLevel].warn}</div>
+          {snackEnd === "lost" ? (
+            <>
+              <div style={{ fontSize: 16, marginBottom: 16, opacity: 0.9 }}>
+                You got <b style={{ color: "#ffd23f" }}>{snackHud.eaten} / {snackHud.total}</b> snacks
+              </div>
+              {["↻ Try again", "⏏ Back to menu"].map((label, i) => (
+                <div
+                  key={label}
+                  style={{
+                    fontSize: 20, padding: "6px 14px", marginBottom: 6, borderRadius: 4, textAlign: "left",
+                    border: `3px solid ${i === overItem ? "#d9b25c" : "transparent"}`,
+                    background: i === overItem ? "rgba(217, 178, 92, 0.12)" : "transparent",
+                  }}
+                >
+                  {i === overItem ? "▶ " : "  "}{label}
+                </div>
+              ))}
+              <div style={{ fontSize: 12, opacity: 0.6, marginTop: 8 }}>Up / Down · Space to pick · Esc for the menu</div>
+            </>
+          ) : (
+            <>
+              <SnackTimes level={snackLevel} ms={winMs} me={me} />
+              {snackLevel === 5 && (
+                <div style={{ fontSize: 18, color: "#ffd23f", margin: "4px 0 12px", fontWeight: "bold" }}>
+                  🔦 Secret level unlocked: Lights Out!
+                </div>
+              )}
+              <div style={{ fontSize: 16, animation: "blink 1.2s steps(2) infinite" }}>
+                Press SPACE {snackLevel < 6 ? `for Level ${snackLevel + 1}: ${SNACK_LEVELS[snackLevel].name}` : "for the menu"}
+              </div>
+              {snackLevel < 6 && SNACK_LEVELS[snackLevel].warn && (
+                <div style={{ fontSize: 14, color: "#ff8a7a", marginTop: 10 }}>⚠️ Next up: {SNACK_LEVELS[snackLevel].warn}</div>
+              )}
+              <div style={{ fontSize: 12, opacity: 0.6, marginTop: 8 }}>Esc for the menu</div>
+            </>
           )}
-          <div style={{ fontSize: 12, opacity: 0.6, marginTop: 8 }}>Esc for the menu</div>
           <style>{"@keyframes blink { 50% { opacity: 0.3; } }"}</style>
         </div>
       )}

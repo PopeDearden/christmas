@@ -1,7 +1,7 @@
 // Small client for the game's API (logins, level times, gift links).
 // Every call resolves (never throws): network/DB trouble comes back as { status: 0 }.
 
-export type Player = { name: string; isAdmin: boolean; peaDone: boolean };
+export type Player = { name: string; isAdmin: boolean; peaDone: boolean; level5Done: boolean };
 export type TopTime = { name: string; ms: number };
 type Res<T> = { status: number; data: T | null };
 
@@ -29,6 +29,10 @@ export const markPeaDone = () => call<{ peaDone: boolean }>("/api/progress", { p
 const LOCAL_PEA = "dc_peaDone";
 export const localPeaDone = () => typeof localStorage !== "undefined" && localStorage.getItem(LOCAL_PEA) === "1";
 export const setLocalPeaDone = () => { try { localStorage.setItem(LOCAL_PEA, "1"); } catch { /* private mode */ } };
+// ...and the secret level 6 unlock (beat level 5) the same way
+const LOCAL_L5 = "dc_level5Done";
+export const localLevel5Done = () => typeof localStorage !== "undefined" && localStorage.getItem(LOCAL_L5) === "1";
+export const setLocalLevel5Done = () => { try { localStorage.setItem(LOCAL_L5, "1"); } catch { /* private mode */ } };
 
 /** 83400 → "1:23.4" */
 export function formatTime(ms: number) {

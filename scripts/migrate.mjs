@@ -16,9 +16,12 @@ await sql`update players set is_admin = true where name = 'Taylor'`; // Taylor m
 await sql`create table if not exists times (
   id serial primary key,
   player_id integer not null references players(id) on delete cascade,
-  level integer not null check (level between 1 and 5),
+  level integer not null check (level between 1 and 6),
   ms integer not null check (ms > 0),
   created_at timestamptz not null default now()
 )`;
 await sql`create index if not exists times_level_ms on times (level, ms)`;
+// level 6 ("Lights Out") is the secret level unlocked by beating level 5
+await sql`alter table times drop constraint if exists times_level_check`;
+await sql`alter table times add constraint times_level_check check (level between 1 and 6)`;
 console.table(await sql`select id, name, code, gift_url, is_admin from players order by id`);

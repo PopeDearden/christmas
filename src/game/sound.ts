@@ -3,7 +3,8 @@
 // munch.m4a: "munching on a cucumber" by leafs67 (#379345), trimmed to 5.0s–5.8s.
 // bark.m4a: "small dog barking" by vlatkoblazek (#261020), trimmed to 6.97s–7.37s (starts right on the bark).
 // poop.m4a: "fart 3" by timtube (#61055).
-// momfart.m4a: "bad chili fart" (freesound.org #94989), plays with Mom's green cloud.
+// momfart.m4a: "bad chili fart" (freesound.org #94989), plays with Mom's green cloud in Pea Hunt.
+// momfart-snack.m4a: "stacie fart", supplied by the user: Mom's fart in Snack Thief.
 // motorcycle.m4a: "kawasaki zx6r start" by sclolex (freesound.org #211668), loops in the garage.
 // music.m4a: "Christmas Treats", supplied by the user; loops for the whole game.
 
@@ -22,7 +23,7 @@ function load(name: string) {
 export function initAudio() {
   if (ac) return;
   ac = new AudioContext(); // starts suspended until a user gesture
-  for (const name of ["munch", "bark", "poop", "momfart", "motorcycle"]) load(name);
+  for (const name of ["munch", "bark", "poop", "momfart", "momfart-snack", "motorcycle"]) load(name);
 }
 
 let music: HTMLAudioElement | null = null;
@@ -62,11 +63,12 @@ export function unlockAudio() {
   if (music.paused) void music.play().catch(() => {});
 }
 
-function play(name: string, volume = 1): AudioBufferSourceNode | null {
+function play(name: string, volume = 1, rate = 1): AudioBufferSourceNode | null {
   const buf = buffers[name];
   if (!ac || !buf || muted) return null;
   const src = ac.createBufferSource();
   src.buffer = buf;
+  src.playbackRate.value = rate; // >1 plays faster (and a bit higher)
   const gain = ac.createGain();
   gain.gain.value = volume;
   src.connect(gain).connect(ac.destination);
@@ -93,6 +95,8 @@ export function setGarageEngine(on: boolean) {
 
 let momFart: AudioBufferSourceNode | null = null;
 export const playMomFart = () => { momFart = play("momfart", 0.75); }; // 25% quieter
+/** Mom's fart when she spots Phoebe in Snack Thief (its own sound). */
+export const playMomFartSnack = () => { play("momfart-snack", 0.75, 1.5); }; // 50% faster
 /** Cut her fart off (she went out of view). */
 export const stopMomFart = () => {
   try { momFart?.stop(); } catch { /* already finished */ }

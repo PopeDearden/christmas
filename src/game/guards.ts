@@ -5,7 +5,7 @@
 import type { CharacterPalette, Direction } from "./art/types";
 import { MICHAEL, TAYLOR, drawWithHead, findPath } from "./ending";
 import { drawSasquatch } from "./art/sasquatch";
-import { playMomFart } from "./sound";
+import { playMomFartSnack } from "./sound";
 import { drawSpeechBubble } from "./garit";
 import { MOM_PALETTE, NICK_PALETTE } from "./family";
 import { DAD_PALETTE } from "./dad";
@@ -208,12 +208,15 @@ const LEVEL_TUNING: Partial<typeof GUARD_TUNING>[] = [
     alertMs: 120, loseInterestMs: 10000, catchRadius: 1.15, stunMs: 700, barkCooldownMs: 8000, grabOnFurniture: true, followStairs: false, sprintMs: 0 },
   { patrolSpeed: 7, chaseSpeed: 12.4, returnSpeed: 7.5, pauseMs: 300, sightRange: 14, sightConeDeg: 160, noticeRadius: 4.5,
     alertMs: 100, loseInterestMs: 11000, catchRadius: 1.15, stunMs: 600, barkCooldownMs: 9000, grabOnFurniture: true, followStairs: false, sprintMs: 1000 },
+  // 6 "Lights Out": dark house; they only see what their flashlight beam (a narrow cone) lights up
+  { patrolSpeed: 6.5, chaseSpeed: 12.2, returnSpeed: 7, pauseMs: 400, sightRange: 11, sightConeDeg: 55, noticeRadius: 1.6,
+    alertMs: 150, loseInterestMs: 8000, catchRadius: 1.15, stunMs: 800, barkCooldownMs: 7000, grabOnFurniture: true, followStairs: false, sprintMs: 800 },
 ];
 /** Set how tough the family is for this Snack Thief level (1–5). */
 export function setGuardLevel(level: number) {
-  const i = Math.max(1, Math.min(5, level)) - 1;
+  const i = Math.max(1, Math.min(LEVEL_TUNING.length, level)) - 1;
   Object.assign(GUARD_TUNING, LEVEL_TUNING[i]);
-  routeSet = ROUTES[i]; // picked up by makeGuards / resetGuards
+  routeSet = ROUTES[Math.min(i, ROUTES.length - 1)]; // picked up by makeGuards / resetGuards (level 6 walks level 5's routes)
 }
 
 let lastBark = -Infinity;
@@ -505,7 +508,7 @@ function callForHelp(gs: GuardState[], by: GuardState, w: GuardWorld) {
 function momFarts(g: GuardState, w: GuardWorld) {
   if (g.name !== "Mom" || w.now - (g.fartAt ?? -1e9) < 1500) return;
   g.fartAt = w.now;
-  playMomFart();
+  playMomFartSnack();
 }
 
 /** Guards never stand on top of each other: whoever is farther from Phoebe is pushed back out to arm's length. */

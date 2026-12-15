@@ -20,9 +20,10 @@ const box = {
 } as const;
 
 /** Title screen (front of the house, dogs playing) → game select → instructions → onStart. */
-export default function Intro({ onStart, snacksLocked = false }: {
-  onStart: (mode: GameMode, level: number) => void; snacksLocked?: boolean;
+export default function Intro({ onStart, snacksLocked = false, level6Unlocked = false }: {
+  onStart: (mode: GameMode, level: number) => void; snacksLocked?: boolean; level6Unlocked?: boolean;
 }) {
+  const levelCount = level6Unlocked ? 6 : 5; // level 6 is secret until level 5 is beaten
   const [page, setPage] = useState<"title" | "select" | "level" | "help" | "board">("title");
   const [boardLevel, setBoardLevel] = useState(1);
   const [boards, setBoards] = useState<(TopTime[] | null)[] | "offline" | null>(null); // top 5 for levels 1–5
@@ -51,13 +52,13 @@ export default function Intro({ onStart, snacksLocked = false }: {
       if (page === "level" && ["ArrowUp", "ArrowDown", "w", "W", "s", "S"].includes(e.key)) {
         e.preventDefault();
         const up = e.key === "ArrowUp" || e.key === "w" || e.key === "W";
-        setLevel((l) => Math.max(1, Math.min(SNACK_LEVELS.length, l + (up ? -1 : 1))));
+        setLevel((l) => Math.max(1, Math.min(levelCount, l + (up ? -1 : 1))));
         return;
       }
       if (page === "board" && ["ArrowLeft", "ArrowRight", "a", "A", "d", "D"].includes(e.key)) { // switch level
         e.preventDefault();
         const left = e.key === "ArrowLeft" || e.key === "a" || e.key === "A";
-        setBoardLevel((l) => Math.max(1, Math.min(5, l + (left ? -1 : 1))));
+        setBoardLevel((l) => Math.max(1, Math.min(levelCount, l + (left ? -1 : 1))));
         return;
       }
       // Esc / Backspace / Left: back one screen
@@ -76,7 +77,7 @@ export default function Intro({ onStart, snacksLocked = false }: {
       else if (page === "select" && pick === BOARD) {
         setPage("board");
         setBoards(null);
-        void Promise.all([1, 2, 3, 4, 5].map((l) => getTop(l))).then((rs) =>
+        void Promise.all([1, 2, 3, 4, 5, 6].map((l) => getTop(l))).then((rs) =>
           setBoards(rs.some((r) => r.status === 0) ? "offline" : rs.map((r) => r.data?.top ?? [])));
       }
       else if (page === "select") {
@@ -92,7 +93,7 @@ export default function Intro({ onStart, snacksLocked = false }: {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", unlockAudio);
     };
-  }, [page, onStart, mode, level, snacksLocked, pick, BOARD]);
+  }, [page, onStart, mode, level, snacksLocked, pick, BOARD, levelCount]);
 
 
   return (
@@ -174,7 +175,7 @@ export default function Intro({ onStart, snacksLocked = false }: {
         <div style={box}>
           <div style={{ fontSize: 24, color: "#d9b25c", fontWeight: "bold", marginBottom: 12 }}>🏆 Snack Thief leaderboard</div>
           <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
-            {SNACK_LEVELS.map((l, i) => (
+            {SNACK_LEVELS.slice(0, levelCount).map((l, i) => (
               <div
                 key={l.name}
                 style={{
@@ -208,7 +209,7 @@ export default function Intro({ onStart, snacksLocked = false }: {
       ) : page === "level" ? (
         <div style={box}>
           <div style={{ fontSize: 24, color: "#d9b25c", fontWeight: "bold", marginBottom: 14 }}>🍪 Snack Thief: pick a level</div>
-          {SNACK_LEVELS.map((l, i) => (
+          {SNACK_LEVELS.slice(0, levelCount).map((l, i) => (
             <div
               key={l.name}
               style={{
@@ -221,6 +222,11 @@ export default function Intro({ onStart, snacksLocked = false }: {
               {l.warn && <div style={{ fontSize: 13, color: "#ff8a7a", marginLeft: 22 }}>⚠️ {l.warn}</div>}
             </div>
           ))}
+          {!level6Unlocked && (
+            <div style={{ padding: "6px 14px", marginBottom: 4, fontSize: 16, opacity: 0.55, border: "3px dashed #4a3a30", borderRadius: 4 }}>
+              {"  "}<b>Level 6</b>: ??? <span style={{ fontSize: 13 }}>🔒 Beat level 5 to find out</span>
+            </div>
+          )}
           <div style={{ marginTop: 10, opacity: 0.85, fontSize: 14 }}>Up / Down to choose · Esc to go back. The family gets faster and sharper-eyed each level.</div>
           <div style={{ marginTop: 10, textAlign: "center", fontSize: 18, animation: "blink 1.2s steps(2) infinite" }}>
             Press SPACE to pick

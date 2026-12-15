@@ -113,7 +113,7 @@ function Manager({ me, onLogout }: { me: Me; onLogout: () => void }) {
         <thead>
           <tr style={{ color: gold, textAlign: "left" }}>
             <th style={cell}>Name</th><th style={cell}>Code</th><th style={cell}>Gift URL</th><th style={cell}>Snack Thief</th>
-            {[1, 2, 3, 4, 5].map((l) => <th key={l} style={cell}>L{l}</th>)}
+            {[1, 2, 3, 4, 5, 6].map((l) => <th key={l} style={cell}>L{l}</th>)}
             <th style={cell}></th>
           </tr>
         </thead>
@@ -155,7 +155,7 @@ function Row({ p, isMe, run, setMsg }: {
           {p.peaDone ? "Lock" : "Unlock"}
         </button>
       </td>
-      {[1, 2, 3, 4, 5].map((l) => {
+      {[1, 2, 3, 4, 5, 6].map((l) => {
         const t = p.bestTimes.find((b) => b.level === l);
         return <td key={l} style={cell}>{t ? fmt(t.ms) : "—"}</td>;
       })}

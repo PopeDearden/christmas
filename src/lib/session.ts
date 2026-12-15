@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 export const SESSION_COOKIE = "dc_session";
 const MAX_AGE = 60 * 24 * 60 * 60; // 60 days, seconds
 
-export type Player = { id: number; name: string; isAdmin: boolean; giftUrl: string | null; peaDone: boolean };
+export type Player = { id: number; name: string; isAdmin: boolean; giftUrl: string | null; peaDone: boolean; level5Done: boolean };
 
 function secret() {
   const s = process.env.SESSION_SECRET;
@@ -41,10 +41,12 @@ export async function clearSession() {
 export async function getPlayer(): Promise<Player | null> {
   const id = verifySession((await cookies()).get(SESSION_COOKIE)?.value);
   if (id === null) return null;
-  const rows = await db()`select id, name, is_admin, gift_url, pea_done_at from players where id = ${id}`;
+  const rows = await db()`select id, name, is_admin, gift_url, pea_done_at,
+    exists(select 1 from times t where t.player_id = players.id and t.level = 5) as level5_done
+    from players where id = ${id}`;
   if (!rows.length) return null;
   const r = rows[0];
-  return { id: r.id, name: r.name, isAdmin: r.is_admin, giftUrl: r.gift_url, peaDone: r.pea_done_at !== null };
+  return { id: r.id, name: r.name, isAdmin: r.is_admin, giftUrl: r.gift_url, peaDone: r.pea_done_at !== null, level5Done: r.level5_done };
 }
 
 /** For admin routes: returns the admin player, or an error Response (401/403). */
@@ -79,7 +81,7 @@ export async function topTimes(level: number) {
   return rows.map((r) => ({ name: r.name as string, ms: r.ms as number }));
 }
 
-export const isLevel = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 5;
+export const isLevel = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 6;
 
 export async function readJson(req: Request): Promise<Record<string, unknown>> {
   try {
