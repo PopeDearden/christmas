@@ -11,6 +11,32 @@
 let ac: AudioContext | null = null;
 const buffers: Record<string, AudioBuffer> = {};
 
+// --- the mix. Measured loudness of each file (RMS while it's sounding): bark -14.7 dB, munch -17.4, poop -14.8,
+// momfart -13.7, momfart-snack -9.5, motorcycle -24.2; the music plays at about -22.5 dB (file -13.3 at volume 0.35).
+// Each effect gets its own level so they all land around -20 dB, a little above the music, then everything goes
+// through one master effects volume and a soft limiter, so rapid barking or overlapping sounds can't spike.
+const db = (d: number) => 10 ** (d / 20);
+const LEVEL: Record<string, number> = {
+  bark: db(-5.3), munch: db(-2.6), poop: db(-5.2), momfart: db(-6.3), "momfart-snack": db(-10.5), motorcycle: 1,
+};
+const SFX_MASTER = 1; // turn every sound effect up or down together
+let sfxBus: AudioNode | null = null;
+function bus() {
+  if (!sfxBus && ac) {
+    const master = ac.createGain();
+    master.gain.value = SFX_MASTER;
+    const limiter = ac.createDynamicsCompressor(); // gentle: only catches pile-ups
+    limiter.threshold.value = -14;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 8;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.15;
+    master.connect(limiter).connect(ac.destination);
+    sfxBus = master;
+  }
+  return sfxBus ?? ac!.destination;
+}
+
 function load(name: string) {
   void fetch(`/sounds/${name}.m4a`)
     .then((r) => r.arrayBuffer())
@@ -63,21 +89,21 @@ export function unlockAudio() {
   if (music.paused) void music.play().catch(() => {});
 }
 
-function play(name: string, volume = 1, rate = 1): AudioBufferSourceNode | null {
+function play(name: string, rate = 1): AudioBufferSourceNode | null {
   const buf = buffers[name];
   if (!ac || !buf || muted) return null;
   const src = ac.createBufferSource();
   src.buffer = buf;
   src.playbackRate.value = rate; // >1 plays faster (and a bit higher)
   const gain = ac.createGain();
-  gain.gain.value = volume;
-  src.connect(gain).connect(ac.destination);
+  gain.gain.value = LEVEL[name] ?? 1;
+  src.connect(gain).connect(bus());
   src.start();
   return src;
 }
 
 export const playMunch = () => play("munch");
-export const playBark = () => play("bark", 0.75); // 25% quieter
+export const playBark = () => play("bark");
 let engine: AudioBufferSourceNode | null = null;
 /** Bubba's bike: loop the engine while the dog is in the garage, stop when she leaves. */
 export function setGarageEngine(on: boolean) {
@@ -85,7 +111,9 @@ export function setGarageEngine(on: boolean) {
     engine = ac.createBufferSource();
     engine.buffer = buffers.motorcycle;
     engine.loop = true;
-    engine.connect(ac.destination);
+    const g = ac.createGain();
+    g.gain.value = LEVEL.motorcycle;
+    engine.connect(g).connect(bus());
     engine.start();
   } else if ((!on || muted) && engine) {
     try { engine.stop(); } catch { /* already stopped */ }
@@ -94,9 +122,9 @@ export function setGarageEngine(on: boolean) {
 }
 
 let momFart: AudioBufferSourceNode | null = null;
-export const playMomFart = () => { momFart = play("momfart", 0.75); }; // 25% quieter
+export const playMomFart = () => { momFart = play("momfart"); };
 /** Mom's fart when she spots Phoebe in Snack Thief (its own sound). */
-export const playMomFartSnack = () => { play("momfart-snack", 0.75, 1.5); }; // 50% faster
+export const playMomFartSnack = () => { play("momfart-snack", 1.5); }; // 50% faster
 /** Cut her fart off (she went out of view). */
 export const stopMomFart = () => {
   try { momFart?.stop(); } catch { /* already finished */ }
@@ -117,7 +145,7 @@ export function playDoorbell() {
       g.gain.setValueAtTime(0, now + at);
       g.gain.linearRampToValueAtTime(vol, now + at + 0.01);
       g.gain.exponentialRampToValueAtTime(0.001, now + at + 1.4);
-      o.connect(g).connect(ac.destination);
+      o.connect(g).connect(bus());
       o.start(now + at);
       o.stop(now + at + 1.5);
     }
