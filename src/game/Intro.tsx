@@ -237,7 +237,7 @@ export default function Intro({ onStart, snacksLocked = false, level6Unlocked = 
         <div style={box}>
           <div style={{ fontSize: 24, color: "#d9b25c", fontWeight: "bold", marginBottom: 12 }}>How to play</div>
           <p style={{ margin: "0 0 10px" }}>
-            🍪 The family is guarding the Christmas snacks! Sneak all <b>12</b> without getting caught. <b>Level {level}</b>, <b>{SNACK_LEVELS[level - 1].lives} lives</b>.
+            🍪 The family is guarding the Christmas snacks! Sneak all <b>12</b> without getting caught. <b>Level {level}</b>, <b>{SNACK_LEVELS[level - 1].lives === 1 ? "only 1 life" : `${SNACK_LEVELS[level - 1].lives} lives`}</b>.
           </p>
           <p style={{ margin: "0 0 14px" }}>
             🐶 Bark to make someone jump.{" "}
