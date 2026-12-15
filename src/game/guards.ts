@@ -102,6 +102,16 @@ const ROSTER: [string, LevelId, CharacterPalette | null, string][] = [
   ["Sasquatch", "yard", null, ""],
   ["Sasquatch", "yard", null, ""],
 ];
+// Level 6 (Lights Out) only: a Sasquatch prowls each indoor floor too, no flashlight. Each walks one of the
+// family's loops on that floor backwards (so every leg is a known-walkable one), starting halfway round it.
+const NIGHT_PROWLERS: [LevelId, number][] = [["main", 0], ["upstairs", 3], ["basement", 5]]; // [floor, ROSTER slot to borrow]
+let currentLevel = 1;
+const routeFor = (slot: number) => {
+  if (slot < ROSTER.length) return routeSet[slot];
+  const r = [...routeSet[NIGHT_PROWLERS[slot - ROSTER.length][1]]].reverse();
+  const h = Math.floor(r.length / 2); // start halfway round, away from the family member who walks it
+  return [...r.slice(h), ...r.slice(0, h)];
+};
 
 /**
  * Patrol loops per Snack Thief level (1–5), one per ROSTER entry in the same order. Picked by analyzing each floor's
@@ -215,6 +225,7 @@ const LEVEL_TUNING: Partial<typeof GUARD_TUNING>[] = [
 /** Set how tough the family is for this Snack Thief level (1–5). */
 export function setGuardLevel(level: number) {
   const i = Math.max(1, Math.min(LEVEL_TUNING.length, level)) - 1;
+  currentLevel = i + 1;
   Object.assign(GUARD_TUNING, LEVEL_TUNING[i]);
   routeSet = ROUTES[Math.min(i, ROUTES.length - 1)]; // picked up by makeGuards / resetGuards (level 6 walks level 5's routes)
 }
@@ -254,11 +265,15 @@ export function guardsArrive(guards: Guard[], level: LevelId, x: number, y: numb
 }
 
 export function makeGuards(): Guard[] {
-  const out: GuardState[] = ROSTER.map(([name, level, pal, head], slot) => ({
-    name, level, pal, head, slot, route: routeSet[slot],
-    x: routeSet[slot][0].x, y: routeSet[slot][0].y, dir: "down", state: "patrol",
+  const cast: [string, LevelId, CharacterPalette | null, string][] = [
+    ...ROSTER,
+    ...(currentLevel === 6 ? NIGHT_PROWLERS.map(([floor]): [string, LevelId, null, string] => ["Sasquatch", floor, null, ""]) : []),
+  ];
+  const out: GuardState[] = cast.map(([name, level, pal, head], slot) => ({
+    name, level, pal, head, slot, route: routeFor(slot),
+    x: routeFor(slot)[0].x, y: routeFor(slot)[0].y, dir: "down", state: "patrol",
     wp: 0, path: [], walk: 0, pauseUntil: 0, nextLook: 0,
-    alertUntil: 0, stunUntil: 0, confusedUntil: 0, lastSeen: 0, repathAt: 0, target: routeSet[slot][0],
+    alertUntil: 0, stunUntil: 0, confusedUntil: 0, lastSeen: 0, repathAt: 0, target: routeFor(slot)[0],
   }));
   resetGuards(out);
   return out;
@@ -269,7 +284,7 @@ export function resetGuards(guards: Guard[]): void {
   for (const g of guards as GuardState[]) {
     if (g.home) { g.level = g.home.level; g.home = undefined; }
     g.hiddenUntil = undefined;
-    g.route = routeSet[g.slot]; // the current level's loop
+    g.route = routeFor(g.slot); // the current level's loop
     Object.assign(g, {
       x: g.route[0].x, y: g.route[0].y, dir: "down", state: "patrol",
       wp: 0, path: [], walk: 0, pauseUntil: 0, nextLook: 0,
