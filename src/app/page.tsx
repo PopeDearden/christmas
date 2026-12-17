@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Game, { type GameMode } from "@/game/Game";
 import Intro from "@/game/Intro";
 import Login from "@/game/Login";
-import { getGift, localLevel5Done, localPeaDone, logout, markPeaDone, setLocalLevel5Done, setLocalPeaDone, type Player } from "@/game/api";
+import { localLevel5Done, localPeaDone, logout, markPeaDone, setLocalLevel5Done, setLocalPeaDone, type Player } from "@/game/api";
 
 export default function Home() {
   const [mode, setMode] = useState<GameMode | null>(null);
@@ -23,15 +23,6 @@ export default function Home() {
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setLocalDone(localPeaDone()); setLocalL5(localLevel5Done()); }, []);
-  // finished Pea Hunt: fetch their gift link ahead of time so the menu can link straight to it
-  const [gift, setGift] = useState<string | null>(null);
-  const loggedInDone = !!player?.peaDone;
-  useEffect(() => {
-    if (!loggedInDone) return;
-    let live = true;
-    void getGift().then((r) => { if (live) setGift(r.data?.url ?? null); });
-    return () => { live = false; };
-  }, [loggedInDone]);
   // Snack Thief unlocks once you've finished Pea Hunt
   const snacksUnlocked = player ? player.peaDone : localDone;
   // the secret level 6 (Lights Out) unlocks once you've beaten level 5
@@ -87,23 +78,6 @@ export default function Home() {
       ) : (
         <>
           <Intro snacksLocked={!snacksUnlocked} level6Unlocked={level6Unlocked} onStart={(m, l) => { setMode(m); setLevel(l); }} />
-          {loggedInDone && (
-            <div
-              style={{
-                position: "fixed", top: 14, right: 14, padding: "8px 14px", background: "rgba(30, 20, 16, 0.92)",
-                border: "3px solid #2a1c1c", boxShadow: "inset 0 0 0 2px #d9b25c", borderRadius: 6, color: "#f6ecd6",
-                fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontSize: 14, zIndex: 5,
-              }}
-            >
-              {gift ? (
-                <a href={gift} target="_blank" rel="noopener noreferrer" style={{ color: "#ffd23f", fontWeight: "bold", textDecoration: "none" }}>
-                  🎁 Open your gift card
-                </a>
-              ) : (
-                <span style={{ opacity: 0.85 }}>🎁 Ask Taylor for your gift link</span>
-              )}
-            </div>
-          )}
           <div
             style={{
               position: "fixed", bottom: 10, right: 14, padding: "4px 10px", background: "rgba(30, 20, 16, 0.8)",

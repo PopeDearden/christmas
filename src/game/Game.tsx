@@ -20,7 +20,6 @@ import { drawGround, drawOverlay, drawSolid } from "./art/house";
 import { drawDoodle } from "./art/doodle";
 import { PX_PER_FOOT as P, type Direction } from "./art/types";
 import { drawPea, drawPoop } from "./art/peaArt";
-import { drawSasquatch } from "./art/sasquatch";
 import {
   EAT_RADIUS, PEAS_PER_POOP, PEA_SPOTS, POOP_COUNTDOWN_MS, SQUAT_MS,
 } from "./peas";
@@ -32,11 +31,11 @@ import { MOM_SPOT, NICK_SPOT, drawMom, drawNick } from "./family";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
-import { DOOR_SPOT, FAMILY_Y, drawFamily, drawVisitors, findPath } from "./ending";
+import { SCENE, bigfootAt, shock, yardSceneItems } from "./ending";
 import { SNACK_LEVELS, SNACK_SPOTS, drawSnack } from "./snacks";
-import { formatTime, getGift, getTop, saveTime, type Player, type TopTime } from "./api";
+import { formatTime, getTop, saveTime, type Player, type TopTime } from "./api";
 import { GUARD_TUNING, guardDrawItems, guardsArrive, makeGuards, setGuardLevel, resetGuards, startleGuards, updateGuards, type Guard, type GuardWorld } from "./guards";
-import { initAudio, playBark, playDoorbell, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio, setMusic } from "./sound";
+import { initAudio, playBark, playMomFart, setGarageEngine, stopMomFart, playMunch, playPoop, toggleMute, unlockAudio, setMusic } from "./sound";
 
 const SPEED = 7; // feet per second
 const STEPS_PER_FOOT = 1.3; // walk animation speed: fast little scurrying paws
@@ -165,6 +164,7 @@ export default function Game({
   const onLevelWonRef = useRef(onLevelWon);
   useEffect(() => { onLevelWonRef.current = onLevelWon; }, [onLevelWon]);
   const [overItem, setOverItem] = useState(0); // GAME OVER menu: 0 = try again, 1 = menu
+  const [theEndShown, setTheEndShown] = useState(false); // Pea Hunt is over: "Merry Christmas" card
   const onRestartRef = useRef(onRestart);
   const onPeaDoneRef = useRef(onPeaDone);
   useEffect(() => { onRestartRef.current = onRestart; onPeaDoneRef.current = onPeaDone; }, [onRestart, onPeaDone]);
@@ -278,64 +278,46 @@ export default function Game({
       }
     };
     const held = new Set<string>();
-    // ---- the ending: doorbell → dogs go nuts → run to the front door → gift card
-    let ending: "none" | "bell" | "toDoor" | "atDoor" = "none";
-    let endAt = 0;
-    let doorPath: { x: number; y: number }[] = [];
+    // ---- the ending: Tess senses something out back → runs to the backyard → the family is there → Bigfoot
+    const phoebeStill = makeBuddy(SCENE.phoebe.x, SCENE.phoebe.y); // Phoebe standing beside Tess in the final scene
+    let ending: "none" | "sense" | "toYard" | "scene" = "none";
+    let endAt = 0, sceneAt = 0, theEnd = false;
     const allFound = () => peas.every((p) => p.eaten) && baconCount >= givers.length;
     const updateEnding = (dt: number, now: number) => {
-      if (snackMode) return; // no doorbell in Snack Thief
+      if (snackMode) return;
       if (ending === "none") {
         if (allFound() && !fade && poopAt === null && now >= squatUntil) {
-          ending = "bell";
+          ending = "sense";
           endAt = now;
           held.clear();
-          playDoorbell();
-          setDialog({ name: "", portrait: "", text: "🔔 Ding-dong! Someone's at the door!" });
         }
         return;
       }
-      if (ending === "bell") {
-        // the dogs lose it: bark and hop for a moment
-        if (player.z <= 0.01 && player.vz === 0) player.vz = 7;
-        if (Math.floor((now - endAt) / 350) !== Math.floor((now - endAt - dt * 1000) / 350)) playBark();
-        if (now - endAt > 1600 && !fade) {
-          ending = "toDoor";
-          if (levelId !== "main") {
-            // run back down/up to the main floor first
-            goTo("main", levelId === "upstairs" ? FROM_UPSTAIRS : levelId === "basement" ? FROM_BASEMENT : FROM_YARD, "down");
-          }
-          doorPath = [];
+      if (ending === "sense") {
+        // ears up: she hops and barks at something only she can hear
+        if (player.z <= 0.01 && player.vz === 0 && now - endAt > 500) player.vz = 7;
+        if (now - endAt > 500 && Math.floor((now - endAt) / 450) !== Math.floor((now - endAt - dt * 1000) / 450)) playBark();
+        if (now - endAt > 2200 && !fade) {
+          ending = "toYard";
+          goTo("yard", SCENE.tess, "right"); // she bolts out back: fade, and she's on the lawn by the family
         }
         return;
       }
-      if (ending === "toDoor") {
-        if (fade || levelId !== "main") return;
-        if (!doorPath.length) {
-          doorPath = findPath(player.x, player.y, DOOR_SPOT.x, DOOR_SPOT.y, HOUSE_WIDTH, HOUSE_DEPTH, (x, y) => blocked(x, y, 0));
-          if (Math.random() < 0.5) playBark();
-        }
-        const wp = doorPath[0];
-        const dx = wp.x - player.x, dy = wp.y - player.y, d = Math.hypot(dx, dy);
-        const st = Math.min(d, SPEED * 1.8 * dt); // sprinting!
-        if (d < 0.2) {
-          doorPath.shift();
-          if (!doorPath.length) {
-            ending = "atDoor";
-            onPeaDoneRef.current?.(); // finished Pea Hunt: unlocks Snack Thief
-            player.dir = "down";
-            player.walk = 0;
-            setDialog({ name: "Taylor & Michael", portrait: "/portraits/taylor-head.png", text: "Merry Christmas! We have a gift card for you!" });
-            // look up this player's gift link now, so SPACE can open it straight away
-            gift = meRef.current ? getGift().then((r) => r.data?.url ?? null) : Promise.resolve(null);
-            void gift.then((url) => { giftUrl = url; });
-          }
-          return;
-        }
-        player.x += (dx / d) * st;
-        player.y += (dy / d) * st;
-        player.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down";
-        player.walk += st * STEPS_PER_FOOT;
+      if (ending === "toYard") {
+        if (fade || levelId !== "yard") return;
+        ending = "scene";
+        sceneAt = now;
+        player.dir = "right"; // looking toward the shed
+        player.walk = 0;
+        return;
+      }
+      // the scene: Bigfoot lumbers out and stares at the camera; then "Merry Christmas"
+      const bf = bigfootAt(now - sceneAt);
+      if (bf.seen && Math.floor((now - sceneAt) / 300) !== Math.floor((now - sceneAt - dt * 1000) / 300) && now - sceneAt < 2600) playBark();
+      if (!theEnd && now - sceneAt > bf.endAt) {
+        theEnd = true;
+        onPeaDoneRef.current?.(); // finished Pea Hunt: unlocks Snack Thief
+        setTheEndShown(true);
       }
     };
     let shownSign: string | null = null;
@@ -571,7 +553,6 @@ export default function Game({
         setTimerMs(timerMs);
       }
     };
-    let gift: Promise<string | null> | null = null, giftUrl: string | null | undefined; // undefined: still loading
     let onScreen = { x1: -1e9, y1: -1e9, x2: 1e9, y2: 1e9 }; // the part of the floor visible on screen (feet), set each frame
     const world = (now: number): GuardWorld => ({ level: levelId, px: player.x, py: player.y, pz: player.z, blockedOn, now, view: onScreen });
     const pushSnackHud = () => setSnackHud({ eaten: snacks.filter((s) => s.eaten).length, total: snacks.length, lives });
@@ -705,12 +686,9 @@ export default function Game({
         return;
       }
       if (caught && e.code === "Space") { e.preventDefault(); return; }
-      if (ending === "atDoor" && e.code === "Space" && !e.repeat) {
+      if (theEnd && (e.code === "Space" || e.key === "Escape") && !e.repeat) { // the end: back to the menu
         e.preventDefault();
-        const noGift = () => setDialog({ name: "Taylor & Michael", portrait: "/portraits/taylor-head.png", text: "Ask Taylor for your gift link 🎁" });
-        if (giftUrl) window.open(giftUrl, "_blank");
-        else if (giftUrl === null) noGift();
-        else void gift?.then((url) => (url ? window.open(url, "_blank") : noGift())); // still loading
+        onMenuRef.current?.();
         return;
       }
       if (ending !== "none") { e.preventDefault(); return; } // the dogs are busy now
@@ -893,7 +871,7 @@ export default function Game({
       const items: { depth: number; draw: () => void }[] = level.solids.filter((s) => !s.flat).map((s) => ({
         depth: s.y + s.h, draw: () => drawSolid(ctx, s),
       }));
-      if (levelId === "yard" && !snackMode) {
+      if (levelId === "yard" && !snackMode && ending !== "toYard" && ending !== "scene") {
         items.push({
           depth: garit.y,
           draw: () => drawGarit(ctx, garit.x * P, garit.y * P, garit.dir, garit.walk),
@@ -902,12 +880,7 @@ export default function Game({
       }
       if (levelId === "yard") {
         items.push({ depth: fox.y, draw: () => drawFox(ctx, fox.x * P, fox.y * P, fox.facing, fox.walk, now) });
-        if (!snackMode) { // in Snack Thief the Sasquatches are guards
-          items.push({
-            depth: squatch.y,
-            draw: () => drawSasquatch(ctx, squatch.x * P, squatch.y * P, squatch.facing, squatch.walk, now, squatch.front),
-          });
-        }
+        // (no wandering Sasquatch: in Pea Hunt he is the ending's surprise, in Snack Thief the Sasquatches are guards)
       }
       if (levelId === "main") {
         // when she's up on furniture, draw her after it (same rule as the player)
@@ -931,11 +904,14 @@ export default function Game({
         const lift = 2.2 + Math.sin(k * Math.PI) * 2;
         items.push({ depth: 1e6, draw: () => drawBacon(ctx, fx * P, (fy - lift) * P, now) });
       }
-      if (levelId === "main" && (ending === "toDoor" || ending === "atDoor")) {
-        items.push({ depth: 8.9, draw: () => drawVisitors(ctx, P) });
-        items.push({ depth: FAMILY_Y, draw: () => drawFamily(ctx, P, now) }); // everyone gathers in the kitchen
+      const gathered = ending === "toYard" || ending === "scene"; // everyone's out back now
+      if (levelId === "yard" && gathered) {
+        items.push(...yardSceneItems(ctx, P, ending === "scene" ? now - sceneAt : 0));
+        if (ending === "scene") { // Phoebe ran out too
+          phoebeStill.dir = "right";
+          items.push({ depth: SCENE.phoebe.y, draw: () => drawBuddy(ctx, phoebeStill, SCENE.phoebe.x * P, SCENE.phoebe.y * P) });
+        }
       }
-      const gathered = ending === "toDoor" || ending === "atDoor";
       if (levelId === "main" && !gathered && !snackMode) {
         items.push({ depth: 7.8, draw: () => drawMom(ctx, MOM_SPOT.x * P, MOM_SPOT.y * P, now, momFartStart) });
       }
@@ -946,7 +922,7 @@ export default function Game({
         const riding = !near(givers[1]);
         items.push({ depth: bubba.y, draw: () => drawBubba(ctx, bubba, bubba.x * P, bubba.y * P, now, riding) });
       }
-      if (levelId === "yard" && !snackMode) {
+      if (levelId === "yard" && !snackMode && !gathered) {
         items.push({ depth: DAD_SPOT.y, draw: () => drawDad(ctx, DAD_SPOT.x * P, DAD_SPOT.y * P, now) });
         items.push({ depth: DAD_SPOT.y - 0.5, draw: () => drawGolfBall(ctx, P, now) });
       }
@@ -1041,6 +1017,12 @@ export default function Game({
       for (const it of items) it.draw();
       level.overlay(ctx, now);
       if (poopAt !== null) drawBubble(now);
+      // the ending: Tess hears something ("?!"), and later she and Phoebe are as shocked as everyone
+      if (ending === "sense") drawSpeechBubble(ctx, player.x * P, (player.y - player.z) * P - 26, "?!");
+      if (ending === "scene" && bigfootAt(now - sceneAt).seen) {
+        shock(ctx, player.x * P, player.y * P - 30);
+        shock(ctx, SCENE.phoebe.x * P, SCENE.phoebe.y * P - 30);
+      }
       for (const g of givers) {
         if (g.level !== levelId || snackMode) continue;
         const p = g.pos();
@@ -1183,7 +1165,6 @@ export default function Game({
         momFartAt = now + 15000;
       }
       if (levelId === "main") {
-        if (ending === "toDoor" || ending === "atDoor") { buddy.tx = DOOR_SPOT.x + 1.6; buddy.ty = DOOR_SPOT.y + 0.2; buddy.speed = 14; buddy.restUntil = 0; buddy.stuckSince = now; }
         updateBuddy(buddy, dt, now, blocked, groundAt);
       }
       updateGarit(garit, dt, now, nearGarit());
@@ -1196,6 +1177,12 @@ export default function Game({
     resize();
     raf = requestAnimationFrame(loop);
     window.addEventListener("resize", resize);
+    // dev only: ?ending=1 finds everything at once, to check the finale
+    if (process.env.NODE_ENV !== "production" && !snackMode && new URLSearchParams(window.location.search).has("ending")) {
+      for (const p of peas) p.eaten = true;
+      for (const g of givers) g.gave = true;
+      baconCount = givers.length;
+    }
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("pointerdown", unlockAudio);
     window.addEventListener("keyup", onKeyUp);
@@ -1214,6 +1201,27 @@ export default function Game({
   return (
     <>
       <canvas ref={canvasRef} style={{ display: "block" }} />
+      {theEndShown && (
+        <div
+          style={{
+            position: "fixed", left: 0, right: 0, bottom: "5%", display: "flex", justifyContent: "center", zIndex: 15,
+            pointerEvents: "none",
+          }}
+        >
+          <div
+            style={{
+              padding: "26px 40px", background: "rgba(30, 20, 16, 0.94)", border: "4px solid #2a1c1c", boxShadow: "inset 0 0 0 3px #6b4a2e",
+              borderRadius: 6, color: "#f6ecd6", fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", textAlign: "center",
+            }}
+          >
+            <div style={{ fontSize: 34, color: "#d9b25c", fontWeight: "bold", textShadow: "3px 3px 0 #8e1b1f" }}>🎄 MERRY CHRISTMAS 🎄</div>
+            <div style={{ fontSize: 16, marginTop: 10, opacity: 0.85 }}>love, Taylor, Michael &amp; Bigfoot</div>
+            <div style={{ fontSize: 14, color: "#ffd23f", marginTop: 14 }}>🍪 Snack Thief is now unlocked!</div>
+            <div style={{ fontSize: 15, marginTop: 14, animation: "blink 1.2s steps(2) infinite" }}>Press SPACE for the menu</div>
+            <style>{"@keyframes blink { 50% { opacity: 0.3; } }"}</style>
+          </div>
+        </div>
+      )}
       {pauseMenu !== null && (
         <div
           style={{

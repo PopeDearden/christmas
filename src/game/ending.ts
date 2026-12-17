@@ -1,6 +1,6 @@
-// The ending: once every pea and every bacon treat is found, the doorbell rings,
-// the dogs go nuts, and the dog runs to the front door, where Taylor and Michael
-// are waiting outside with a gift card.
+// The Pea Hunt ending: once every pea and every bacon treat is found, Tess senses something
+// out back and runs to the backyard, where the whole family (Taylor & Michael too) is standing
+// on the lawn. Then Bigfoot walks out from behind the shed, stops, and turns to face the camera.
 import type { CharacterPalette, Direction } from "./art/types";
 import { type Ctx } from "./art/draw";
 import { MOM_PALETTE, NICK_PALETTE } from "./family";
@@ -27,6 +27,67 @@ export const MICHAEL: CharacterPalette = {
 };
 
 const heads = new Map<string, HTMLImageElement>();
+
+// ---- the backyard reveal (yard feet)
+export const SCENE = {
+  tess: { x: 60, y: 30 },
+  phoebe: { x: 62.6, y: 30.8 },
+  bigfootFrom: { x: 97, y: 26.5 }, // out from behind the shed
+  bigfootTo: { x: 72.5, y: 26.5 },
+};
+const YARD_FAMILY: [number, CharacterPalette, string][] = [
+  [44, MOM_PALETTE, "/portraits/mom-head.png"],
+  [46, DAD_PALETTE, "/portraits/dad-head.png"],
+  [48, BUBBA_PALETTE, "/portraits/bubba-head.png"],
+  [50, GARIT_PALETTE, "/portraits/garit-head.png"],
+  [52, NICK_PALETTE, "/portraits/nick-head.png"],
+  [54, TAYLOR, "/portraits/taylor-head.png"],
+  [56, MICHAEL, "/portraits/michael-head.png"],
+];
+export const YARD_FAMILY_Y = 27;
+const BIGFOOT_SPEED = 4.2; // ft/s, a slow lumber
+/** Where Bigfoot is `ms` after the scene starts: out at 0.8 s, walks in, stops, then turns to the camera. */
+export function bigfootAt(ms: number) {
+  const walkMs = ((SCENE.bigfootFrom.x - SCENE.bigfootTo.x) / BIGFOOT_SPEED) * 1000;
+  const k = Math.max(0, Math.min(1, (ms - 800) / walkMs));
+  const x = SCENE.bigfootFrom.x + (SCENE.bigfootTo.x - SCENE.bigfootFrom.x) * k;
+  const stoppedAt = 800 + walkMs;
+  return {
+    x, y: SCENE.bigfootTo.y,
+    walk: k > 0 && k < 1 ? (x - SCENE.bigfootFrom.x) / -1.6 : 0,
+    front: ms > stoppedAt + 1200, // a beat... then he looks right at you
+    seen: ms > 1700, // everyone has noticed him
+    endAt: stoppedAt + 1200 + 2200, // "Merry Christmas" comes up after the stare
+  };
+}
+/** The family lined up on the lawn, all turned toward the shed; shocked "!" once they see him. */
+export function yardSceneItems(ctx: Ctx, P: number, ms: number): { depth: number; draw: () => void }[] {
+  const bf = bigfootAt(ms);
+  const items = YARD_FAMILY.map(([x, pal, head], i) => ({
+    depth: YARD_FAMILY_Y,
+    draw: () => {
+      // a startled little hop when they notice him, staggered down the line
+      const hop = bf.seen && ms - 1700 - i * 60 < 260 && ms - 1700 - i * 60 > 0 ? 2 : 0;
+      drawWithHead(ctx, x * P, YARD_FAMILY_Y * P - hop, pal, head, "right", 0);
+      if (bf.seen) shock(ctx, x * P, YARD_FAMILY_Y * P - 40 - hop);
+    },
+  }));
+  items.push({
+    depth: bf.y,
+    draw: () => drawSasquatch(ctx, bf.x * P, bf.y * P, -1, bf.walk, ms, bf.front),
+  });
+  return items;
+}
+/** A little red "!" over someone's head. */
+export function shock(ctx: Ctx, x: number, y: number) {
+  x = Math.round(x);
+  y = Math.round(y);
+  ctx.fillStyle = "#2a1c1c";
+  ctx.fillRect(x - 2, y - 1, 5, 10);
+  ctx.fillStyle = "#ff4a3a";
+  ctx.fillRect(x - 1, y, 3, 5);
+  ctx.fillRect(x - 1, y + 6, 3, 2);
+}
 
 /**
  * Stock body (turned to `dir`, walking on `walk`) with a pixel-art portrait head on top

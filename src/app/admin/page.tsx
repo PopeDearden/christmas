@@ -1,6 +1,6 @@
 "use client";
 
-// /admin — Taylor's management screen: players, codes, gift links, best times.
+// /admin — Taylor's management screen: players, codes, unlocks, best times.
 import { useCallback, useEffect, useState } from "react";
 
 type Player = {
@@ -112,13 +112,13 @@ function Manager({ me, onLogout }: { me: Me; onLogout: () => void }) {
       <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 16, fontSize: 13 }}>
         <thead>
           <tr style={{ color: gold, textAlign: "left" }}>
-            <th style={cell}>Name</th><th style={cell}>Code</th><th style={cell}>Gift URL</th><th style={cell}>Snack Thief</th>
+            <th style={cell}>Name</th><th style={cell}>Code</th><th style={cell}>Snack Thief</th>
             {[1, 2, 3, 4, 5, 6].map((l) => <th key={l} style={cell}>L{l}</th>)}
             <th style={cell}></th>
           </tr>
         </thead>
         <tbody>
-          {players.map((p) => <Row key={`${p.id}:${p.giftUrl}`} p={p} isMe={p.name === me.name} run={run} setMsg={setMsg} />)}
+          {players.map((p) => <Row key={p.id} p={p} isMe={p.name === me.name} run={run} setMsg={setMsg} />)}
         </tbody>
       </table>
       <AddPlayer run={run} />
@@ -129,8 +129,6 @@ function Manager({ me, onLogout }: { me: Me; onLogout: () => void }) {
 function Row({ p, isMe, run, setMsg }: {
   p: Player; isMe: boolean; run: (fn: () => Promise<unknown>, ok?: string) => Promise<void>; setMsg: (s: string) => void;
 }) {
-  const [gift, setGift] = useState(p.giftUrl ?? "");
-  const dirty = gift !== (p.giftUrl ?? "");
   return (
     <tr>
       <td style={cell}>{p.name}{p.isAdmin && " 👑"}</td>
@@ -139,14 +137,6 @@ function Row({ p, isMe, run, setMsg }: {
           onClick={() => navigator.clipboard.writeText(p.code).then(() => setMsg(`Copied ${p.name}'s code`))}>
           {p.code}
         </span>
-      </td>
-      <td style={cell}>
-        <input style={{ ...input, width: 260 }} value={gift} placeholder="https://…" onChange={(e) => setGift(e.target.value)} />
-        {" "}
-        <button style={{ ...btn, opacity: dirty ? 1 : 0.4 }} disabled={!dirty}
-          onClick={() => run(() => api(`/api/admin/players/${p.id}`, "PATCH", { giftUrl: gift }), `Saved ${p.name}'s gift`)}>
-          Save
-        </button>
       </td>
       <td style={{ ...cell, whiteSpace: "nowrap" }}>
         {p.peaDone ? "🔓 unlocked" : "🔒 locked"}{" "}
@@ -181,15 +171,13 @@ function Row({ p, isMe, run, setMsg }: {
 
 function AddPlayer({ run }: { run: (fn: () => Promise<unknown>, ok?: string) => Promise<void> }) {
   const [name, setName] = useState("");
-  const [gift, setGift] = useState("");
   return (
     <form style={{ marginTop: 20 }} onSubmit={(e) => {
       e.preventDefault();
-      run(async () => { await api("/api/admin/players", "POST", { name, giftUrl: gift }); setName(""); setGift(""); }, `Added ${name}`);
+      run(async () => { await api("/api/admin/players", "POST", { name }); setName(""); }, `Added ${name}`);
     }}>
       <h3 style={{ color: gold, margin: "0 0 8px" }}>Add player</h3>
       <input style={input} value={name} maxLength={40} placeholder="Name" onChange={(e) => setName(e.target.value)} />{" "}
-      <input style={{ ...input, width: 300 }} value={gift} placeholder="Gift URL (optional)" onChange={(e) => setGift(e.target.value)} />{" "}
       <button style={btn} disabled={!name.trim()}>Add</button>
     </form>
   );
