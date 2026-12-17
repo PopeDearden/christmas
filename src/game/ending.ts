@@ -35,23 +35,46 @@ export const SCENE = {
   bigfootFrom: { x: 97, y: 26.5 }, // out from behind the shed
   bigfootTo: { x: 72.5, y: 26.5 },
 };
-const YARD_FAMILY: [number, CharacterPalette, string][] = [
-  [44, MOM_PALETTE, "/portraits/mom-head.png"],
-  [46, DAD_PALETTE, "/portraits/dad-head.png"],
-  [48, BUBBA_PALETTE, "/portraits/bubba-head.png"],
-  [50, GARIT_PALETTE, "/portraits/garit-head.png"],
-  [52, NICK_PALETTE, "/portraits/nick-head.png"],
-  [54, TAYLOR, "/portraits/taylor-head.png"],
-  [56, MICHAEL, "/portraits/michael-head.png"],
+// They follow Tess out of the house (off the deck) one by one and gather in a loose huddle on the lawn.
+// [where they end up, when they set off (ms into the scene), palette, head]
+const YARD_FAMILY: [{ x: number; y: number }, number, CharacterPalette, string][] = [
+  [{ x: 49.2, y: 25.4 }, 300, MOM_PALETTE, "/portraits/mom-head.png"],
+  [{ x: 51.8, y: 24.4 }, 850, DAD_PALETTE, "/portraits/dad-head.png"],
+  [{ x: 54.4, y: 25.9 }, 1400, BUBBA_PALETTE, "/portraits/bubba-head.png"],
+  [{ x: 46.9, y: 27.7 }, 550, GARIT_PALETTE, "/portraits/garit-head.png"],
+  [{ x: 52.6, y: 27.6 }, 1900, NICK_PALETTE, "/portraits/nick-head.png"],
+  [{ x: 56.1, y: 28.3 }, 1150, TAYLOR, "/portraits/taylor-head.png"],
+  [{ x: 49.9, y: 29.5 }, 1650, MICHAEL, "/portraits/michael-head.png"],
 ];
-export const YARD_FAMILY_Y = 27;
+const DECK_EXIT = { x: 63.5, y: 43.5 }; // they come off the deck here
+const FAMILY_SPEED = 7; // ft/s, hurrying out after the dog
+/** Where family member i is `ms` into the scene, and whether they're still walking. */
+function familyAt(i: number, ms: number) {
+  const [to, start] = YARD_FAMILY[i];
+  const dist = Math.hypot(to.x - DECK_EXIT.x, to.y - DECK_EXIT.y);
+  const k = Math.max(0, Math.min(1, (ms - start) / ((dist / FAMILY_SPEED) * 1000)));
+  const x = DECK_EXIT.x + (to.x - DECK_EXIT.x) * k, y = DECK_EXIT.y + (to.y - DECK_EXIT.y) * k;
+  // after Bigfoot's stare they panic: everyone runs around in frantic loops
+  const panic = ms - (bigfootAt(ms).seenAt + 450);
+  if (panic > 0) {
+    const t = panic / 1000, ph = i * 1.9, ease = Math.min(1, t * 2);
+    const px = x + ease * (3.2 * Math.sin(t * (4.1 + i * 0.37) + ph) + 1.6 * Math.sin(t * 9.3 + ph * 2));
+    const py = y + ease * (2.2 * Math.cos(t * (3.6 + i * 0.29) + ph) + 0.9 * Math.cos(t * 7.7 + ph));
+    const vx = Math.cos(t * (4.1 + i * 0.37) + ph), vy = -Math.sin(t * (3.6 + i * 0.29) + ph);
+    const dir: Direction = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? "left" : "right") : vy < 0 ? "up" : "down";
+    return { x: px, y: py, out: true, walking: true, walk: panic / 60, dir };
+  }
+  const dir: Direction = k > 0 && k < 1 ? (Math.abs(to.x - DECK_EXIT.x) > Math.abs(to.y - DECK_EXIT.y) ? "left" : "up") : "right";
+  return { x, y, out: ms >= start, walking: k > 0 && k < 1, walk: k * dist * 1.3, dir };
+}
+const BIGFOOT_ENTERS = 4800; // once the family has gathered
 const BIGFOOT_SPEED = 4.2; // ft/s, a slow lumber
 /** Where Bigfoot is `ms` after the scene starts: out at 0.8 s, walks in, stops, then turns to the camera. */
 export function bigfootAt(ms: number) {
   const walkMs = ((SCENE.bigfootFrom.x - SCENE.bigfootTo.x) / BIGFOOT_SPEED) * 1000;
-  const k = Math.max(0, Math.min(1, (ms - 800) / walkMs));
+  const k = Math.max(0, Math.min(1, (ms - BIGFOOT_ENTERS) / walkMs));
   const x = SCENE.bigfootFrom.x + (SCENE.bigfootTo.x - SCENE.bigfootFrom.x) * k;
-  const stoppedAt = 800 + walkMs;
+  const stoppedAt = BIGFOOT_ENTERS + walkMs;
   return {
     x, y: SCENE.bigfootTo.y,
     walk: k > 0 && k < 1 ? (x - SCENE.bigfootFrom.x) / -1.6 : 0,
@@ -61,19 +84,23 @@ export function bigfootAt(ms: number) {
     endAt: stoppedAt + 1200 + 2200, // "Merry Christmas" comes up after the stare
   };
 }
-/** The family lined up on the lawn, all turned toward the shed; shocked "!" once they see him. */
+/** The family hurrying out and huddling on the lawn, turned toward the shed; shocked "!" once he stares at them. */
 export function yardSceneItems(ctx: Ctx, P: number, ms: number): { depth: number; draw: () => void }[] {
   const bf = bigfootAt(ms);
-  const items = YARD_FAMILY.map(([x, pal, head], i) => ({
-    depth: YARD_FAMILY_Y,
-    draw: () => {
-      // a startled little hop when they notice him, staggered down the line
-      const since = ms - bf.seenAt - i * 60;
-      const hop = bf.seen && since > 0 && since < 260 ? 2 : 0;
-      drawWithHead(ctx, x * P, YARD_FAMILY_Y * P - hop, pal, head, "right", 0);
-      if (bf.seen) shock(ctx, x * P, YARD_FAMILY_Y * P - 40 - hop);
-    },
-  }));
+  const items: { depth: number; draw: () => void }[] = [];
+  YARD_FAMILY.forEach(([, , pal, head], i) => {
+    const f = familyAt(i, ms);
+    if (!f.out) return;
+    items.push({
+      depth: f.y,
+      draw: () => {
+        const since = ms - bf.seenAt - i * 60; // a startled little hop, staggered through the group
+        const hop = bf.seen && since > 0 && since < 260 ? 2 : 0;
+        drawWithHead(ctx, f.x * P, f.y * P - hop, pal, head, f.dir, f.walking ? f.walk : 0);
+        if (bf.seen) shock(ctx, f.x * P, f.y * P - 40 - hop);
+      },
+    });
+  });
   items.push({
     depth: bf.y,
     draw: () => drawSasquatch(ctx, bf.x * P, bf.y * P, -1, bf.walk, ms, bf.front),
