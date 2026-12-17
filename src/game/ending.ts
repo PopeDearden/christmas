@@ -1,6 +1,6 @@
 // The Pea Hunt ending: once every pea and every bacon treat is found, Tess senses something
 // out back and runs to the backyard, where the whole family (Taylor & Michael too) is standing
-// on the lawn, with Bigfoot standing out there. He turns to face the camera; everyone panics.
+// on the lawn, with Bigfoot out there too. He turns to face the camera; everyone just stares.
 import type { CharacterPalette, Direction } from "./art/types";
 import { type Ctx } from "./art/draw";
 import { MOM_PALETTE, NICK_PALETTE } from "./family";
@@ -60,16 +60,6 @@ function familyAt(i: number, ms: number) {
   const dist = Math.hypot(to.x - DECK_EXIT.x, to.y - DECK_EXIT.y);
   const k = Math.max(0, Math.min(1, (ms - start) / ((dist / FAMILY_SPEED) * 1000)));
   const x = DECK_EXIT.x + (to.x - DECK_EXIT.x) * k, y = DECK_EXIT.y + (to.y - DECK_EXIT.y) * k;
-  // after Bigfoot's stare they panic: everyone runs around in frantic loops
-  const panic = ms - (bigfootAt(ms).seenAt + 450);
-  if (panic > 0) {
-    const t = panic / 1000, ph = i * 1.9, ease = Math.min(1, t * 2);
-    const px = x + ease * (3.2 * Math.sin(t * (4.1 + i * 0.37) + ph) + 1.6 * Math.sin(t * 9.3 + ph * 2));
-    const py = y + ease * (2.2 * Math.cos(t * (3.6 + i * 0.29) + ph) + 0.9 * Math.cos(t * 7.7 + ph));
-    const vx = Math.cos(t * (4.1 + i * 0.37) + ph), vy = -Math.sin(t * (3.6 + i * 0.29) + ph);
-    const dir: Direction = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? "left" : "right") : vy < 0 ? "up" : "down";
-    return { x: px, y: py, out: true, walking: true, walk: panic / 60, dir };
-  }
   const dir: Direction = k > 0 && k < 1 ? (Math.abs(to.x - DECK_EXIT.x) > Math.abs(to.y - DECK_EXIT.y) ? "left" : "up") : "right";
   return { x, y, out: ms >= start, walking: k > 0 && k < 1, walk: k * dist * 1.3, dir };
 }
@@ -85,10 +75,10 @@ export function bigfootAt(ms: number) {
     front: ms > BIGFOOT_TURNS, // he looks right at you
     seenAt: BIGFOOT_TURNS + 300, // and only once he's facing everyone do they all react
     seen: ms > BIGFOOT_TURNS + 300,
-    endAt: BIGFOOT_TURNS + 2400, // "Merry Christmas" comes up during the panic
+    endAt: BIGFOOT_TURNS + 2400, // then "Merry Christmas"
   };
 }
-/** The family hurrying out and huddling on the lawn, turned toward the shed; shocked "!" once he stares at them. */
+/** The family hurrying out and huddling on the lawn, turned toward the shed; they freeze with a "!" once he stares at them. */
 export function yardSceneItems(ctx: Ctx, P: number, ms: number): { depth: number; draw: () => void }[] {
   const bf = bigfootAt(ms);
   const items: { depth: number; draw: () => void }[] = [];
