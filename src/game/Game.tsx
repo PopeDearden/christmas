@@ -31,7 +31,7 @@ import { MOM_SPOT, NICK_SPOT, drawMom, drawNick } from "./family";
 import {
   TREAT_RADIUS, drawBacon, drawBall, drawGarit, drawSpeechBubble, makeGarit, updateGarit,
 } from "./garit";
-import { SCENE, bigfootAt, shock, yardSceneItems } from "./ending";
+import { SCENE, bigfootAt, phoebeAt, shock, yardSceneItems } from "./ending";
 import { SNACK_LEVELS, SNACK_SPOTS, drawSnack } from "./snacks";
 import { formatTime, getTop, saveTime, type Player, type TopTime } from "./api";
 import { GUARD_TUNING, guardDrawItems, guardsArrive, makeGuards, setGuardLevel, resetGuards, startleGuards, updateGuards, type Guard, type GuardWorld } from "./guards";
@@ -907,9 +907,11 @@ export default function Game({
       const gathered = ending === "toYard" || ending === "scene"; // everyone's out back now
       if (levelId === "yard" && gathered) {
         items.push(...yardSceneItems(ctx, P, ending === "scene" ? now - sceneAt : 0));
-        if (ending === "scene") { // Phoebe ran out too
-          phoebeStill.dir = "right";
-          items.push({ depth: SCENE.phoebe.y, draw: () => drawBuddy(ctx, phoebeStill, SCENE.phoebe.x * P, SCENE.phoebe.y * P) });
+        if (ending === "scene") { // Phoebe races out right behind Tess
+          const ph = phoebeAt(now - sceneAt);
+          phoebeStill.dir = ph.dir;
+          phoebeStill.walk = ph.running ? ph.walk : 0;
+          items.push({ depth: ph.y, draw: () => drawBuddy(ctx, phoebeStill, ph.x * P, ph.y * P) });
         }
       }
       if (levelId === "main" && !gathered && !snackMode) {
@@ -1021,7 +1023,8 @@ export default function Game({
       if (ending === "sense") drawSpeechBubble(ctx, player.x * P, (player.y - player.z) * P - 26, "?!");
       if (ending === "scene" && bigfootAt(now - sceneAt).seen) {
         shock(ctx, player.x * P, player.y * P - 30);
-        shock(ctx, SCENE.phoebe.x * P, SCENE.phoebe.y * P - 30);
+        const ph = phoebeAt(now - sceneAt);
+        shock(ctx, ph.x * P, ph.y * P - 30);
       }
       for (const g of givers) {
         if (g.level !== levelId || snackMode) continue;

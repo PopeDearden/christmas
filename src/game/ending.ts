@@ -47,6 +47,13 @@ const YARD_FAMILY: [{ x: number; y: number }, number, CharacterPalette, string][
 ];
 const DECK_EXIT = { x: 63.5, y: 43.5 }; // they come off the deck here
 const FAMILY_SPEED = 12; // ft/s, rushing out after the dog
+/** Phoebe races out of the house right behind Tess and pulls up beside her. */
+export function phoebeAt(ms: number) {
+  const dist = Math.hypot(SCENE.phoebe.x - DECK_EXIT.x, SCENE.phoebe.y - DECK_EXIT.y);
+  const k = Math.max(0, Math.min(1, ms / ((dist / 14) * 1000)));
+  const x = DECK_EXIT.x + (SCENE.phoebe.x - DECK_EXIT.x) * k, y = DECK_EXIT.y + (SCENE.phoebe.y - DECK_EXIT.y) * k;
+  return { x, y, running: k < 1, walk: k * dist * 1.5, dir: (k < 1 ? "up" : "right") as Direction };
+}
 /** Where family member i is `ms` into the scene, and whether they're still walking. */
 function familyAt(i: number, ms: number) {
   const [to, start] = YARD_FAMILY[i];
@@ -66,12 +73,15 @@ function familyAt(i: number, ms: number) {
   const dir: Direction = k > 0 && k < 1 ? (Math.abs(to.x - DECK_EXIT.x) > Math.abs(to.y - DECK_EXIT.y) ? "left" : "up") : "right";
   return { x, y, out: ms >= start, walking: k > 0 && k < 1, walk: k * dist * 1.3, dir };
 }
-// Bigfoot is already standing out on the lawn by the shed when everyone arrives, turned away.
-// Once the family has gathered (~2.6 s) he pauses... then turns and stares at the camera.
+// Bigfoot is already out on the lawn when everyone arrives, lumbering along side-on, away from them.
+// He stops as the family finishes gathering (~2.6 s), pauses... then turns and stares at the camera.
 const BIGFOOT_TURNS = 3300;
+const BIGFOOT_FROM_X = 82, BIGFOOT_STOPS = 2600; // already in sight, lumbering in from the shed side
 export function bigfootAt(ms: number) {
+  const k = Math.min(1, ms / BIGFOOT_STOPS);
+  const x = BIGFOOT_FROM_X + (SCENE.bigfootTo.x - BIGFOOT_FROM_X) * k;
   return {
-    x: SCENE.bigfootTo.x, y: SCENE.bigfootTo.y, walk: 0,
+    x, y: SCENE.bigfootTo.y, walk: k < 1 ? (BIGFOOT_FROM_X - x) / 1.6 + 0.01 : 0,
     front: ms > BIGFOOT_TURNS, // he looks right at you
     seenAt: BIGFOOT_TURNS + 300, // and only once he's facing everyone do they all react
     seen: ms > BIGFOOT_TURNS + 300,
