@@ -56,7 +56,8 @@ export function bigfootAt(ms: number) {
     x, y: SCENE.bigfootTo.y,
     walk: k > 0 && k < 1 ? (x - SCENE.bigfootFrom.x) / -1.6 : 0,
     front: ms > stoppedAt + 1200, // a beat... then he looks right at you
-    seen: ms > 1700, // everyone has noticed him
+    seenAt: stoppedAt + 1500, // and only once he's facing everyone do they all react
+    seen: ms > stoppedAt + 1500,
     endAt: stoppedAt + 1200 + 2200, // "Merry Christmas" comes up after the stare
   };
 }
@@ -67,7 +68,8 @@ export function yardSceneItems(ctx: Ctx, P: number, ms: number): { depth: number
     depth: YARD_FAMILY_Y,
     draw: () => {
       // a startled little hop when they notice him, staggered down the line
-      const hop = bf.seen && ms - 1700 - i * 60 < 260 && ms - 1700 - i * 60 > 0 ? 2 : 0;
+      const since = ms - bf.seenAt - i * 60;
+      const hop = bf.seen && since > 0 && since < 260 ? 2 : 0;
       drawWithHead(ctx, x * P, YARD_FAMILY_Y * P - hop, pal, head, "right", 0);
       if (bf.seen) shock(ctx, x * P, YARD_FAMILY_Y * P - 40 - hop);
     },

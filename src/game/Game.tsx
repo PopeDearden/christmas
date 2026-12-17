@@ -313,7 +313,7 @@ export default function Game({
       }
       // the scene: Bigfoot lumbers out and stares at the camera; then "Merry Christmas"
       const bf = bigfootAt(now - sceneAt);
-      if (bf.seen && Math.floor((now - sceneAt) / 300) !== Math.floor((now - sceneAt - dt * 1000) / 300) && now - sceneAt < 2600) playBark();
+      if (bf.seen && Math.floor((now - sceneAt) / 300) !== Math.floor((now - sceneAt - dt * 1000) / 300) && now - sceneAt < bf.seenAt + 900) playBark();
       if (!theEnd && now - sceneAt > bf.endAt) {
         theEnd = true;
         onPeaDoneRef.current?.(); // finished Pea Hunt: unlocks Snack Thief
