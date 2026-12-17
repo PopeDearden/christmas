@@ -1,6 +1,6 @@
 // The Pea Hunt ending: once every pea and every bacon treat is found, Tess senses something
 // out back and runs to the backyard, where the whole family (Taylor & Michael too) is standing
-// on the lawn. Then Bigfoot walks out from behind the shed, stops, and turns to face the camera.
+// on the lawn, with Bigfoot standing out there. He turns to face the camera; everyone panics.
 import type { CharacterPalette, Direction } from "./art/types";
 import { type Ctx } from "./art/draw";
 import { MOM_PALETTE, NICK_PALETTE } from "./family";
@@ -32,22 +32,21 @@ const heads = new Map<string, HTMLImageElement>();
 export const SCENE = {
   tess: { x: 60, y: 30 },
   phoebe: { x: 62.6, y: 30.8 },
-  bigfootFrom: { x: 97, y: 26.5 }, // out from behind the shed
   bigfootTo: { x: 72.5, y: 26.5 },
 };
 // They follow Tess out of the house (off the deck) one by one and gather in a loose huddle on the lawn.
 // [where they end up, when they set off (ms into the scene), palette, head]
 const YARD_FAMILY: [{ x: number; y: number }, number, CharacterPalette, string][] = [
-  [{ x: 49.2, y: 25.4 }, 300, MOM_PALETTE, "/portraits/mom-head.png"],
-  [{ x: 51.8, y: 24.4 }, 850, DAD_PALETTE, "/portraits/dad-head.png"],
-  [{ x: 54.4, y: 25.9 }, 1400, BUBBA_PALETTE, "/portraits/bubba-head.png"],
-  [{ x: 46.9, y: 27.7 }, 550, GARIT_PALETTE, "/portraits/garit-head.png"],
-  [{ x: 52.6, y: 27.6 }, 1900, NICK_PALETTE, "/portraits/nick-head.png"],
-  [{ x: 56.1, y: 28.3 }, 1150, TAYLOR, "/portraits/taylor-head.png"],
-  [{ x: 49.9, y: 29.5 }, 1650, MICHAEL, "/portraits/michael-head.png"],
+  [{ x: 49.2, y: 25.4 }, 150, MOM_PALETTE, "/portraits/mom-head.png"],
+  [{ x: 51.8, y: 24.4 }, 420, DAD_PALETTE, "/portraits/dad-head.png"],
+  [{ x: 54.4, y: 25.9 }, 700, BUBBA_PALETTE, "/portraits/bubba-head.png"],
+  [{ x: 46.9, y: 27.7 }, 280, GARIT_PALETTE, "/portraits/garit-head.png"],
+  [{ x: 52.6, y: 27.6 }, 950, NICK_PALETTE, "/portraits/nick-head.png"],
+  [{ x: 56.1, y: 28.3 }, 570, TAYLOR, "/portraits/taylor-head.png"],
+  [{ x: 49.9, y: 29.5 }, 820, MICHAEL, "/portraits/michael-head.png"],
 ];
 const DECK_EXIT = { x: 63.5, y: 43.5 }; // they come off the deck here
-const FAMILY_SPEED = 7; // ft/s, hurrying out after the dog
+const FAMILY_SPEED = 12; // ft/s, rushing out after the dog
 /** Where family member i is `ms` into the scene, and whether they're still walking. */
 function familyAt(i: number, ms: number) {
   const [to, start] = YARD_FAMILY[i];
@@ -67,21 +66,16 @@ function familyAt(i: number, ms: number) {
   const dir: Direction = k > 0 && k < 1 ? (Math.abs(to.x - DECK_EXIT.x) > Math.abs(to.y - DECK_EXIT.y) ? "left" : "up") : "right";
   return { x, y, out: ms >= start, walking: k > 0 && k < 1, walk: k * dist * 1.3, dir };
 }
-const BIGFOOT_ENTERS = 4800; // once the family has gathered
-const BIGFOOT_SPEED = 4.2; // ft/s, a slow lumber
-/** Where Bigfoot is `ms` after the scene starts: out at 0.8 s, walks in, stops, then turns to the camera. */
+// Bigfoot is already standing out on the lawn by the shed when everyone arrives, turned away.
+// Once the family has gathered (~2.6 s) he pauses... then turns and stares at the camera.
+const BIGFOOT_TURNS = 3300;
 export function bigfootAt(ms: number) {
-  const walkMs = ((SCENE.bigfootFrom.x - SCENE.bigfootTo.x) / BIGFOOT_SPEED) * 1000;
-  const k = Math.max(0, Math.min(1, (ms - BIGFOOT_ENTERS) / walkMs));
-  const x = SCENE.bigfootFrom.x + (SCENE.bigfootTo.x - SCENE.bigfootFrom.x) * k;
-  const stoppedAt = BIGFOOT_ENTERS + walkMs;
   return {
-    x, y: SCENE.bigfootTo.y,
-    walk: k > 0 && k < 1 ? (x - SCENE.bigfootFrom.x) / -1.6 : 0,
-    front: ms > stoppedAt + 1200, // a beat... then he looks right at you
-    seenAt: stoppedAt + 1500, // and only once he's facing everyone do they all react
-    seen: ms > stoppedAt + 1500,
-    endAt: stoppedAt + 1200 + 2200, // "Merry Christmas" comes up after the stare
+    x: SCENE.bigfootTo.x, y: SCENE.bigfootTo.y, walk: 0,
+    front: ms > BIGFOOT_TURNS, // he looks right at you
+    seenAt: BIGFOOT_TURNS + 300, // and only once he's facing everyone do they all react
+    seen: ms > BIGFOOT_TURNS + 300,
+    endAt: BIGFOOT_TURNS + 2400, // "Merry Christmas" comes up during the panic
   };
 }
 /** The family hurrying out and huddling on the lawn, turned toward the shed; shocked "!" once he stares at them. */
